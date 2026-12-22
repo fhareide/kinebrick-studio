@@ -1,6 +1,6 @@
 //! Updates: a check when the app opens (at most once a day, Settings › General turns it off) and
 //! Help › Check for updates. The check is one plain request to GitHub for the latest release of
-//! the public releases repository; nothing about the user or their models is sent. A newer
+//! the public repository; nothing about the user or their models is sent. A newer
 //! version is shown in a dialog with its release notes, and **Update** fetches this platform's
 //! package, checks it against the SHA-256 GitHub publishes for it, and then:
 //! - an installed Windows build closes, runs the installer silently and starts again;
@@ -18,11 +18,11 @@ use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 /// The latest release that isn't a pre-release or a draft.
-const LATEST: &str = "https://api.github.com/repos/fhareide/kinebrick-studio-releases/releases/latest";
+const LATEST: &str = "https://api.github.com/repos/fhareide/kinebrick-studio/releases/latest";
 /// Where a release's packages are, and nothing else is fetched from.
-const DOWNLOADS: &str = "https://github.com/fhareide/kinebrick-studio-releases/releases/download/";
+const DOWNLOADS: &str = "https://github.com/fhareide/kinebrick-studio/releases/download/";
 /// The page shown when a release has no package this app can take by itself.
-const RELEASES: &str = "https://github.com/fhareide/kinebrick-studio-releases/releases/latest";
+const RELEASES: &str = "https://github.com/fhareide/kinebrick-studio/releases/latest";
 /// The check at start runs again once this long has passed since the last one that answered.
 const EVERY: u64 = 20 * 3600;
 
@@ -88,7 +88,7 @@ pub struct Release {
 }
 
 /// Reads GitHub's answer for a release. `package` picks the file; a file without a checksum, or
-/// from anywhere but the releases repository, is left out.
+/// from anywhere but the repository's releases, is left out.
 pub fn parse_release(json: &str, package: Option<Package>) -> Result<Release, String> {
     let v: serde_json::Value = serde_json::from_str(json).map_err(|e| format!("The answer wasn't understood: {e}"))?;
     let tag = v["tag_name"].as_str().ok_or("The answer names no version.")?;
@@ -680,18 +680,18 @@ mod tests {
     /// GitHub's answer for 0.3.0, cut down to what is read.
     const ANSWER: &str = r#"{
       "tag_name": "v0.3.0", "prerelease": false,
-      "html_url": "https://github.com/fhareide/kinebrick-studio-releases/releases/tag/v0.3.0",
+      "html_url": "https://github.com/fhareide/kinebrick-studio/releases/tag/v0.3.0",
       "assets": [
         {"name": "kinebrick-hub", "size": 592840, "digest": "sha256:91eb14c689ddbc1eff0dd9972a7847e67cd1710b26db4db4163d8984c8180fc2",
-         "browser_download_url": "https://github.com/fhareide/kinebrick-studio-releases/releases/download/v0.3.0/kinebrick-hub"},
+         "browser_download_url": "https://github.com/fhareide/kinebrick-studio/releases/download/v0.3.0/kinebrick-hub"},
         {"name": "kinebrick-studio-0.3.0-macos-universal.dmg", "size": 209141389, "digest": null,
-         "browser_download_url": "https://github.com/fhareide/kinebrick-studio-releases/releases/download/v0.3.0/kinebrick-studio-0.3.0-macos-universal.dmg"},
+         "browser_download_url": "https://github.com/fhareide/kinebrick-studio/releases/download/v0.3.0/kinebrick-studio-0.3.0-macos-universal.dmg"},
         {"name": "kinebrick-studio-0.3.0-linux-x86_64.tar.gz", "size": 188716745, "digest": "sha256:3cde10c347a907fd20e24d34b2d206de5cccd614250d47a96a81046c25eff28f",
          "browser_download_url": "https://example.com/kinebrick-studio-0.3.0-linux-x86_64.tar.gz"},
         {"name": "kinebrick-studio-0.3.0-windows-x86_64-setup.exe", "size": 64732306, "digest": "sha256:46CDD8DB3EB08A682B582FD8F374D88AE1EA353A2C0576407967127AD3A74007",
-         "browser_download_url": "https://github.com/fhareide/kinebrick-studio-releases/releases/download/v0.3.0/kinebrick-studio-0.3.0-windows-x86_64-setup.exe"},
+         "browser_download_url": "https://github.com/fhareide/kinebrick-studio/releases/download/v0.3.0/kinebrick-studio-0.3.0-windows-x86_64-setup.exe"},
         {"name": "kinebrick-studio-0.3.0-windows-x86_64.zip", "size": 136487174, "digest": "sha256:67368d46be8ef96765c53579524255e879f24c7db92174b715b2d9cd36d16828",
-         "browser_download_url": "https://github.com/fhareide/kinebrick-studio-releases/releases/download/v0.3.0/kinebrick-studio-0.3.0-windows-x86_64.zip"}
+         "browser_download_url": "https://github.com/fhareide/kinebrick-studio/releases/download/v0.3.0/kinebrick-studio-0.3.0-windows-x86_64.zip"}
       ]}"#;
 
     #[test]

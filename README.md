@@ -72,7 +72,8 @@ settings for one run.
 
 ## Install
 
-Releases have, for Windows, a per-user installer (`…-setup.exe`: no admin, installs into
+[Releases](https://github.com/fhareide/kinebrick-studio/releases) have, for Windows, a per-user
+installer (`…-setup.exe`: no admin, installs into
 `%LOCALAPPDATA%\Programs\Kinebrick Studio`) and a portable zip (unzip anywhere and run
 `kinebrick-studio.exe`), plus a `.dmg` for macOS and a `.tar.gz` for Linux. Settings live in
 `%APPDATA%\Kinebrick Studio` (macOS `~/Library/Application Support/Kinebrick Studio`, Linux

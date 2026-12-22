@@ -136,9 +136,8 @@ it is working rather than look hung.
 
 A flag in `kinebrick-studio`, not a separate binary.
 
-- **Neither release workflow changes.** A separate binary would need new copy steps in both
-  `release.yml` files (the one that really publishes is in `kinebrick-studio-releases`), a second
-  `lipo`, and care with the Windows console. `--locked` only needs `Cargo.lock` committed.
+- **The release workflow doesn't change.** A separate binary would need new copy steps in
+  `release.yml`, a second `lipo`, and care with the Windows console. `--locked` only needs `Cargo.lock` committed.
 - **Rendering needs `kb_app` anyway**, and the Inno installer takes the whole folder, so it needs no
   change either.
 - **Nothing to install or add to `PATH`.** The installers do not touch `PATH`, so Studio should

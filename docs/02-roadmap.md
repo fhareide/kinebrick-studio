@@ -26,8 +26,8 @@ Before a release, read the manual's pages against the app, and record every clip
 the Latest one. Before tagging, set `version` in the root `Cargo.toml` to match the tag. The next
 release is `v0.3.0`: there was no plain `v0.2.0`, only `v0.2.0-beta.1`.
 
-**Release notes** are `docs/releases/<tag>.md`, committed before tagging. The release workflow (in
-the public releases repo) publishes that file as the release's text, so keep its `## Downloads`
+**Release notes** are `docs/releases/<tag>.md`, committed before tagging. Pushing the tag
+starts the release workflow, which publishes that file as the release's text, so keep its `## Downloads`
 section; without the file the release says only what to download.
 
 ```

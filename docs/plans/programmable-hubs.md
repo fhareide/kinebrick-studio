@@ -452,7 +452,7 @@ Pybricks v4.1.3 (c860b6a), which `tools/hub/build.sh` fetches by commit, patches
 - **Windows**: `win_build.py` compiles that log's lines again with LLVM's clang (`CLANG`, else
   `C:\Program Files\LLVM`); `mpy-cross` with MSBuild. So the Windows job needs the Linux job first.
 - **macOS**: make once per architecture (`CC="clang -arch …"`, `-Wno-error`), joined with `lipo`.
-`release.yml` (and the releases repo's workflow, which builds the real releases) has a `hub-linux` job;
+`release.yml` has a `hub-linux` job;
 each platform's package then has `kinebrick-hub`, `mpy-cross` and `PYBRICKS-LICENSE.txt` beside the
 executable (macOS: in `Contents/MacOS`, signed ad hoc before the app). Tried here: Linux in WSL and
 Windows from a clean fetch, the hub tests passing on both and the app finding them beside itself.

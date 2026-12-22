@@ -108,7 +108,7 @@ up a mechanism in the open window, side by side with the chat.
 
 ### 9:45 Outro (30 s)
 
-Where to download, where to report issues (the public releases repository), what is next, then
+Where to download, where to report issues (the GitHub repository), what is next, then
 the end screen (20 s, two video slots and Subscribe).
 
 ## Shots to record live

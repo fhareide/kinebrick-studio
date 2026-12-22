@@ -6,8 +6,8 @@
 use kb_sim::crash;
 use std::path::{Path, PathBuf};
 
-/// The public repository, where issues are filed (the code's own is private).
-const REPO: &str = "https://github.com/fhareide/kinebrick-studio-releases";
+/// The repository, where issues are filed.
+const REPO: &str = "https://github.com/fhareide/kinebrick-studio";
 
 /// A report up to this long goes into the new issue itself; a longer one is pasted by the user.
 const IN_URL: usize = 1500;
