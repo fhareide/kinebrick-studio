@@ -1,0 +1,14 @@
+// Electric 9V Speed Regulator (4548) without dial
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Socket from the 2 x 2 connector 2726c01 on top: the pose of a 6625c01 plug seated on it. A 9V plug fits three of the four ways: its wire can't leave towards the dial (way 0), the raised top is in the way."),
+    features: [
+        Electric((
+            id: "power",
+            sockets: [
+                (system: NineV, at: (0, -16, -20), rows: (0, 0, 1, 0, 1, 0, -1, 0, 0), blocked: [0]),
+            ],
+        )),
+    ],
+)

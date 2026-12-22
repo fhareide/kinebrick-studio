@@ -1,0 +1,10 @@
+0 Bushes on studded tops: between four studs, on two studs, and smooth end down
+0 Name: bush_studs.ldr
+0 Author: Kinebrick Studio test models
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+1 72 0 0 0 1 0 0 0 1 0 0 0 1 3020.dat
+1 4 0 -10 0 1 0 0 0 0 1 0 -1 0 3713.dat
+1 72 200 0 0 1 0 0 0 1 0 0 0 1 3023.dat
+1 4 200 -10 10 1 0 0 0 0 1 0 -1 0 3713.dat
+1 72 400 0 0 1 0 0 0 1 0 0 0 1 3020.dat
+1 4 400 -10 0 1 0 0 0 0 -1 0 1 0 3713.dat

@@ -1,0 +1,17 @@
+// Technic Transmission Driving Ring 3L
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("Axis along Z, ends at z = ±28. The groove a changeover catch rides in: z -5..5, floor r12, rim r18. Its fit on the 18948 extension comes from LDCad (group drivingRing2)."),
+    features: [
+        DrivingRing((
+            id: "ring",
+            center: (0, 0, 0),
+            axis: (0, 0, 1),
+            groove_inner: 12,
+            groove_outer: 18,
+            groove_width: 10,
+            half_length: 28,
+        )),
+    ],
+)

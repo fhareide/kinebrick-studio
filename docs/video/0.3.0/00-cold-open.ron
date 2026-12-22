@@ -1,0 +1,20 @@
+// Cold open. Swap the model for your best GBC module, copied into this folder.
+(
+    title: "Cold open",
+    summary: "A model running, the camera slowly turning round it.",
+    model: "examples/Two cranks from one motor.ldr",
+    camera: "0.5;0.7;0.9",
+    simulate: true,
+    steps: [
+        (
+            title: "Play",
+            text: "A model running, the camera slowly turning round it.",
+            actions: ["play", "camera-to:1.0;0.45;0.65;6", "wait:6.5"],
+        ),
+        (
+            title: "Orbit",
+            text: "The camera turns round it while it runs.",
+            actions: ["orbit:120;8;smooth", "wait:8.5"],
+        ),
+    ],
+)

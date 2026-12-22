@@ -1,0 +1,128 @@
+// Behaviour checks on specific models: `cargo xtask regress` (xtask/src/regress.rs). Each runs
+// the app headless on the model with `args` and checks its output for every `expect` line and no
+// `reject` line. The models are the author's own files outside the repository
+// (`$KB_MODELS/…`: in the folders the environment variable KB_MODELS lists); a missing one is skipped.
+[
+    // The Linear actuator example: its screw moves the piston 3.04 LDU a turn of the input, and at
+    // the end of the stroke the clutch slips while the input turns on.
+    (
+        name: "Linear actuator example: three turns of the input push the piston 9.11 LDU out",
+        model: "data/examples/Linear actuator.ldr",
+        args: ["--report", "target/regress-report.json", "--sim-time", "0"],
+        env: {"KB_DRAG_TRACE": "92695,6.283185,3"},
+        expect: ["out 9.11"],
+        reject: ["slip"],
+    ),
+    (
+        name: "Linear actuator example: turned on past fully in, the clutch slips",
+        model: "data/examples/Linear actuator.ldr",
+        args: ["--report", "target/regress-report.json", "--sim-time", "0"],
+        env: {"KB_DRAG_TRACE": "92695,-6.283185,9"},
+        expect: ["out -18.25 slip"],
+    ),
+    // White Lifter: the copies in the GBC folder. `White Lifter_snap.ldr` there keeps the
+    // joints an earlier version saved (tread links glued to the sprocket and the frame); don't
+    // re-save it from the app, or these checks lose what they guard.
+    (
+        name: "White Lifter: swing gear engages forward, arm and planet stay on their shafts",
+        model: "$KB_MODELS/GBC/White Lifter.io",
+        args: ["--apply-suggested", "--drive", "motors", "--sim-time", "2"],
+        env: {"KB_SWING_REPORT": "1"},
+        expect: ["swing gears: 1", "swing 0 Engaged(1)", "along the pivot: arm +0.00", "0 jammed, 0 binding"],
+        reject: ["Linkage binds", "Chain held still"],
+    ),
+    (
+        name: "White Lifter: swing gear clears in reverse",
+        model: "$KB_MODELS/GBC/White Lifter.io",
+        args: ["--apply-suggested", "--drive", "motors", "--reverse", "--sim-time", "2"],
+        env: {"KB_SWING_REPORT": "1"},
+        expect: ["swing 0 Clear(-1)", "0 jammed, 0 binding"],
+        reject: ["Linkage binds"],
+    ),
+    (
+        name: "White Lifter (saved fixes): edited joints gluing tread links are a problem",
+        model: "$KB_MODELS/GBC/White Lifter_snap.ldr",
+        args: ["--drive", "motors", "--sim-time", "0.5"],
+        expect: ["Chain held still"],
+    ),
+    (
+        name: "White Lifter (saved fixes): applying the suggested fixes frees the chain",
+        model: "$KB_MODELS/GBC/White Lifter_snap.ldr",
+        args: ["--apply-suggested", "--drive", "motors", "--sim-time", "1"],
+        expect: ["0 jammed, 0 binding"],
+        // Problems left after applying are listed as `problem N [Severity] …`.
+        reject: ["[Blocker]"],
+    ),
+    (
+        name: "White Lifter (saved fixes): after the fixes the swing gear drives the lift forward",
+        model: "$KB_MODELS/GBC/White Lifter_snap.ldr",
+        args: ["--apply-suggested", "--drive", "motors", "--sim-time", "2"],
+        env: {"KB_SWING_REPORT": "1"},
+        // The target turns with the sun (12:20:12), so a still target means the swing slipped.
+        expect: ["swing gears: 1", "swing 0 Engaged(1)", "target +220.00 rpm", "0 jammed, 0 binding"],
+        // ("Chain held still" is listed before applying; left after, it is a `[Blocker]`.)
+        reject: ["Linkage binds", "moving axes", "[Blocker]"],
+    ),
+    (
+        name: "White Lifter (saved fixes): after the fixes the swing gear clears in reverse",
+        model: "$KB_MODELS/GBC/White Lifter_snap.ldr",
+        args: ["--apply-suggested", "--drive", "motors", "--reverse", "--sim-time", "2"],
+        env: {"KB_SWING_REPORT": "1"},
+        expect: ["swing 0 Clear(-1)", "0 jammed, 0 binding"],
+        reject: ["Linkage binds", "[Blocker]"],
+    ),
+    (
+        name: "Tiny Stepper: the lifter slides between its neighbours (no collisions over a cycle)",
+        model: "$KB_MODELS/GreatBallPit/Tiny-Stepper_GBP_lbg_blue.io",
+        args: ["--interference", "--drive", "motors"],
+        expect: ["interference: 0 colliding pairs"],
+    ),
+    (
+        name: "Tiny Stepper: no false 'gear mesh on moving axes'",
+        model: "$KB_MODELS/GreatBallPit/Tiny-Stepper_GBP_lbg_blue.io",
+        args: ["--apply-suggested", "--drive", "motors", "--sim-time", "1"],
+        expect: ["0 jammed, 0 binding"],
+        reject: ["moving axes", "Linkage binds"],
+    ),
+    (
+        name: "Sawtooth: a shaft held only by toggles on two crank axles turns the parallelogram past its change points",
+        model: "$KB_MODELS/GreatBallPit/Sawtooth_fix1.ldr",
+        args: ["--apply-suggested", "--drive", "motors", "--sim-time", "5"],
+        // The crank linkage is still turning after 5 s (it binds at 1 s if the bevel meshes lose
+        // their exact carrier, or as the cranks pass in line with the bar).
+        expect: ["(1 with linkage loops), 0 jammed, 0 binding"],
+        reject: ["Linkage binds", "[Blocker]"],
+    ),
+    (
+        name: "Sawtooth (placement fixes): Drive anyway moves the linkage that binds",
+        model: "$KB_MODELS/GreatBallPit/Sawtooth_fix1.ldr",
+        args: ["--drive", "motors", "--drive-anyway", "--sim-time", "3"],
+        expect: ["4 islands turning (1 with linkage loops)", "0 jammed, 0 binding"],
+        reject: ["Linkage binds"],
+    ),
+    (
+        // A four-bar with a gear at each moving pivot: the bent beam holds the 24T 0.5 LDU off
+        // its hole (54.4 across the bend against a 55 pitch distance), and the brick wall is the
+        // frame though the crank joins more bodies. Instance 3 is the crank's shaft.
+        name: "Cardan gears: the crank turns the gear linkage exactly, two full turns",
+        model: "$KB_MODELS/Cardan Gear Mechanism v03c.ldr",
+        args: ["--drive", "3", "--rpm", "15", "--sim-time", "8"],
+        expect: ["1 linkage loops", "train Moving, 2 meshes"],
+        reject: ["approximate", "Linkage binds"],
+    ),
+    (
+        // Instance 11 is the handle's shaft: its speed against the crank's passes through zero.
+        name: "Cardan gears: driving the handle stops at a dead point and says to drive the crank",
+        model: "$KB_MODELS/Cardan Gear Mechanism v03c.ldr",
+        args: ["--drive", "11", "--rpm", "15", "--sim-time", "2"],
+        expect: ["The drive reached a dead point", "Try driving the shaft of 69779"],
+    ),
+    (
+        // LDraw OMR 852-1 with its rotor head as published: the blades are tilted 11°, so each
+        // pitch link's top pin sits 0.75 LDU off the blade's 3701 hole and no move fits it.
+        name: "852 helicopter: the rotor's pitch link pins are offered to join as they are",
+        model: "$KB_MODELS/852-1-unposed-head.mpd",
+        args: ["--placement-check"],
+        expect: ["join: 3673 Technic Pin in 3701 Technic Brick 1 x 4 with Holes: axes 0.75 LDU apart"],
+    ),
+]

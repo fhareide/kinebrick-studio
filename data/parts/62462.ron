@@ -1,0 +1,15 @@
+// Technic Pin Joiner Round with Slot
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Outer cylinder r = 10 along X, x = -20..20 (4-4cyli in the file). On a crank throw between two beams 1 stud apart it is the follower of a scotch yoke."),
+    features: [
+        Roller((
+            id: "roller",
+            center: (0, 0, 0),
+            axis: (1, 0, 0),
+            radius: 10,
+            length: 40,
+        )),
+    ],
+)

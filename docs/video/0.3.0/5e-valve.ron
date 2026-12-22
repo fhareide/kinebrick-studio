@@ -1,0 +1,20 @@
+// Chapter 5. 4K, cropped.
+(
+    title: "Valve works a cylinder",
+    summary: "Pump, tank and valve: the valve works the cylinder.",
+    model: "examples/wip/Valve works a cylinder.ldr",
+    camera: "0.75;0.55;0.9",
+    simulate: true,
+    steps: [
+        (
+            title: "Play",
+            text: "Pump, tank and valve: the valve works the cylinder.",
+            actions: ["play", "camera-to:1.15;0.4;0.7;6", "wait:6.5"],
+        ),
+        (
+            title: "Orbit",
+            text: "The camera turns round it while it runs.",
+            actions: ["orbit:60;8;smooth", "wait:8.5"],
+        ),
+    ],
+)

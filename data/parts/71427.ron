@@ -1,0 +1,21 @@
+// Electric Technic Mini-Motor 9V
+(
+    schema: 1,
+    provenance: Some("from-description"),
+    notes: Some("Output position from the resolved axle connector. rpm is an approximate no-load speed at nominal voltage, used only for ideal drivers until the real motor model (S07, P6)."),
+    features: [
+        Motor((
+            id: "motor",
+            model: "9v_71427",
+            outputs: [(0, 42, -45)],
+            rpm: 360,
+            rotor: Some("u9345.dat"),
+        )),
+        Electric((
+            id: "power",
+            sockets: [
+                (system: NineV, at: (0, 0, -20), rows: (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+            ],
+        )),
+    ],
+)

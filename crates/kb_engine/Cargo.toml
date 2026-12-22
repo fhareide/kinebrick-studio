@@ -1,0 +1,31 @@
+[package]
+name = "kb_engine"
+description = "Kinebrick engine facade: open the parts library, load or build a model, run it with balls, read poses"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["deterministic"]
+# The same simulation, bit for bit, on every platform (plan engine-split E3): libm for sin, cos, …
+# in the engine and glam, and Rapier's enhanced determinism. Studio builds without it.
+deterministic = ["kb_math/deterministic", "kb_physics/deterministic"]
+
+[dependencies]
+kb_math.workspace = true
+kb_ldraw.workspace = true
+kb_mesh.workspace = true
+kb_partdata.workspace = true
+kb_mech.workspace = true
+kb_physics.workspace = true
+kb_editor.workspace = true
+kb_sim.workspace = true
+glam.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+kb_connect.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,15 @@
+// Electric Mindstorms NXT Motor
+(
+    schema: 1,
+    provenance: Some("from-description"),
+    notes: Some("Output position from the resolved axle connector. rpm is the no-load speed at 9 V from data/motors.ron, used only for ideal drivers until the real motor model (S07, P6)."),
+    features: [
+        Motor((
+            id: "motor",
+            model: "nxt",
+            outputs: [(0, 0, 0)],
+            rpm: 170,
+            rotor: Some("54725c01.dat"),
+        )),
+    ],
+)

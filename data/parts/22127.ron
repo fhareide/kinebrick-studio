@@ -1,0 +1,17 @@
+// Electric Control+ Hub (88012)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Ports from the 23807 port inserts in the LDraw part: the pose of a 23816c01 plug pushed in, along its +Z. Keyed: one way only."),
+    features: [
+        Electric((
+            id: "power",
+            sockets: [
+                (system: Pf2, at: (50, -40, -20), rows: (0, 0, -1, 0, 1, 0, 1, 0, 0), turns: 1),
+                (system: Pf2, at: (50, -40, -60), rows: (0, 0, -1, 0, 1, 0, 1, 0, 0), turns: 1),
+                (system: Pf2, at: (-50, -40, -20), rows: (0, 0, 1, 0, 1, 0, -1, 0, 0), turns: 1),
+                (system: Pf2, at: (-50, -40, -60), rows: (0, 0, 1, 0, 1, 0, -1, 0, 0), turns: 1),
+            ],
+        )),
+    ],
+)

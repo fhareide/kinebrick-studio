@@ -1,0 +1,9 @@
+0 Studs under arches
+0 A half arch (6005): a brick under its foot and one under the air of its span.
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 6005.dat
+1 16 0 48 -40 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 0 48 -20 1 0 0 0 1 0 0 0 1 3005.dat
+0 A curved corner brick (48092): a brick under the open air of its inner corner.
+1 4 200 0 0 1 0 0 0 1 0 0 0 1 48092.dat
+1 16 210 24 -10 1 0 0 0 1 0 0 0 1 3005.dat
+1 16 210 24 -70 1 0 0 0 1 0 0 0 1 3005.dat

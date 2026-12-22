@@ -1,0 +1,15 @@
+// Chapter 2. Record at 2560x1440.
+(
+    title: "Rubber bands",
+    summary: "A rubber band runs round two pulleys.",
+    model: "pulleys.ldr",
+    camera: "0.75;0.6;0.8",
+    steps: [
+        (
+            title: "Rubber band",
+            text: "Select the two pulleys and put a band round them; I picks a larger one.",
+            caption: "B  Rubber band",
+            actions: ["select:2", "select:4", "wait:0.8", "band", "wait:1.8", "bandlarger", "wait:1.5", "bandkeep", "wait:1.5"],
+        ),
+    ],
+)

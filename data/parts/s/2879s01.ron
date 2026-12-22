@@ -1,0 +1,15 @@
+// ~Train Wheel for Wheel Bogie - Common Part
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("The train wheel of the 2878 bogies (2879 open centre, 57878 closed centre, on steel axles 70720c01 and 57877c01). Its axis is local Z; the conical tread runs from z = -2 (radius 20.5) to z = 3.5 (radius 21), the flange (radius 29) from z = 5.7 to 8, on the inside of the track. On an axle the wheels' tread middles are about 99 LDU apart, over the rails (heads centred 51 LDU either side of the track's centre line, their tops 16 LDU above it). The tread is a railwheel connector: it joins nothing, snapping sets the wheel sets on track."),
+    connectors: [
+        (
+            id: "tread",
+            pos: (0, 0, -2),
+            axis: (0, 0, 1),
+            group: Some("railwheel"),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 20.75, length: 5.5)]),
+        ),
+    ],
+)

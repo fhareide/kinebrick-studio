@@ -1,0 +1,11 @@
+0 ~Power Functions Cable Segment (Kinebrick Studio donor)
+0 Name: kb-pfcable-seg.dat
+0 Author: Kinebrick Studio
+0 !LDRAW_ORG Unofficial_Part
+0 BFC CERTIFY CCW
+0 // One LDU of the flat four-wire Power Functions ribbon along +Y, scaled along Y to any
+0 // length: four wires side by side across Z, 10.9 wide and 3.5 thick, as the plug's stub.
+1 16 0 0 -4.095 1.75 0 0 0 1 0 0 0 1.365 4-4cyli.dat
+1 16 0 0 -1.365 1.75 0 0 0 1 0 0 0 1.365 4-4cyli.dat
+1 16 0 0 1.365 1.75 0 0 0 1 0 0 0 1.365 4-4cyli.dat
+1 16 0 0 4.095 1.75 0 0 0 1 0 0 0 1.365 4-4cyli.dat

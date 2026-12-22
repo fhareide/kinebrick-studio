@@ -1,0 +1,18 @@
+[package]
+name = "kb_electric"
+description = "Motors, power units and controls for Kinebrick Studio (S07)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+kb_mech.workspace = true
+kb_partdata.workspace = true
+
+[dev-dependencies]
+kb_connect.workspace = true
+glam.workspace = true
+
+[lints]
+workspace = true

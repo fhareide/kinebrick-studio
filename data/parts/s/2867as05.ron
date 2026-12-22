@@ -1,0 +1,22 @@
+// ~Train Track  9V Curved - Plastic Part, End Sleeper Common Area
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("The interlocking end of every 9V track (straight 2865a, curve 2867a, switches 2859/2861 at all three ends). The end is at the origin and the track runs out of it along +X. A track end has a peg on one side and a hole on the other, so any end joins any end turned about: the peg (male) is 20 LDU to the side of out × Y (here +Z) and the hole (female) 20 LDU to the other, each 4 LDU long, out of the end and into it. Group traintrk (LDCad's name), which plastic track ends share: the two systems join."),
+    connectors: [
+        (
+            id: "track-peg",
+            pos: (0, 0, 20),
+            axis: (1, 0, 0),
+            group: Some("traintrk"),
+            shape: Cyl(gender: Male, sections: [(kind: Axle, radius: 30, length: 4)]),
+        ),
+        (
+            id: "track-hole",
+            pos: (0, 0, -20),
+            axis: (-1, 0, 0),
+            group: Some("traintrk"),
+            shape: Cyl(gender: Female, sections: [(kind: Axle, radius: 30, length: 4)]),
+        ),
+    ],
+)

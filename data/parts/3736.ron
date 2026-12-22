@@ -1,0 +1,15 @@
+// Technic Pulley Wheel 5D
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("V groove: bottom r 42.5 at z 0 between rims of r 46.7 at z ±2.5 (measured from the triangles; r 38 at z ±1 is the web inside the rim, not the groove)."),
+    features: [
+        Pulley((
+            id: "pulley",
+            groove_radius: 42.5,
+            center: (0, 0, 0),
+            axis: (0, 0, 1),
+            width: 5,
+        )),
+    ],
+)

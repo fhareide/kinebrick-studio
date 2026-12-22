@@ -1,0 +1,19 @@
+// Electric, Motor Powered Up, L (BrickLink Studio's file; LDraw's part is 22169)
+(
+    schema: 1,
+    provenance: Some("studio-geometry"),
+    notes: Some("This describes BrickLink Studio's own file for the part, which the LDraw library does not have: it is found only when Studio's parts folder is one of the extra parts folders. Studio draws the part in the frame of LDraw's 22169.dat, so the figures are that part's. The output piece is 47157.dat here, at the place of LDraw's 40940.dat. Cable exit where the file's cable starts; its length to the plug is an estimate: 625 LDU (25 cm)."),
+    features: [
+        Motor((
+            id: "motor",
+            model: "pup_l",
+            outputs: [(0, 0, 0)],
+            rpm: 315,
+            rotor: Some("47157.dat"),
+        )),
+        Electric((
+            id: "power",
+            cable: Some((system: Pf2, at: (0, 0, 137), dir: (0, 0, 1), up: (0, 1, 0), length: 625)),
+        )),
+    ],
+)

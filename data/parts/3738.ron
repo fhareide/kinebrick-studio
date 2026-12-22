@@ -1,0 +1,50 @@
+// Technic Plate  2 x  8 with Holes
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Holes between the studs drawn with plain cylinders (4-4cyli r6 through the top 4 LDU, a 4-4ndis r8 counterbore below): a pin or axle passes vertically."),
+    connectors: [
+        (
+            id: "hole0",
+            pos: (-60, 0, 0),
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 6, length: 4), (kind: Round, radius: 8, length: 4)]),
+        ),
+        (
+            id: "hole1",
+            pos: (-40, 0, 0),
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 6, length: 4), (kind: Round, radius: 8, length: 4)]),
+        ),
+        (
+            id: "hole2",
+            pos: (-20, 0, 0),
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 6, length: 4), (kind: Round, radius: 8, length: 4)]),
+        ),
+        (
+            id: "hole3",
+            pos: (0, 0, 0),
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 6, length: 4), (kind: Round, radius: 8, length: 4)]),
+        ),
+        (
+            id: "hole4",
+            pos: (20, 0, 0),
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 6, length: 4), (kind: Round, radius: 8, length: 4)]),
+        ),
+        (
+            id: "hole5",
+            pos: (40, 0, 0),
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 6, length: 4), (kind: Round, radius: 8, length: 4)]),
+        ),
+        (
+            id: "hole6",
+            pos: (60, 0, 0),
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 6, length: 4), (kind: Round, radius: 8, length: 4)]),
+        ),
+    ],
+)

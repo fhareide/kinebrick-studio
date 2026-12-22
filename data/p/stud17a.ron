@@ -1,0 +1,12 @@
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("System stud: base at y=0, tip at y=-4."),
+    connectors: [
+        (
+            id: "stud",
+            axis: (0, -1, 0),
+            shape: Stud(height: 4),
+        ),
+    ],
+)

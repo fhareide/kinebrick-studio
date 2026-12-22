@@ -1,0 +1,14 @@
+// Electric 9V Micromotor (2986)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Socket on the underside (its metal contacts, a 2 x 2 9V bottom at y 36..40): a 6625c01 plug under it, studs up. Derived: the contact face is inferred."),
+    features: [
+        Electric((
+            id: "power",
+            sockets: [
+                (system: NineV, at: (0, 40, 0), rows: (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+            ],
+        )),
+    ],
+)

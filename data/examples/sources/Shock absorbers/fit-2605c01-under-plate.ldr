@@ -1,0 +1,8 @@
+0 The System shock brick 2605c01 under a plate, pins below its bushing. Select it (the last part) and press K, or drag the bushing end's grip.
+0 Name: fit-2605c01-under-plate.ldr
+0 Author: Kinebrick Studio examples
+1 4 0 -8 0 1 0 0 0 1 0 0 0 1 3022.dat
+1 1 0 30 10 0 0 -1 0 1 0 1 0 0 3673.dat
+1 1 0 50 10 0 0 -1 0 1 0 1 0 0 3673.dat
+1 1 0 20 10 0 0 -1 0 1 0 1 0 0 3673.dat
+1 15 0 0 0 1 0 0 0 1 0 0 0 1 2605c01.dat

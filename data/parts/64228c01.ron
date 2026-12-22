@@ -1,0 +1,14 @@
+// Electric Power Functions AAA Battery Box (88000)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Socket from the PF connector top (s\\58124s01) in the LDraw part: the pose of a 58124c01 plug seated on it. A PF plug sits on it like a 2 x 2 brick, either way round (its wire the other way, turned half round about its middle)."),
+    features: [
+        Electric((
+            id: "power",
+            sockets: [
+                (system: Pf, at: (40, -16, 0), rows: (1, 0, 0, 0, 1, 0, 0, 0, 1), turns: 2),
+            ],
+        )),
+    ],
+)

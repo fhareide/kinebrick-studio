@@ -1,0 +1,14 @@
+// Plate  1 x  1 with Clip Light Type 2
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("The light clip is drawn in the part (two stud2a jaws at x = ±4, y 2, z -20): it grips a 4 LDU bar along X."),
+    connectors: [
+        (
+            id: "clip",
+            pos: (4, 2, -20),
+            axis: (-1, 0, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 4, length: 8)]),
+        ),
+    ],
+)

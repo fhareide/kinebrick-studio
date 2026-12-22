@@ -1,0 +1,37 @@
+0 Helper playground: gears to drive, sprockets to wrap with a chain, pulleys for a rubber band, and beams for a flexible axle or a hose. Select two parts and press W, B, J or Ctrl+H.
+0 Name: Helper playground.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+
+0 // A 7L beam with every hole free
+1 4 0 0 0 0 1 0 -1 0 0 0 0 1 32524.dat
+0 STEP
+
+0 // A 16T and a 24T sprocket 120 LDU apart
+1 71 160 0 0 1 0 0 0 1 0 0 0 1 94925.dat
+1 71 280 0 0 1 0 0 0 1 0 0 0 1 3648b.dat
+0 STEP
+
+0 // Two 3L beams in line, their nearest holes 60 LDU apart
+1 4 440 0 0 1 0 0 0 1 0 0 0 1 32523.dat
+1 1 440 0 100 1 0 0 0 1 0 0 0 1 32523.dat
+0 STEP
+
+0 // 8T and 24T on axles two studs apart
+1 4 0 0 320 1 0 0 0 1 0 0 0 1 32524.dat
+1 14 0 20 320 1 0 0 0 1 0 0 0 1 32524.dat
+1 1 0 10 260 0 -1 0 1 0 0 0 0 1 2780.dat
+1 1 0 10 380 0 -1 0 1 0 0 0 0 1 2780.dat
+1 71 0 -10 320 0 -1 0 1 0 0 0 0 1 3705.dat
+1 71 0 -30 320 1 0 0 0 0 1 0 -1 0 3648b.dat
+1 71 0 -10 360 0 -1 0 1 0 0 0 0 1 3705.dat
+1 14 0 -30 360 1 0 0 0 0 1 0 -1 0 3647.dat
+0 STEP
+
+0 // Two pulleys on axles in a 7L beam, 80 LDU apart
+1 4 160 0 300 1 0 0 0 1 0 0 0 1 32524.dat
+1 71 160 -10 260 0 -1 0 1 0 0 0 0 1 3705.dat
+1 71 160 -30 260 1 0 0 0 0 1 0 -1 0 3736.dat
+1 71 160 -10 340 0 -1 0 1 0 0 0 0 1 3705.dat
+1 71 160 -30 340 1 0 0 0 0 1 0 -1 0 4185a.dat
+0 STEP

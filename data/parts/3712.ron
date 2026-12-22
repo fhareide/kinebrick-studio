@@ -1,0 +1,14 @@
+// Technic Universal Joint 4L End with Bush End
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Cross centre at z = -30; the shaft (axle hole z = -10..10) points away along +Z; the fork prongs at x = ±6.4..9 hold the cross pin along X."),
+    features: [
+        UJoint((
+            id: "ujoint",
+            center: (0, 0, -30),
+            axis: (0, 0, 1),
+            yoke: Some((1, 0, 0)),
+        )),
+    ],
+)

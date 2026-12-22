@@ -1,0 +1,35 @@
+// Technic Pneumatic Pump  2 x  2 with  3L Beam (Extended)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("End A is the base's pin hole across X at y = 0; end B the piston's at y = -210, 60 LDU in at 26288c01-f1. Its spring (inside, not drawn) pulls it back out. Bore and rod radii from the body's inner cylinder (estimates for the seals); ports from the air holes in its nipples (validate-data checks them). Its most pressure is about 2 bar (an estimate: what a hand pushes)."),
+    features: [
+        Telescope((
+            id: "shock",
+            a: (0, 0, 0),
+            b: (0, -210, 0),
+            pin: (1, 0, 0),
+            min: 150,
+            max: 210,
+            rest: 210,
+            pieces: [
+                (part: "26280c01", colour: 16, at: (0, 0, 0), follows: A),
+                (part: "u9329", colour: 0, at: (0, -210, 0), follows: B),
+            ],
+            formed: [
+                (part: "26288c01-f1", slide: -60),
+            ],
+            springs: Some(true),
+        )),
+        Air((
+            id: "air",
+            kind: Pump,
+            ports: [
+                (id: "out", at: (0, -20, -32.5), dir: (0, 0, -1)),
+            ],
+            bore: Some(20),
+            rod: Some(8),
+            most: Some(2),
+        )),
+    ],
+)

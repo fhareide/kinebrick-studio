@@ -1,0 +1,17 @@
+0 Old turntable: a 24-tooth gear beside a Technic Turntable Type 2 (56 teeth, as in sets from the 2000s) turns its top round on its base, 24 : 56. Switch to Simulate and play: the timeline turns the gear. Or drag it in drive mode (D).
+0 Name: Old turntable.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK VERSION 1 library=2026-09
+1 71 0 0 0 1 0 0 0 1 0 0 0 1 48452.dat
+1 0 0 0 0 1 0 0 0 1 0 0 0 1 48168.dat
+0 !KINEBRICK ID p2 of=3648b.dat at=80,-20,-60
+1 71 80 -20 -60 1 0 0 0 0 1 0 -1 0 3648b.dat
+0 !KINEBRICK TIMELINE length=10 loop=1
+0 !KINEBRICK TRACK part=p2 keys=0:20
+1 71 60 0 -20 0 1 0 -1 0 0 0 0 1 32316.dat
+1 0 50 0 0 1 0 0 0 1 0 0 0 1 2780.dat
+1 0 50 0 20 1 0 0 0 1 0 0 0 1 2780.dat
+1 0 80 0 -40 0 0 1 1 0 0 0 1 0 48989.dat
+1 0 80 0 -60 0 -1 0 1 0 0 0 0 1 4519.dat

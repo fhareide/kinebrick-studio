@@ -1,0 +1,21 @@
+// Chapter 2, Flexible parts. Record at 2560x1440.
+(
+    title: "Chains",
+    summary: "A chain wraps the sprockets; links get parts and colours.",
+    model: "chain.ldr",
+    camera: "0.3;0.7;0.8",
+    steps: [
+        (
+            title: "Wrap a chain",
+            text: "Select the sprockets and wrap a chain round them.",
+            caption: "W  Wrap a chain",
+            actions: ["select:0", "select:1", "wait:0.8", "wrap", "wait:1.8", "chainmore", "wait:1.0", "chainmore", "wait:1.2"],
+        ),
+        (
+            title: "Parts on the links",
+            text: "Every third link gets a part; a picked run gets another, and a colour.",
+            caption: "Parts and colours on the links",
+            actions: ["chainevery:3:0", "wait:1.2", "chainapply:3249", "wait:1.4", "chainpick:4", "wait:0.6", "chainpickshift:5", "wait:0.8", "chainapply:3873", "wait:1.4", "colour:4", "wait:1.4", "keep", "wait:1.2"],
+        ),
+    ],
+)

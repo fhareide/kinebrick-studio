@@ -1,0 +1,7 @@
+0 Regulator and motor
+0 Name: cable.ldr
+0 Author: Kinebrick Studio
+0 A 9V speed regulator and a 9V Mini-Motor, not wired yet.
+0 BFC CERTIFY CCW
+1 0 0 0 0 1 0 0 0 1 0 0 0 1 2869c02.dat
+1 7 100.5 61 220 0 0 -1 0 1 0 1 0 0 71427.dat

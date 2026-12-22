@@ -1,0 +1,22 @@
+// ~Train Track 6 Studs Wide Curved - Interlocking Track End
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("The interlocking end of the plastic curve 53400 (both ends, through 53400s03/s04). The end is at the origin and the track runs out of it along -X. Joins like the 9V end (2867as05.ron): a peg (male) 20 LDU to the side of out × Y (here -Z), a hole (female) 20 LDU to the other, group traintrk."),
+    connectors: [
+        (
+            id: "track-peg",
+            pos: (0, 0, -20),
+            axis: (-1, 0, 0),
+            group: Some("traintrk"),
+            shape: Cyl(gender: Male, sections: [(kind: Axle, radius: 30, length: 4)]),
+        ),
+        (
+            id: "track-hole",
+            pos: (0, 0, 20),
+            axis: (1, 0, 0),
+            group: Some("traintrk"),
+            shape: Cyl(gender: Female, sections: [(kind: Axle, radius: 30, length: 4)]),
+        ),
+    ],
+)

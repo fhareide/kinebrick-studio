@@ -1,0 +1,10 @@
+# Benchmark models for `cargo xtask floating` and `cargo xtask data-report` (one path per
+# line; `#` starts a comment). The models live outside the repository, in the
+# folders the environment variable KB_MODELS lists. Corrected copies (`_fixN`) are used where the
+# original has placement slop.
+$KB_MODELS/Akiyuki/Hockey Stick Lift/A18021_HockeyStickLift_fix5.ldr
+$KB_MODELS/Akiyuki/Zig Zag Stairs/ZigZagStairs_fix1.ldr
+$KB_MODELS/GBC/Fredrik/GBC-02/ZigZagFlag_v2.ldr
+$KB_MODELS/GBC/CardanLift.ldr
+$KB_MODELS/GBC-Tower/Tron/TRON-Steppers.ldr
+$KB_MODELS/GBC-Tower/GBC-Tower-II.ldr

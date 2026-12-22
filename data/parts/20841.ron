@@ -1,0 +1,13 @@
+// Electric Powered Up (WeDo 2.0) Tilt Sensor
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Cable exit from the device's 23816s01 stub in the LDraw part: where its wire leaves it, which way, and the ribbon's thin side. Its length to the plug is an estimate (no official figure): 540 LDU for PF (27 studs, measured on an XL motor), 625 for Powered Up (25 cm). It reads its own tilt. The hub knows it as device 34."),
+    features: [
+        Electric((
+            id: "power",
+            cable: Some((system: Pf2, at: (-36, 10, 0), dir: (-1, 0, 0), up: (0, 1, 0), length: 625)),
+            device: Some(34),
+        )),
+    ],
+)

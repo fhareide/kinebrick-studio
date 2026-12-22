@@ -1,0 +1,29 @@
+[package]
+name = "kb_ldraw"
+description = "LDraw parser, library index and colour table for Kinebrick Studio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["parallel"]
+parallel = ["dep:rayon"]
+
+[dependencies]
+kb_math.workspace = true
+glam.workspace = true
+smol_str.workspace = true
+thiserror.workspace = true
+serde.workspace = true
+postcard.workspace = true
+zip.workspace = true
+fast-float2.workspace = true
+rayon = { workspace = true, optional = true }
+
+[dev-dependencies]
+proptest.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

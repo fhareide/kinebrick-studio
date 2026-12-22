@@ -1,0 +1,35 @@
+// Technic Pneumatic Pump  1 x  1 x  5.5 (Extended)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("End A is the base's pin hole across X at y = 0; end B the piston's at y = -130, 40 LDU in at 74982-f1. Its spring (inside, not drawn) pulls it back out. Bore and rod radii from the body's inner cylinder (estimates for the seals); ports from the air holes in its nipples (validate-data checks them). Its most pressure is about 2 bar (an estimate: what a hand pushes)."),
+    features: [
+        Telescope((
+            id: "shock",
+            a: (0, 0, 0),
+            b: (0, -130, 0),
+            pin: (1, 0, 0),
+            min: 90,
+            max: 130,
+            rest: 130,
+            pieces: [
+                (part: "2943ac01", colour: 16, at: (0, 0, 0), follows: A),
+                (part: "2944c02", colour: 0, at: (0, -130, 0), follows: B),
+            ],
+            formed: [
+                (part: "74982-f1", slide: -40),
+            ],
+            springs: Some(true),
+        )),
+        Air((
+            id: "air",
+            kind: Pump,
+            ports: [
+                (id: "out", at: (0, -10, -25), dir: (0, 0, -1)),
+            ],
+            bore: Some(10),
+            rod: Some(4),
+            most: Some(2),
+        )),
+    ],
+)

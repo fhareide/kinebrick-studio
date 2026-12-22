@@ -1,0 +1,15 @@
+// Turntable 2 x 2 Plate Top
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("Its spindle (y = 4..8) turns in the base's centre hole. Its bounding box reaches down through the base, so it must not take the studs of the part under the base."),
+    takes_studs: Some(false),
+    connectors: [
+        (
+            id: "spindle",
+            pos: (0, 4, 0),
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Male, sections: [(kind: Round, radius: 4, length: 4)]),
+        ),
+    ],
+)

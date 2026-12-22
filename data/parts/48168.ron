@@ -1,0 +1,19 @@
+// Technic Turntable Type 2 Top
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("Turns in its base's bearing (the shadow library's connectors). The 56 teeth (tips at radius 74, y = -25..-15, one on +Z; measured with `cargo xtask radial 48168.dat y 73.5`) mesh with spur gears and worms at the usual 2.5 LDU of pitch radius a tooth."),
+    features: [
+        Gear((
+            id: "gear",
+            teeth: 56,
+            kind: Spur,
+            center: (0, -20, 0),
+            axis: (0, 1, 0),
+            pitch_radius: 70,
+            face_width: 10,
+            tooth_phase_deg: 0,
+            ref_dir: Some((0, 0, 1)),
+        )),
+    ],
+)

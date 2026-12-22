@@ -1,0 +1,25 @@
+0 A fitted 9L shock swinging an arm in Simulate. Its holes are beside its rod and it has no JointLimit data: play, and its spring swings the arm until it is 161 LDU long.
+0 Name: simulate-41475-arm.ldr
+0 Author: Kinebrick Studio examples
+0 !KINEBRICK ID g1
+1 72 140 0 0 0 0 1 1 0 0 0 1 0 32278.dat
+0 !KINEBRICK ID p2
+1 1 0 0 10 0 0 -1 0 1 0 1 0 0 3704.dat
+1 4 140 0 20 0 0 -1 0 1 0 1 0 0 32556.dat
+1 14 140 -140 40 -1 0 0 0 0 1 0 1 0 32278.dat
+0 !KINEBRICK ID p1
+1 1 140 -40 30 0 0 -1 0 1 0 1 0 0 3673.dat
+0 !KINEBRICK SPRING BEGIN id=s1
+0 !KINEBRICK SPRING part=41475-f1 colour=71 a=-20,10,0 b=0,170,0 pin=0,0,1 slide=0,1,0 min=121.6552506059644 max=161.24515496597098 rest=161.24515496597098
+0 !KINEBRICK SPRING piece=2909 colour=16 at=0,50,0 follows=a
+0 !KINEBRICK SPRING piece=2910 colour=16 at=0,170,0 follows=b
+0 !KINEBRICK SPRING piece=41355-f1 colour=494 at=0,40,0 turn=-1,0,0,0,1,0,0,0,1 follows=stretch length=100
+0 !KINEBRICK SPRING end=p2 at=10,0,0 axis=1,0,0
+0 !KINEBRICK SPRING end=p1 at=-10,0,0 axis=1,0,0
+0 !KINEBRICK GENERATED BEGIN hash=4da409d426204a35
+1 71 36.805 -25.405 20 -0.140042 0.990146 0 -0.990146 -0.140042 0 0 0 1 2909.dat
+1 71 140 -40 20 -0.140042 0.990146 0 -0.990146 -0.140042 0 0 0 1 2910.dat
+1 494 26.904 -24.004 20 0.140042 0.833921 0 0.990146 -0.117946 0 0 0 1 41355-f1.dat
+0 !KINEBRICK GENERATED END
+0 !KINEBRICK SPRING END
+0 !KINEBRICK GROUND g1

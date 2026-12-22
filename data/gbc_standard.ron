@@ -1,0 +1,14 @@
+// The GBC standard (S08 §10, plan p7a-balls §1b): the module interface the ball setup and the
+// bin detector follow. Lengths in studs (20 LDU) and bricks (24 LDU).
+(
+    // The input bin: outside size, the opening balls drop into, and the wall height.
+    bin_outside_studs: 10,
+    bin_opening_studs: 8,
+    bin_height_bricks: 10,
+    // The front of the input is at most this far from the back of the module (not always kept).
+    input_max_from_back_studs: 32,
+    // A module accepts this many balls per second on average ...
+    balls_per_second: 1.0,
+    // ... passed continuously, or in batches of at most this many.
+    batch_max: 30,
+)

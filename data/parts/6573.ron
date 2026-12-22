@@ -1,0 +1,30 @@
+// Technic Differential
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Two tooth rings on the case: 24T (the 24-tooth gear's ring s/3648s01, tips r 32.4) at z 30 and 16T (16 tooth16 tips r 21.6, as 4019) at z -30, both stretched to 10 LDU wide (z scale 1.053) with a tooth on +x. Connectors come from LDCad's shadow library."),
+    features: [
+        Gear((
+            id: "ring24",
+            teeth: 24,
+            kind: Spur,
+            center: (0, 0, 30),
+            axis: (0, 0, 1),
+            pitch_radius: 30,
+            face_width: 10,
+            tooth_phase_deg: 0,
+            ref_dir: Some((1, 0, 0)),
+        )),
+        Gear((
+            id: "ring16",
+            teeth: 16,
+            kind: Spur,
+            center: (0, 0, -30),
+            axis: (0, 0, 1),
+            pitch_radius: 20,
+            face_width: 10,
+            tooth_phase_deg: 0,
+            ref_dir: Some((1, 0, 0)),
+        )),
+    ],
+)

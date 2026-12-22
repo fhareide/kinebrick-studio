@@ -1,0 +1,9 @@
+0 Two pulleys on axles in a 7L beam, 80 LDU apart, for the Rubber band clip
+0 Name: pulleys.ldr
+0 Author: Kinebrick Studio help clips
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 32524.dat
+1 71 0 -10 -40 0 -1 0 1 0 0 0 0 1 3705.dat
+1 71 0 -30 -40 1 0 0 0 0 1 0 -1 0 3736.dat
+1 71 0 -10 40 0 -1 0 1 0 0 0 0 1 3705.dat
+1 71 0 -30 40 1 0 0 0 0 1 0 -1 0 4185a.dat

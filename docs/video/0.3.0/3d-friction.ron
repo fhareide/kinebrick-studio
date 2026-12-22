@@ -1,0 +1,20 @@
+// Chapter 3, Mechanisms montage. Record at 3840x2160 and crop the view.
+(
+    title: "Friction drive",
+    summary: "Wheels touching rim to rim turn each other.",
+    model: "examples/wip/Friction drive.ldr",
+    camera: "0.75;0.55;0.9",
+    simulate: true,
+    steps: [
+        (
+            title: "Play",
+            text: "Wheels touching rim to rim turn each other.",
+            actions: ["play", "camera-to:1.15;0.4;0.45;6", "wait:6.5"],
+        ),
+        (
+            title: "Orbit",
+            text: "The camera turns round it while it runs.",
+            actions: ["orbit:75;8;smooth", "wait:8.5"],
+        ),
+    ],
+)

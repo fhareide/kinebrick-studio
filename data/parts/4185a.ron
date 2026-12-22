@@ -1,0 +1,15 @@
+// Technic Wedge Belt Wheel - Not Reinforced
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("V groove: flat bottom r 27.5 for z -1.6..1.6, rims r 30 at z ±3.2."),
+    features: [
+        Pulley((
+            id: "pulley",
+            groove_radius: 27.5,
+            center: (0, 0, 0),
+            axis: (0, 0, 1),
+            width: 6.4,
+        )),
+    ],
+)

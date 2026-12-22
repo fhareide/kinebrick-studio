@@ -1,0 +1,17 @@
+[package]
+name = "kb_collide"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Interference check: moving parts that pass through other parts (S08 §8)."
+
+[dependencies]
+glam.workspace = true
+rayon.workspace = true
+# Collision queries (MIT/Apache, the Rapier stack S08 builds on). It uses glam 0.33 internally;
+# values cross over as plain numbers.
+parry3d-f64 = "0.31.1"
+
+[lints]
+workspace = true

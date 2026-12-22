@@ -1,0 +1,11 @@
+0 Bush with two flanges wedged between the studs of a plate with holes, on an axle turning in a base of four plates
+0 Name: bush_in_plate.ldr
+0 Author: Kinebrick Studio test models
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+1 72 0 0 0 1 0 0 0 1 0 0 0 1 3709b.dat
+1 4 0 -10 0 1 0 0 0 0 1 0 -1 0 3713.dat
+1 0 0 -10 0 0 1 0 -1 0 0 0 0 1 3707.dat
+1 72 0 40 0 1 0 0 0 1 0 0 0 1 3709b.dat
+1 72 0 48 0 1 0 0 0 1 0 0 0 1 3709b.dat
+1 72 0 56 0 1 0 0 0 1 0 0 0 1 3709b.dat
+1 72 0 64 0 1 0 0 0 1 0 0 0 1 3709b.dat

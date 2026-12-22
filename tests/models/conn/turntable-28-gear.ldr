@@ -1,0 +1,7 @@
+0 A 28-tooth turntable (base 99009, top 99010) driven by a 24T gear beside it
+0 Name: turntable-28-gear.ldr
+0 Author: Kinebrick Studio test models
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+1 71 0 0 0 1 0 0 0 1 0 0 0 1 99009.dat
+1 0 0 0 0 1 0 0 0 1 0 0 0 1 99010.dat
+1 71 0 3.5 -65 1 0 0 0 0 1 0 -1 0 3648b.dat

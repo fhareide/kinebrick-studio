@@ -1,0 +1,9 @@
+0 ~9V Cable Segment (Kinebrick Studio donor)
+0 Name: kb-9vcable-seg.dat
+0 Author: Kinebrick Studio
+0 !LDRAW_ORG Unofficial_Part
+0 BFC CERTIFY CCW
+0 // One LDU of the twin round 9V wire along +Y, scaled along Y to any length: two wires
+0 // side by side across Z, 5.8 wide and 3.0 thick.
+1 0 0 0 -1.385 1.5 0 0 0 1 0 0 0 1.5 4-4cyli.dat
+1 0 0 0 1.385 1.5 0 0 0 1 0 0 0 1.5 4-4cyli.dat

@@ -1,0 +1,38 @@
+// Place two gears, mesh them and run them with a motor. Format: data/tutorials/README.md.
+(
+    title: "Kinebrick Studio: your first gear train",
+    summary: "Put a small gear on a motor, mesh a big gear with it and run the motor. The big gear turns three times slower than the small one.",
+    model: "gear-train.ldr",
+    camera: "0.6;1.0;0.5",
+    thumbnail: 4,
+    steps: [
+        (
+            title: "Put a gear on the motor",
+            text: "In the Palette, search for 3647 (the 8-tooth gear's part number) and click its tile. It follows the pointer: point at the motor's axle and it snaps on. {key:click} to put it down.",
+            caption: "Click a tile, then the axle",
+            actions: ["search:3647", "wait:1.5", "ui:Technic Gear 8 Tooth (3647)", "wait:1.0", "hoverat:0;0;-20", "wait:1.5", "click", "wait:6.0"],
+            expect: ["added:3647"],
+        ),
+        (
+            title: "Mesh a bigger gear with it",
+            text: "Search for 3648 (the 24-tooth gear), click it and put it on the other axle. The two axles are two studs apart, just right for an 8-tooth and a 24-tooth gear to mesh.",
+            caption: "Click a tile, then the axle",
+            actions: ["search:3648", "wait:1.5", "ui:Technic Gear 24 Tooth with Single Axle Hole (3648b)", "wait:1.0", "hoverat:40;0;-20", "wait:1.5", "click", "wait:6.0"],
+            expect: ["added:3648b"],
+        ),
+        (
+            title: "Switch to Simulate",
+            text: "Click Simulate at the top. The model becomes a mechanism: the Selection pane on the right shows the big gear's Gear fold, meshing 3 : 1 with the small gear.",
+            caption: "Simulate",
+            actions: ["ui:Simulate", "wait:10.5"],
+            expect: ["mode:simulate"],
+        ),
+        (
+            title: "Run the motor",
+            text: "Press {key:play} to play. The motor turns the small gear, and the big gear turns the other way, three times slower. {key:play} again pauses.",
+            caption: "{key:play}  Play",
+            actions: ["play", "wait:10.0"],
+            expect: ["playing"],
+        ),
+    ],
+)

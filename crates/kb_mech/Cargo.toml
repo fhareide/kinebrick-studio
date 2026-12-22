@@ -1,0 +1,22 @@
+[package]
+name = "kb_mech"
+description = "Mechanism model and kinematic drivetrain solver for Kinebrick Studio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+kb_math.workspace = true
+kb_collide.workspace = true
+kb_connect.workspace = true
+kb_partdata.workspace = true
+glam.workspace = true
+nalgebra.workspace = true
+
+[dev-dependencies]
+kb_ldraw.workspace = true
+kb_mesh.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,18 @@
+// Technic Pneumatic Valve with Pegholes and Stepped Outlets (Neutral Position)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Drawn with its lever neutral: held so (closed). Split it into its box and lever to work the lever. Ports from the air holes in its nipples (validate-data checks them); the middle one is the inlet. Its lever one way joins the inlet to port a, the other way to port b, the outlet not joined open to the air."),
+    features: [
+        Air((
+            id: "air",
+            kind: Valve,
+            ports: [
+                (id: "in", at: (22.5, 0, -24), dir: (1, 0, 0)),
+                (id: "a", at: (22.5, 11, -30), dir: (1, 0, 0)),
+                (id: "b", at: (22.5, -11, -30), dir: (1, 0, 0)),
+            ],
+            state: Some(0),
+        )),
+    ],
+)

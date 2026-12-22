@@ -1,0 +1,40 @@
+0 Latch: a weighted lever (a beam pinned under its left arm) is held level by a hanging catch on its right arm; the catch is kept from tipping aside by the bush on the crank's end. Switch to Simulate and play: after two seconds the timeline turns the crank away, the catch is pushed aside and the lever drops until its weight hangs below the axle.
+0 Name: Latch.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK VERSION 1 library=2026-09
+0 !KINEBRICK ID p1 of=32278.dat at=0,0,0
+1 4 0 0 0 0 0 1 1 0 0 0 1 0 32278.dat
+1 0 0 0 0 0 0 -1 0 1 0 1 0 0 4519.dat
+1 14 -30 0 -25 0 0 1 1 0 0 0 1 0 32449.dat
+1 0 -20 0 -30 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 -40 0 -30 0 0 -1 0 1 0 1 0 0 2780.dat
+1 14 -40 0 -40 0 0 1 1 0 0 0 1 0 32523.dat
+1 14 0 0 15 0 0 1 1 0 0 0 1 0 6632.dat
+0 !KINEBRICK ID p2 of=32278.dat at=0,-60,0
+1 4 0 -60 0 0 0 1 1 0 0 0 1 0 32278.dat
+1 71 40 -60 10 0 0 -1 0 1 0 1 0 0 3673.dat
+0 !KINEBRICK ID p4 of=32523.dat at=40,-40,20
+1 14 40 -40 20 -1 0 0 0 0 1 0 1 0 32523.dat
+0 !KINEBRICK ID p3 of=3705.dat at=80,-60,20
+1 0 80 -60 20 0 0 -1 0 1 0 1 0 0 3705.dat
+1 1 80 -60 50 -0.8572 0 -0.5150 -0.5150 0 0.8572 0 1 0 6632.dat
+1 0 59.40 -25.71 30 0 0 -1 0 1 0 1 0 0 4519.dat
+1 71 59.40 -25.71 20 1 0 0 0 1 0 0 0 1 3713.dat
+0 !KINEBRICK GROUND p1
+0 !KINEBRICK GROUND p2
+0 !KINEBRICK TIMELINE length=8 loop=1
+0 !KINEBRICK TRACK part=p3 keys=0:0,2:20,2.5:0
+1 4 -140 -80 -20 1 0 0 0 0 1 0 -1 0 32526.dat
+1 4 140 -80 -20 -1 0 0 0 0 1 0 1 0 32526.dat
+1 0 -140 0 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 -120 0 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 -140 -60 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 140 0 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 120 0 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 140 -60 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+0 !KINEBRICK GRAVITY on
+0 !KINEBRICK WEIGHT part=p4 always
+0 !KINEBRICK WEIGHT part=p3 always
+0 !KINEBRICK CONTACTS on

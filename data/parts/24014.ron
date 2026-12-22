@@ -1,0 +1,19 @@
+// Technic Gear 12 Tooth Double Bevel with Axle Extension
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("The tooth ring of 32270 (toothb12 at radius 10, 0.975 thick) about Z, on a round pin hole (connhole, from the primitive). The axle extension (x = 20..50 along +X, capped at the rim) also comes from its primitives. Two of the twelve teeth (at ±15° from +X) are left out where the extension leaves the rim; the gear is treated as a full ring. Tooth tips at 15° + 30°·k from +X."),
+    features: [
+        Gear((
+            id: "gear",
+            teeth: 12,
+            kind: DoubleBevel,
+            center: (0, 0, 0),
+            axis: (0, 0, 1),
+            pitch_radius: 15,
+            face_width: 5.85,
+            tooth_phase_deg: 15,
+            ref_dir: Some((1, 0, 0)),
+        )),
+    ],
+)

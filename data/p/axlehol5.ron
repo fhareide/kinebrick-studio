@@ -1,0 +1,13 @@
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Unit-length axle hole open on two sides, along +Y."),
+    connectors: [
+        (
+            id: "axlehole",
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Axle, radius: 6, length: 1)]),
+            scale: AxisOnly,
+        ),
+    ],
+)

@@ -1,0 +1,12 @@
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Technic hole end: 2 LDU counterbore at y=0, bore towards +Y. Two ends facing each other merge into a full hole."),
+    connectors: [
+        (
+            id: "hole",
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 8, length: 2), (kind: Round, radius: 6, length: 8)]),
+        ),
+    ],
+)

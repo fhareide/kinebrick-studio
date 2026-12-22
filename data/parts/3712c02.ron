@@ -1,0 +1,7 @@
+// Technic Universal Joint 4L with Bush Ends with Milky White Centre Type 1 (Complete)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("One-piece universal joint: split into its two ends and the centre cross so the ends can turn apart."),
+    assembly: true,
+)

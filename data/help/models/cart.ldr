@@ -1,0 +1,33 @@
+0 Cart on the floor: a cart with no fixed frame. It stands on a floor on its four tyres; the timeline turns its rear axle and swings its front axle left and right, so it drives off in a curve one way, then the other. Switch to Simulate and play.
+0 Name: Cart on the floor.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK ID p1
+1 71 0 0 -20 0 0 1 1 0 0 0 1 0 40490.dat
+1 72 -80 0 0 0 1 0 -1 0 0 0 0 1 42003.dat
+1 71 -80 0 -10 0 0 -1 0 1 0 1 0 0 3673.dat
+1 71 -60 0 -10 0 0 -1 0 1 0 1 0 0 3673.dat
+1 0 -100 10 0 0 -1 0 1 0 0 0 0 1 4519.dat
+1 72 -100 20 0 0 -1 0 1 0 0 0 0 1 6536.dat
+0 !KINEBRICK ID d1
+1 0 -120 20 0 0 0 -1 0 1 0 1 0 0 3707.dat
+1 15 -120 20 -60 1 0 0 0 1 0 0 0 1 55982.dat
+1 0 -120 20 -65 1 0 0 0 1 0 0 0 1 30648.dat
+1 15 -120 20 60 -1 0 0 0 1 0 0 0 -1 55982.dat
+1 0 -120 20 65 -1 0 0 0 1 0 0 0 -1 30648.dat
+1 72 80 0 0 0 -1 0 1 0 0 0 0 1 42003.dat
+1 71 80 0 -10 0 0 -1 0 1 0 1 0 0 3673.dat
+1 71 60 0 -10 0 0 -1 0 1 0 1 0 0 3673.dat
+1 0 100 10 0 0 -1 0 1 0 0 0 0 1 4519.dat
+0 !KINEBRICK ID s1
+1 4 120 20 0 0 -1 0 0 0 1 -1 0 0 6536.dat
+1 0 120 20 0 0 0 -1 0 1 0 1 0 0 3707.dat
+1 15 120 20 -60 1 0 0 0 1 0 0 0 1 55981.dat
+1 0 120 20 -65 1 0 0 0 1 0 0 0 1 30648.dat
+1 15 120 20 60 -1 0 0 0 1 0 0 0 -1 55981.dat
+1 0 120 20 65 -1 0 0 0 1 0 0 0 -1 30648.dat
+0 !KINEBRICK FLOOR
+0 !KINEBRICK TIMELINE length=12 loop=1
+0 !KINEBRICK TRACK part=d1 keys=0:40
+0 !KINEBRICK TRACK part=s1 keys=0:3,1:0,4:-3,6:0,9:3,10:0

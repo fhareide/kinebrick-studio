@@ -1,0 +1,27 @@
+// Technic Turntable 60 Tooth Top
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("Its inner skirt (radius 37, y = -4..10) turns in the base's ring bearing about the centre. The centre is open: nothing grips an axle passed through it. The 60 teeth (tips at radius 76.75, y = -5..10, one on +Z) mesh with spur gears and worms."),
+    connectors: [
+        (
+            id: "skirt",
+            pos: (0, -4, 0),
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Male, sections: [(kind: Round, radius: 37, length: 14)]),
+        ),
+    ],
+    features: [
+        Gear((
+            id: "gear",
+            teeth: 60,
+            kind: Spur,
+            center: (0, 2.5, 0),
+            axis: (0, 1, 0),
+            pitch_radius: 75,
+            face_width: 15,
+            tooth_phase_deg: 0,
+            ref_dir: Some((0, 0, 1)),
+        )),
+    ],
+)

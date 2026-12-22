@@ -1,0 +1,39 @@
+0 Tripped ratchet: a 24-tooth wheel with a weighted arm is held by a pawl resting in its teeth. Switch to Simulate and play: the timeline turns the crank, whose bush lifts the pawl once a turn; the wheel swings down until the pawl drops back into its teeth and catches it.
+0 Name: Tripped ratchet.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK VERSION 1 library=2026-09
+0 !KINEBRICK ID p1 of=32278.dat at=0,0,0
+1 4 0 0 0 0 0 1 1 0 0 0 1 0 32278.dat
+1 0 0 0 0 0 0 -1 0 1 0 1 0 0 32062.dat
+0 !KINEBRICK ID p5 of=3648b.dat at=0,0,14
+1 71 0 0 14 1 0 0 0 1 0 0 0 1 3648b.dat
+1 14 -30 0 -15 0 0 1 1 0 0 0 1 0 32449.dat
+0 !KINEBRICK ID p2 of=32278.dat at=0,-60,0
+1 4 0 -60 0 0 0 1 1 0 0 0 1 0 32278.dat
+1 71 -40 -60 10 0 0 -1 0 1 0 1 0 0 3673.dat
+0 !KINEBRICK ID p4 of=32523.dat at=-21.206,-53.16,20
+1 14 -21.2061 -53.1596 20 -0.342 0 0.9397 0.9397 0 0.342 0 1 0 32523.dat
+0 !KINEBRICK ID p3 of=3705.dat at=40,-60,20
+1 0 40 -60 20 0 0 -1 0 1 0 1 0 0 3705.dat
+1 1 70 -60 50 0 0 1 1 0 0 0 1 0 32449.dat
+1 0 100 -60 45 0 0 -1 0 1 0 1 0 0 32062.dat
+1 71 100 -60 35 1 0 0 0 1 0 0 0 1 3713.dat
+0 !KINEBRICK GROUND p1
+0 !KINEBRICK GROUND p2
+0 !KINEBRICK TIMELINE length=10 loop=1
+0 !KINEBRICK TRACK part=p3 keys=0:-20
+1 4 -140 -80 -20 1 0 0 0 0 1 0 -1 0 32526.dat
+1 4 140 -80 -20 -1 0 0 0 0 1 0 1 0 32526.dat
+1 0 -140 0 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 -120 0 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 -140 -60 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 140 0 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 120 0 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 140 -60 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+0 !KINEBRICK GRAVITY on
+0 !KINEBRICK WEIGHT part=p5 always
+0 !KINEBRICK WEIGHT part=p4 always
+0 !KINEBRICK CONTACTS on
+0 !KINEBRICK TEETH on

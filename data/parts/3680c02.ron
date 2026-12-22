@@ -1,0 +1,7 @@
+// Turntable 2 x 2 Plate with Light Bluish Grey Top
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("One-piece turntable: split into its top (3679) and base (3680) so the top can turn."),
+    assembly: true,
+)

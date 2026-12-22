@@ -1,0 +1,13 @@
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Unit-length axle hole along +Y; parents scale Y to the hole length."),
+    connectors: [
+        (
+            id: "axlehole",
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Axle, radius: 6, length: 1)]),
+            scale: AxisOnly,
+        ),
+    ],
+)

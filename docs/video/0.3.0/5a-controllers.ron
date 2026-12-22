@@ -1,0 +1,28 @@
+// Chapter 5, Power and air. Record at 2560x1440 (the dial and its pane).
+(
+    title: "Speed regulator",
+    summary: "The regulator's dial runs the motor wired to it, both ways.",
+    model: "controllers.mpd",
+    camera: "0.6;0.6;0.7",
+    simulate: true,
+    steps: [
+        (
+            title: "Play",
+            text: "Play: the dial is off, so the motor stands.",
+            caption: "Space  Play: the dial is off",
+            actions: ["play", "wait:1.5"],
+        ),
+        (
+            title: "Dial up",
+            text: "Turn the dial up and the motor turns.",
+            caption: "Dial up: the motor turns",
+            actions: ["control:0:3", "camera-to:0.9;0.5;0.6;3", "wait:3.0"],
+        ),
+        (
+            title: "Past off",
+            text: "Past off, it turns the other way.",
+            caption: "Past off: the other way",
+            actions: ["control:0:-3", "wait:3.0"],
+        ),
+    ],
+)

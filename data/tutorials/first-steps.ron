@@ -1,0 +1,58 @@
+// The first tutorial: select, move, hide and show parts. Format: data/tutorials/README.md.
+(
+    title: "Kinebrick Studio: select, move and hide parts",
+    summary: "Select a gear, move it with the keyboard, hide it and bring it back. The keys used here work everywhere in Build.",
+    model: "gears.ldr",
+    camera: "0.75;0.5;0.8",
+    steps: [
+        (
+            title: "Select a part",
+            text: "Click a part to select it. Here it is the 24-tooth gear. {key:click} again on another part to take that one instead.",
+            caption: "Click  Select",
+            actions: ["select:5", "wait:1.2"],
+            expect: ["selected:5"],
+        ),
+        (
+            title: "Move it with the keyboard",
+            text: "Press {key:grab} to move the selection, {key:y} to keep it on the Y axis, then type the distance (-16) and press {key:enter}.",
+            caption: "{key:grab}  Move,  {key:y}  on Y,  type -16",
+            actions: ["g", "taxis:1", "ttype:-16", "tkeep", "wait:1.4"],
+            expect: ["moved:5"],
+        ),
+        (
+            title: "Undo it",
+            text: "{cmd:undo} puts it back. Every edit in Build can be undone.",
+            caption: "{key:undo}  Undo",
+            actions: ["undo", "wait:1.2"],
+            expect: ["cmd:undo"],
+        ),
+        (
+            title: "Hide and show",
+            text: "{cmd:hide_selected} hides the selection, so you can reach the parts behind it. {cmd:show_hidden} brings back everything hidden.",
+            caption: "{key:hide_selected}  Hide,  {key:show_hidden}  Show",
+            actions: ["select:5", "wait:0.6", "hide", "wait:1.2", "unhide", "wait:1.0"],
+            expect: ["cmd:hide_selected", "cmd:show_hidden"],
+        ),
+        (
+            title: "Hide the rest",
+            text: "{cmd:hide_others} keeps only the selection in view. {key:show_hidden} again shows everything.",
+            caption: "{key:hide_others}  Hide the rest",
+            actions: ["select:5", "wait:0.6", "hide-others", "wait:1.4", "unhide", "wait:1.0"],
+            expect: ["cmd:hide_others"],
+        ),
+        (
+            title: "Select nothing",
+            text: "{cmd:select_none} clears the selection.",
+            caption: "{key:select_none}  Select none",
+            actions: ["none", "wait:1.0"],
+            expect: ["selected-none"],
+        ),
+        (
+            title: "Run it",
+            text: "Click Simulate at the top to turn the model into a mechanism.",
+            caption: "Simulate",
+            actions: ["ui:Simulate", "wait:2.0"],
+            expect: ["mode:simulate"],
+        ),
+    ],
+)

@@ -1,0 +1,9 @@
+0 ~Hose Rigid 3mm D. Segment (Kinebrick Studio donor)
+0 Name: kb-rigid3mm-seg.dat
+0 Author: Kinebrick Studio
+0 !LDRAW_ORG Unofficial_Part
+0 BFC CERTIFY CCW
+0 // One LDU of tube along +Y, scaled along Y to any length: 3.2 mm round (r 4), bore r 2.
+1 16 0 0 0 4 0 0 0 1 0 0 0 4 4-4cyli.dat
+0 BFC INVERTNEXT
+1 16 0 0 0 2 0 0 0 1 0 0 0 2 4-4cyli.dat

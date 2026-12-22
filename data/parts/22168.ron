@@ -1,0 +1,12 @@
+// Electric Powered Up Light with Black Coiled Cable (88005)
+(
+    schema: 1,
+    provenance: Some("hand"),
+    notes: Some("The two lights on one coiled cable; the hub drives them as one device, 8, with a brightness."),
+    features: [
+        Electric((
+            id: "power",
+            device: Some(8),
+        )),
+    ],
+)

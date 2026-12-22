@@ -1,0 +1,8 @@
+// Minifig Basketball: the common GBC ball (35.5 LDU, 14.2 mm across).
+(
+    schema: 1,
+    provenance: Some("from-description"),
+    ball: Some((mass_g: 1.5)),
+    takes_studs: Some(false),
+    notes: Some("Mass from S08 (about 1.5 g); to verify by weighing. It takes no studs: its bounding box is mostly air, and a ball lying in a crate would be joined to it."),
+)

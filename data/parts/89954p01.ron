@@ -1,0 +1,22 @@
+// Technic Shock Absorber  6.5L Stiff with Black Piston Rod with Spring with Tight Coils at Ends (Complete)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Pin holes 110 LDU apart at rest (fully out), 90 fully in: the rod 4254 bottoms out on the cylinder 4255's chamber floor 20 LDU further in (their JointLimit). The spring 90033 is 44 LDU from y = 56 (the cylinder's top) to the rod's collar; it shortens with the stroke. validate-data checks the pieces against this part's own lines."),
+    features: [
+        Telescope((
+            id: "shock",
+            a: (0, 0, 0),
+            b: (0, 110, 0),
+            pin: (0, 0, 1),
+            min: 90,
+            max: 110,
+            rest: 110,
+            pieces: [
+                (part: "4255", colour: 16, at: (0, 0, 0), follows: A),
+                (part: "4254", colour: 0, at: (0, 110, 0), follows: B),
+                (part: "90033", colour: 494, at: (0, 56, 0), follows: Stretch(length: 44)),
+            ],
+        )),
+    ],
+)

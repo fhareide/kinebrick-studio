@@ -1,0 +1,7 @@
+0 Three 24014 double bevels as in Akiyuki's Catch and Spin robots (A18050_54): a centre gear across X drives two side gears
+0 Name: bevel-24014.ldr
+0 Author: Kinebrick Studio test models
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+1 71 -20 -100.974998 62.718745 0.139173 0.990268 0 0.289526 -0.04069 0.956305 0.946998 -0.133092 -0.292372 24014.dat
+1 71 20 -100.974998 62.718745 -0.139173 0.990268 0 0.289526 0.04069 0.956305 0.946998 0.133092 -0.292372 24014.dat
+1 71 0 -121.733939 69.109992 0 0 1 -0.951057 0.309017 0 -0.309017 -0.951057 0 24014.dat

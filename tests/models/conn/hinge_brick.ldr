@@ -1,0 +1,8 @@
+0 A 1 x 4 hinge brick (3831 base, 3830 top) with a 1 x 2 brick under the base and a 1 x 2 plate on the top
+0 Name: hinge_brick.ldr
+0 Author: Kinebrick Studio test models
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+1 4 -20 24 10 1 0 0 0 1 0 0 0 1 3004.dat
+1 71 0 0 0 1 0 0 0 1 0 0 0 1 3831.dat
+1 71 0 0 0 1 0 0 0 1 0 0 0 1 3830.dat
+1 14 20 -8 10 1 0 0 0 1 0 0 0 1 3023.dat

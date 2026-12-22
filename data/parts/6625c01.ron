@@ -1,0 +1,14 @@
+// Electric 9V Plug 2 x 2 (top of a plug pair)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Socket on its 2 x 2 top: 9V plugs stack. A 9V plug fits any of the four ways."),
+    features: [
+        Electric((
+            id: "power",
+            sockets: [
+                (system: NineV, at: (0, -16, 0), rows: (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+            ],
+        )),
+    ],
+)

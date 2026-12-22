@@ -1,0 +1,17 @@
+0 Spur gears: an 8-tooth gear and a 24-tooth gear in mesh; the small one turns three times as fast, the other way. Switch to Simulate and play: the timeline turns the small gear. Or drag a gear in drive mode (D).
+0 Name: Spur gears.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK VERSION 1 library=2026-09
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 32524.dat
+1 14 0 20 0 1 0 0 0 1 0 0 0 1 32524.dat
+1 0 0 10 -60 0 -1 0 1 0 0 0 0 1 2780.dat
+1 0 0 10 60 0 -1 0 1 0 0 0 0 1 2780.dat
+1 71 0 -10 0 0 -1 0 1 0 0 0 0 1 3705.dat
+1 71 0 -30 0 1 0 0 0 0 1 0 -1 0 3648b.dat
+1 71 0 -10 40 0 -1 0 1 0 0 0 0 1 3705.dat
+0 !KINEBRICK ID p2 of=3647.dat at=0,-30,40
+1 14 0 -30 40 1 0 0 0 0 1 0 -1 0 3647.dat
+0 !KINEBRICK TIMELINE length=10 loop=1
+0 !KINEBRICK TRACK part=p2 keys=0:30

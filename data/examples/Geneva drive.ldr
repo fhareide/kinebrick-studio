@@ -1,0 +1,34 @@
+0 Geneva drive: the end of the crank's axle enters between the star's spokes and turns the star a quarter turn, then lets go; the star waits while the crank goes round. Each turn of the crank is one step (found as an indexing drive). Switch to Simulate and play: the timeline turns the crank. Or drag the crank in drive mode (D).
+0 Name: Geneva drive.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK VERSION 1 library=2026-09
+0 !KINEBRICK ID p1 of=32524.dat at=0,60,0
+1 4 0 60 0 0 0 1 0 1 0 -1 0 0 32524.dat
+0 !KINEBRICK ID p2 of=32524.dat at=0,60,60
+1 4 0 60 60 0 0 1 0 1 0 -1 0 0 32524.dat
+0 !KINEBRICK ID p3 of=3705.dat at=0,40,0
+1 71 0 40 0 0 -0.9593 -0.2823 1 0 0 0 -0.2823 0.9593 3705.dat
+1 14 28.7794 5 8.4702 0.2823 0 0.9593 0 1 0 -0.9593 0 0.2823 32449.dat
+1 14 -8.4702 15 28.7794 0.9593 0 -0.2823 0 1 0 0.2823 0 0.9593 32449.dat
+1 14 -28.7794 25 -8.4702 -0.2823 0 -0.9593 0 1 0 0.9593 0 -0.2823 32449.dat
+1 14 8.4702 35 -28.7794 -0.9593 0 0.2823 0 1 0 -0.2823 0 -0.9593 32449.dat
+0 !KINEBRICK ID p4 of=32073.dat at=60,30,60
+1 71 60 30 60 0 -1 0 1 0 0 0 0 1 32073.dat
+0 !KINEBRICK ID p5 of=32449.dat at=90,-15,60
+1 1 90 -15 60 0 0 1 0 1 0 -1 0 0 32449.dat
+1 0 120 10 60 0 -1 0 1 0 0 0 0 1 4519.dat
+0 !KINEBRICK GROUND p1
+0 !KINEBRICK GROUND p2
+0 !KINEBRICK TIMELINE length=10 loop=1
+0 !KINEBRICK TRACK part=p4 keys=0:20
+1 4 60 80 -20 -1 0 0 0 -1 0 0 0 1 32526.dat
+1 4 -60 80 -20 1 0 0 0 1 0 0 0 1 32526.dat
+1 0 60 70 0 0 -1 0 1 0 0 0 0 1 2780.dat
+1 0 40 70 60 0 -1 0 1 0 0 0 0 1 2780.dat
+1 0 20 70 60 0 -1 0 1 0 0 0 0 1 2780.dat
+1 0 -60 70 0 0 -1 0 1 0 0 0 0 1 2780.dat
+1 0 -40 70 60 0 -1 0 1 0 0 0 0 1 2780.dat
+1 0 -20 70 60 0 -1 0 1 0 0 0 0 1 2780.dat
+0 !KINEBRICK CAM a=p5 b=p3

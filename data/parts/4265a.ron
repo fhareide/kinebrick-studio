@@ -1,0 +1,15 @@
+// Technic Bush  1/2 Type 1
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Rubber bands run in its groove: bottom r 6.75 at z 0, rims r 9 at z ±2.5 (its four t04i2500 tori, as 32123a)."),
+    features: [
+        Pulley((
+            id: "pulley",
+            groove_radius: 6.75,
+            center: (0, 0, 0),
+            axis: (0, 0, 1),
+            width: 5,
+        )),
+    ],
+)

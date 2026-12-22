@@ -1,0 +1,29 @@
+0 Crown gear: a 24-tooth crown gear turns an 8-tooth gear on an axle at right angles to it, three times as fast. Switch to Simulate and play: the timeline turns the crown gear. Or drag a gear in drive mode (D).
+0 Name: Crown gear.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK VERSION 1 library=2026-09
+0 !KINEBRICK ID p1
+0 !KINEBRICK ID p1 of=32278.dat at=0,0,-30
+1 4 0 0 -30 0 0 1 1 0 0 0 1 0 32278.dat
+0 !KINEBRICK ID p2 of=32524.dat at=60,0,10
+1 4 60 0 10 0 1 0 0 0 1 1 0 0 32524.dat
+1 0 0 0 -20 0 0 -1 0 1 0 1 0 0 4519.dat
+1 0 50 0 10 1 0 0 0 1 0 0 0 1 4519.dat
+0 !KINEBRICK ID p3 of=3650a.dat at=0,0,-4
+1 14 0 0 -4 1 0 0 0 1 0 0 0 1 3650a.dat
+1 4 30 0 10 0 0 1 0 1 0 -1 0 0 3647.dat
+0 !KINEBRICK GROUND p1
+0 !KINEBRICK GROUND p2
+0 !KINEBRICK TIMELINE length=10 loop=1
+0 !KINEBRICK TRACK part=p3 keys=0:20
+1 4 100 0 -10 0 0 1 1 0 0 0 1 0 32316.dat
+1 0 60 0 -20 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 80 0 -20 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 110 -20 10 1 0 0 0 1 0 0 0 1 32291.dat
+1 0 100 0 0 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 120 0 0 0 0 -1 0 1 0 1 0 0 2780.dat
+1 4 75 -20 10 0 1 0 0 0 -1 -1 0 0 6632.dat
+1 0 95 -20 10 1 0 0 0 1 0 0 0 1 4519.dat
+1 0 70 -40 10 1 0 0 0 1 0 0 0 1 2780.dat

@@ -1,0 +1,7 @@
+0 Worm on an axle meshing with a 24T gear (axles perpendicular, 2 studs apart)
+0 Name: worm_24.ldr
+0 Author: Kinebrick Studio test models
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+1 71 0 0 0 1 0 0 0 1 0 0 0 1 4716.dat
+1 71 0 0 0 0 0 -1 0 1 0 1 0 0 3705.dat
+1 71 40 0 0 1 0 0 0 0 1 0 -1 0 3648b.dat

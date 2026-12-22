@@ -1,0 +1,19 @@
+// Electric Power Functions 2.0 Boost Interactive Motor
+(
+    schema: 1,
+    provenance: Some("from-description"),
+    notes: Some("Output position from the resolved axle connector. rpm is the no-load speed at 9 V from data/motors.ron, used only for ideal drivers until the real motor model (S07, P6)."),
+    features: [
+        Motor((
+            id: "motor",
+            model: "boost_ext",
+            outputs: [(0, 34, -50)],
+            rpm: 255,
+            rotor: Some("47157.dat"),
+        )),
+        Electric((
+            id: "power",
+            cable: Some((system: Pf2, at: (0, 7, 56), dir: (0, 0, 1), up: (0, 1, 0), length: 625)),
+        )),
+    ],
+)

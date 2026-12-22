@@ -1,0 +1,17 @@
+// ~Technic Shock Absorber  6.5L Cylinder
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("The rod's way in: a cross slot (rect pieces 2 wide, arms to r 6) from the top at y = 56 down to the chamber floor (4-4disc r 6 at y = 10). The piston rod 4254 is keyed in it and slides; the JointLimit is its travel. Fully out (the complete shocks' own pose, rod hole at y = 110) the rod reaches y = 30: 26 LDU in. Fully in it stops on the floor: 46 in, a 20 LDU stroke. The pin hole at y = 0 comes from the shadow library."),
+    connectors: [
+        (
+            id: "rod_slot",
+            pos: (0, 56, 0),
+            axis: (0, -1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Axle, radius: 6, length: 46)]),
+        ),
+    ],
+    features: [
+        JointLimit((id: "stroke", conn: "rod_slot", insert: (26, 46))),
+    ],
+)

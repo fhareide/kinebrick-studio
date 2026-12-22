@@ -1,0 +1,92 @@
+// The palette's By shape sorting: the whole library by what a part is, grouped from LDraw's own
+// categories. Read by `kb_editor::palette`; the rule format is in palette.ron. `other` collects what
+// no category takes in a last category.
+(
+    hide: ["pattern", "sticker", "(formed", "(shortcut", "(needs work)", "(obsolete)"],
+    other: true,
+    categories: [
+        (
+            name: "Bricks",
+            rule: Some((category: ["Brick", "NullBrick"])),
+            children: [
+                (name: "Arches", rule: Some((category: ["Arch"]))),
+                (name: "Round", rule: Some((category: ["Cylinder", "Cone", "Dish", "Sphere"]))),
+            ],
+        ),
+        (
+            name: "Plates and tiles",
+            children: [
+                (name: "Plates", rule: Some((category: ["Plate"]))),
+                (name: "Tiles", rule: Some((category: ["Tile"]))),
+                (name: "Baseplates", rule: Some((category: ["Baseplate", "Platform"]))),
+                (name: "Panels", rule: Some((category: ["Panel"]))),
+            ],
+        ),
+        (
+            name: "Slopes and wedges",
+            children: [
+                (name: "Slopes", rule: Some((category: ["Slope", "Roof"]))),
+                (name: "Wedges", rule: Some((category: ["Wedge"]))),
+                (name: "Wings and tails", rule: Some((category: ["Wing", "Tail"]))),
+            ],
+        ),
+        (
+            name: "Connecting",
+            children: [
+                (name: "Hinges", rule: Some((category: ["Hinge"]))),
+                (name: "Brackets", rule: Some((category: ["Bracket"]))),
+                (name: "Bars and handles", rule: Some((category: ["Bar", "Handle", "Arm", "Rack"]))),
+                (name: "Turntables", rule: Some((category: ["Turntable"]))),
+                (name: "Magnets", rule: Some((category: ["Magnet"]))),
+            ],
+        ),
+        (
+            name: "Building",
+            children: [
+                (name: "Doors and windows", rule: Some((category: ["Door", "Window", "Glass", "Garage"]))),
+                (name: "Fences and supports", rule: Some((category: ["Fence", "Support"]))),
+                (name: "Stairs and ladders", rule: Some((category: ["Staircase", "Ladder"]))),
+                (name: "Containers", rule: Some((category: ["Container", "Tap"]))),
+                (name: "Signs and flags", rule: Some((category: ["Roadsign", "Flag", "Antenna"]))),
+            ],
+        ),
+        (
+            name: "Vehicles",
+            children: [
+                (name: "Wheels and tyres", rule: Some((category: ["Wheel", "Tyre", "Tire"]))),
+                (name: "Windscreens and cockpits", rule: Some((category: ["Windscreen", "Cockpit"]))),
+                (name: "Cars and trucks", rule: Some((category: ["Car", "Vehicle", "Truck", "Tractor", "Tipper", "Exhaust", "Engine"]))),
+                (name: "Trains", rule: Some((category: ["Train", "Monorail"]))),
+                (name: "Boats", rule: Some((category: ["Boat"]))),
+                (name: "Aircraft", rule: Some((category: ["Plane", "Propellor", "Propeller"]))),
+                (name: "Cranes and winches", rule: Some((category: ["Crane", "Winch", "Conveyor"]))),
+            ],
+        ),
+        (
+            name: "Figures and nature",
+            children: [
+                (name: "Minifigs", rule: Some((category: ["Minifig", "Minifigure", "Minifig Footwear", "Minifig Hipwear", "Torso", "Leg"]))),
+                (name: "Minifig headwear", rule: Some((category: ["Minifig Headwear", "Minifig Neckwear"]))),
+                (name: "Minifig accessories", rule: Some((category: ["Minifig Accessory"]))),
+                (name: "Other figures", rule: Some((category: ["Figure", "Figure Accessory"]))),
+                (name: "Animals", rule: Some((category: ["Animal"]))),
+                (name: "Plants and rocks", rule: Some((category: ["Plant", "Rock"]))),
+            ],
+        ),
+        (
+            name: "Technic",
+            rule: Some((category: ["Technic"])),
+            children: [
+                (name: "Beams", rule: Some((category: ["Technic"], prefix: ["Technic Beam", "Technic Liftarm"]))),
+                (name: "Pins and axles", rule: Some((category: ["Technic"], prefix: ["Technic Pin", "Technic Axle", "Technic Bush"], not: ["connector", "joiner"]))),
+                (name: "Connectors", rule: Some((category: ["Technic"], any: ["connector", "joiner", "cross block"]))),
+                (name: "Gears", rule: Some((category: ["Technic"], prefix: ["Technic Gear", "Technic Worm", "Technic Differential"]))),
+                (name: "Bricks and plates", rule: Some((category: ["Technic"], prefix: ["Technic Brick", "Technic Plate"]))),
+                (name: "Panels", rule: Some((category: ["Technic"], prefix: ["Technic Panel"]))),
+            ],
+        ),
+        (name: "Electric", rule: Some((category: ["Electric"]))),
+        (name: "Hoses, strings and cloth", rule: Some((category: ["Hose", "String", "Sheet", "Sheet Fabric", "Sheet Cardboard", "Canvas"]))),
+        (name: "Other systems", rule: Some((category: ["Constraction", "Constraction Accessory", "Znap", "Scala", "Duplo", "Belville", "Clikits", "Homemaker", "Bionicle", "Fabuland"]))),
+    ],
+)

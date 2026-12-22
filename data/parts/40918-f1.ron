@@ -1,0 +1,28 @@
+// Technic Linear Actuator 12 x  2 x  2 (Contracted)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("End A is the body u9487c01's pin hole across X at (0, 20, -10), beside the screw's line (its axle hole is at z = 10); end B the piston 62274c02's pin hole across X at z = 270 (its axle hole at z = 250). The piston slides along Z, 160 LDU out at 40918-f2. The input 47157 at the back turns the screw: its lead is not measured: taken as the 8 x 2 x 2 one's (3.85 LDU per turn); its sense is a guess. validate-data checks the pieces against both variants' lines."),
+    features: [
+        Telescope((
+            id: "actuator",
+            a: (0, 20, -10),
+            b: (0, 0, 270),
+            pin: (1, 0, 0),
+            slide: Some((0, 0, 1)),
+            min: 280.713376952364,
+            max: 440.4543109109048,
+            rest: 280.713376952364,
+            pieces: [
+                (part: "u9487c01", colour: 16, at: (0, 0, 0), follows: A),
+                (part: "47157", colour: 4, at: (0, 0, 0), turn: Some((0, 1, 0, -1, 0, 0, 0, 0, 1)), follows: A),
+                (part: "62274c02", colour: 72, at: (0, 0, 250), follows: B),
+            ],
+            springs: Some(false),
+            formed: [
+                (part: "40918-f2", slide: 160),
+            ],
+            screw: Some((piece: "47157", lead: 3.8461538461538463)),
+        )),
+    ],
+)

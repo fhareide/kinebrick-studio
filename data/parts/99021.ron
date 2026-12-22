@@ -1,0 +1,16 @@
+// Technic Pneumatic Hose Connector with Bush
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Its two nipples join; ports from their air holes (validate-data checks them)."),
+    features: [
+        Air((
+            id: "air",
+            kind: Junction,
+            ports: [
+                (id: "p1", at: (-19, -20, 0), dir: (-1, 0, 0)),
+                (id: "p2", at: (19, -20, 0), dir: (1, 0, 0)),
+            ],
+        )),
+    ],
+)

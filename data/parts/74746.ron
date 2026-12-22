@@ -1,0 +1,13 @@
+// Train Track  9V Straight
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Straight track 16 studs long along X (x = -160..160; the rail heads about 100 apart, centred near z = ±50, their tops 16 LDU above the centre line). Its centre line is the path a vehicle on the track follows."),
+    features: [
+        Track((
+            id: "track",
+            from: (-160, 0, 0),
+            to: (160, 0, 0),
+        )),
+    ],
+)

@@ -1,0 +1,15 @@
+0 FILE submodels.mpd
+0 Two copies of one submodel: an axle with an 8T gear
+0 Name: submodels.mpd
+0 Author: Kinebrick Studio test models
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 32524.dat
+1 16 0 0 -40 1 0 0 0 1 0 0 0 1 axle-gear.ldr
+1 16 0 0 40 0 0 1 0 1 0 -1 0 0 axle-gear.ldr
+0 NOFILE
+0 FILE axle-gear.ldr
+0 Axle with an 8T gear
+0 Name: axle-gear.ldr
+1 71 0 -10 0 0 -1 0 1 0 0 0 0 1 3705.dat
+1 14 0 -30 0 1 0 0 0 0 1 0 -1 0 3647.dat
+0 NOFILE

@@ -1,0 +1,21 @@
+[package]
+name = "kb_partdata"
+description = "Part metadata (connectors + mechanical features) for Kinebrick Studio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+kb_math.workspace = true
+kb_ldraw = { workspace = true, default-features = false }
+glam.workspace = true
+serde.workspace = true
+smol_str.workspace = true
+ron.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

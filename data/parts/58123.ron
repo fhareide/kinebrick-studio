@@ -1,0 +1,16 @@
+// Electric Power Functions IR Receiver (8884)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Socket from the PF connector top (s\\58124s01) in the LDraw part: the pose of a 58124c01 plug seated on it. A PF plug sits on it like a 2 x 2 brick, its wire out the front: turned half round, the wire housing would run into the part."),
+    features: [
+        Electric((
+            id: "power",
+            sockets: [
+                (system: Pf, at: (-20, -16, 20), rows: (0, 0, -1, 0, 1, 0, 1, 0, 0), turns: 1),
+                (system: Pf, at: (20, -16, 20), rows: (0, 0, -1, 0, 1, 0, 1, 0, 0), turns: 1),
+            ],
+            cable: Some((system: Pf, at: (0, 10, 40), dir: (0, 0, 1), up: (0, 1, 0), length: 540)),
+        )),
+    ],
+)

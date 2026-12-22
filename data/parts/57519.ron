@@ -1,0 +1,16 @@
+// Technic Sprocket Wheel  40.4
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("10 teeth (tips every 36° at r 51, z -6.5..6.5). One tread link per tooth: the 30 LDU links' pins sit on r = 15 / sin 18° = 48.5. Placed treads in GBC-Tower-II and TRON-Steppers wrap it as an 11-sided polygon (r 53): placement slop, not the part."),
+    features: [
+        Sprocket((
+            id: "sprocket",
+            family: "tread_5w",
+            links_per_rev: 10,
+            center: (0, 0, 0),
+            axis: (0, 0, 1),
+            width: 13,
+        )),
+    ],
+)

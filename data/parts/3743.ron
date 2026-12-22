@@ -1,0 +1,17 @@
+// Technic Gear Rack  1 x  4
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Ten teeth (toothr) 8 LDU apart, x = -36..36, on the top face at y = -1, 5 LDU high (to y = -6), z = -10..10. The pitch line is taken halfway up the teeth."),
+    features: [
+        Rack((
+            id: "rack",
+            center: (0, -3.5, 0),
+            dir: (1, 0, 0),
+            normal: (0, -1, 0),
+            length: 80,
+            face_width: 20,
+            teeth: 10,
+        )),
+    ],
+)

@@ -1,0 +1,15 @@
+// Turntable 2 x 2 Plate Base
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("The top's spindle turns in its centre hole. Takes studs underneath like any plate (the hole would otherwise make it a Technic part that does not)."),
+    takes_studs: Some(true),
+    connectors: [
+        (
+            id: "centre",
+            pos: (0, 0, 0),
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 4, length: 8)]),
+        ),
+    ],
+)

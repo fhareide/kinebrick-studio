@@ -1,0 +1,19 @@
+// Electric Power Functions Large Motor
+(
+    schema: 1,
+    provenance: Some("from-description"),
+    notes: Some("Output position from the resolved axle connector. rpm is an approximate no-load speed at nominal voltage, used only for ideal drivers until the real motor model (S07, P6)."),
+    features: [
+        Motor((
+            id: "motor",
+            model: "pf_l",
+            outputs: [(0, 0, 10)],
+            rpm: 390,
+            rotor: Some("10095.dat"),
+        )),
+        Electric((
+            id: "power",
+            cable: Some((system: Pf, at: (0, 0, 127), dir: (0, 0, 1), up: (0, 1, 0), length: 540)),
+        )),
+    ],
+)

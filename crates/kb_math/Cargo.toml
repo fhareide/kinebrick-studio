@@ -1,0 +1,22 @@
+[package]
+name = "kb_math"
+description = "Units, fixed-point LDU and pose types for Kinebrick Studio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+# Same bits on every platform: libm for sin, cos, … here and in glam (plan engine-split E3).
+deterministic = ["dep:libm", "glam/libm"]
+
+[dependencies]
+glam.workspace = true
+serde.workspace = true
+libm = { version = "0.2.16", optional = true }
+
+[dev-dependencies]
+proptest.workspace = true
+
+[lints]
+workspace = true

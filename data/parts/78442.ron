@@ -1,0 +1,19 @@
+// Technic Gear Ring Quarter  6 x  6 with 15 Teeth
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("A quarter of a 60-tooth ring with its teeth on the inside (roots at radius 78, tips at 73, y = -10..10), centred on the part origin about Y. Four make a ring; a spur or double bevel gear inside meshes with it and turns the same way (a 12T at 60 LDU from the centre). The gear is the whole ring: a quarter alone also meshes where it has no teeth."),
+    features: [
+        Gear((
+            id: "gear",
+            teeth: 60,
+            kind: Internal,
+            center: (0, 0, 0),
+            axis: (0, 1, 0),
+            pitch_radius: 75,
+            face_width: 20,
+            tooth_phase_deg: 0,
+            ref_dir: Some((1, 0, 0)),
+        )),
+    ],
+)

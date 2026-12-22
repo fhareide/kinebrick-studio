@@ -1,0 +1,21 @@
+// Chapter 1. Record at 2560x1440.
+(
+    title: "Snapping a pin",
+    summary: "A pin is placed on a beam; Tab steps through the snaps.",
+    model: "beam.ldr",
+    camera: "1.2;0.35;0.75",
+    steps: [
+        (
+            title: "Pick a pin",
+            text: "Search the palette and click the pin's tile.",
+            caption: "Click a tile, then a spot",
+            actions: ["search:2780", "wait:1.2", "pick:2780.dat", "wait:1.0", "hoverat:0;-20;-10", "wait:2.0"],
+        ),
+        (
+            title: "Next snap and put down",
+            text: "Tab steps to the next way it fits; a click puts it down.",
+            caption: "Tab  Next snap",
+            actions: ["tab", "wait:1.5", "click", "wait:2.0"],
+        ),
+    ],
+)

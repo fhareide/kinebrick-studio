@@ -1,0 +1,15 @@
+// Antenna  4H with Rounded Top
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("The 4 LDU whip runs from the base top (y = -4) to the ball (y = -84): 4-4cyli r4 scaled 80. The base takes a stud from below (stud4a)."),
+    takes_studs: Some(true),
+    connectors: [
+        (
+            id: "bar",
+            pos: (0, -4, 0),
+            axis: (0, -1, 0),
+            shape: Cyl(gender: Male, sections: [(kind: Round, radius: 4, length: 80)]),
+        ),
+    ],
+)

@@ -1,0 +1,15 @@
+0 Friction drive: two disks touching rim to rim; the timeline turns the orange one, and it turns the blue one the other way by rubbing. Switch to Simulate and play.
+0 Name: Friction drive.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK ID p1
+1 4 0 0 0 0 0 1 1 0 0 0 1 0 32278.dat
+1 0 0 0 -10 0 0 -1 0 1 0 1 0 0 4519.dat
+0 !KINEBRICK ID p2
+1 14 0 0 10 1 0 0 0 0 -1 0 1 0 2723.dat
+1 0 60 0 -10 0 0 -1 0 1 0 1 0 0 4519.dat
+1 1 60 0 10 1 0 0 0 0 -1 0 1 0 2723.dat
+0 !KINEBRICK GROUND p1
+0 !KINEBRICK TIMELINE length=10 loop=1
+0 !KINEBRICK TRACK part=p2 keys=0:20

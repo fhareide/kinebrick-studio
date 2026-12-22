@@ -1,0 +1,14 @@
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Unit-length axle surface along +Y; facing outward it is an axle, drawn inverted it is an axle hole."),
+    connectors: [
+        (
+            id: "axle",
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Male, sections: [(kind: Axle, radius: 6, length: 1)]),
+            scale: AxisOnly,
+            gender_by_winding: true,
+        ),
+    ],
+)

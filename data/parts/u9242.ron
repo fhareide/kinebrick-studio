@@ -1,0 +1,15 @@
+// ~Rubber Ring for Train Wheel for RC Train with Technic Axle Hole
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("The rubber ring of the RC train wheel 55423 (wheel u9241 at z = 10, this ring at z = 1 in 55423). The ring is a torus about local Z, its tube centred at radius 21.375 with radius 1.5, so it runs on the rail at radius 22.875. The rim either side runs from 55423's z = -2.5 to 2.5; the flange (radius 30) is at z = 7 to 8.75, on the inside of the track, as on the 2878 bogie wheel (s/2879s01). The tread is a railwheel connector: it joins nothing, snapping sets the wheels on track."),
+    connectors: [
+        (
+            id: "tread",
+            pos: (0, 0, -3.5),
+            axis: (0, 0, 1),
+            group: Some("railwheel"),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 22.875, length: 5)]),
+        ),
+    ],
+)

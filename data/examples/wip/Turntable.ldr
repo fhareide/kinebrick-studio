@@ -1,0 +1,18 @@
+0 Turntable: a 20-tooth double bevel gear beside a 28-tooth turntable turns its top round on its base. Switch to Simulate and play: the timeline turns the gear. Or drag it in drive mode (D).
+0 Name: Turntable.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK VERSION 1 library=2026-09
+1 71 0 0 0 1 0 0 0 1 0 0 0 1 99009.dat
+1 0 0 0 0 1 0 0 0 1 0 0 0 1 99010.dat
+0 !KINEBRICK ID p2 of=32269.dat at=0,3.5,-60
+1 71 0 3.5 -60 1 0 0 0 0 1 0 -1 0 32269.dat
+0 !KINEBRICK TIMELINE length=10 loop=1
+0 !KINEBRICK TRACK part=p2 keys=0:20
+1 71 20 20 -40 0 0 1 1 0 0 0 1 0 32316.dat
+1 71 0 20 -20 0 0 1 1 0 0 0 1 0 32523.dat
+1 1 -20 20 -20 0 0 -1 0 1 0 1 0 0 6558.dat
+1 1 20 20 -20 0 0 -1 0 1 0 1 0 0 6558.dat
+1 0 20 20 -60 0 1 0 -1 0 0 0 0 1 48989.dat
+1 0 0 5 -60 0 -1 0 1 0 0 0 0 1 4519.dat

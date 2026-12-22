@@ -1,0 +1,14 @@
+// Electric Powered Up (WeDo 2.0) Motion Sensor
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Cable exit from the device's 23816s01 stub in the LDraw part: where its wire leaves it, which way, and the ribbon's thin side. Its length to the plug is an estimate (no official figure): 540 LDU for PF (27 studs, measured on an XL motor), 625 for Powered Up (25 cm). The eye: the face with its two lenses (LDraw +X); it reads to about 10 cm (250 LDU), an estimate. The hub knows it as device 35."),
+    features: [
+        Electric((
+            id: "power",
+            cable: Some((system: Pf2, at: (-36, 10, 0), dir: (-1, 0, 0), up: (0, 1, 0), length: 625)),
+            eye: Some((at: (36, 10, 0), dir: (1, 0, 0), range: 250)),
+            device: Some(35),
+        )),
+    ],
+)

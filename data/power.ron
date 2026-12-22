@@ -1,0 +1,153 @@
+// Power units (S07 §2, plan docs/plans/p6-dynamics.md): a supply and the controller its motors
+// plug into, as the user picks one in the controls panel.
+//
+// - `volts`: open-circuit voltage of a fresh supply; `r_int_ohm`: its internal resistance, so the
+//   voltage sags by `r_int · total current`.
+// - `control`: how an output sets a motor's voltage. `Direct`: full voltage, forward, off or
+//   reverse (a battery box's own switch, a polarity switch). `PfPwm`: Power Functions IR receiver,
+//   7 PWM steps each way. `Percent`: Powered Up hub port, −100…100 %. `Steps`: a 9V controller's
+//   dial, the voltage at each step. `SpeedRegulated`: SPIKE and EV3 ports, a PI loop on the motor's
+//   speed.
+// - `outputs`: how many motors it can drive on outputs of their own (None: no limit).
+// - `output_limit_a`: current per output above which it cuts out (`cutout: true`) or limits.
+//
+// Every number names a key in `sources`; `estimate` marks one with no measurement behind it.
+(
+    schema: 1,
+    sources: {
+        "ideal": "An ideal supply for testing mechanisms without battery effects (S07 §2)",
+        "estimate": "Estimate: alkaline AA about 0.15 Ω per cell and AAA about 0.25 Ω when fresh, in series; Li-ion packs a few tenths of an ohm; output limits picked below the stall current of the largest motor of the family. No LEGO measurement read yet",
+    },
+    units: [
+        (
+            id: "lab_9v",
+            name: "Lab supply, 9 V",
+            volts: 9,
+            r_int_ohm: 0,
+            control: Direct,
+            source: "ideal",
+        ),
+        (
+            id: "pf_aa_box",
+            name: "PF battery box, 6 × AA (8881)",
+            volts: 9,
+            r_int_ohm: 0.9,
+            control: Direct,
+            capacity_ah: Some(2.5),
+            source: "estimate",
+        ),
+        (
+            id: "pf_aaa_box",
+            name: "PF battery box, 6 × AAA (88000)",
+            volts: 9,
+            r_int_ohm: 1.5,
+            control: Direct,
+            capacity_ah: Some(1.1),
+            source: "estimate",
+        ),
+        (
+            id: "pf_aa_ir",
+            name: "PF battery box (8881) and IR receiver (8884)",
+            volts: 9,
+            r_int_ohm: 0.9,
+            control: PfPwm,
+            outputs: Some(2),
+            output_limit_a: Some(1.2),
+            capacity_ah: Some(2.5),
+            source: "estimate",
+        ),
+        (
+            id: "pf_rechargeable",
+            name: "PF rechargeable battery box (8878)",
+            volts: 7.4,
+            r_int_ohm: 0.4,
+            control: PfPwm,
+            output_limit_a: Some(2.0),
+            cutout: true,
+            capacity_ah: Some(1.1),
+            source: "estimate",
+        ),
+        (
+            id: "9v_battery_box",
+            name: "9V Technic battery box, 6 × AA (2847)",
+            volts: 9,
+            r_int_ohm: 0.9,
+            control: Direct,
+            capacity_ah: Some(2.5),
+            source: "estimate",
+        ),
+        (
+            id: "9v_speed_regulator",
+            name: "9V train speed regulator (4548), mains",
+            volts: 9,
+            r_int_ohm: 1.0,
+            control: Steps([0, 1.5, 3, 4.5, 6, 7.5, 9]),
+            output_limit_a: Some(1.0),
+            source: "estimate",
+        ),
+        (
+            id: "pup_hub",
+            name: "Powered Up hub, 6 × AA (88009)",
+            volts: 9,
+            r_int_ohm: 0.9,
+            control: Percent,
+            outputs: Some(2),
+            output_limit_a: Some(1.0),
+            cutout: true,
+            capacity_ah: Some(2.5),
+            source: "estimate",
+        ),
+        (
+            id: "technic_hub",
+            name: "Technic hub, 6 × AA (88012)",
+            volts: 9,
+            r_int_ohm: 0.9,
+            control: Percent,
+            outputs: Some(4),
+            output_limit_a: Some(1.0),
+            cutout: true,
+            capacity_ah: Some(2.5),
+            source: "estimate",
+        ),
+        (
+            id: "spike_hub",
+            name: "SPIKE Prime hub, Li-ion (45601)",
+            volts: 8.3,
+            r_int_ohm: 0.25,
+            control: SpeedRegulated,
+            outputs: Some(6),
+            output_limit_a: Some(1.8),
+            capacity_ah: Some(2.1),
+            source: "estimate",
+        ),
+        (
+            id: "ev3_brick",
+            name: "EV3 brick, 6 × AA (45500)",
+            volts: 9,
+            r_int_ohm: 0.9,
+            control: SpeedRegulated,
+            outputs: Some(4),
+            capacity_ah: Some(2.5),
+            source: "estimate",
+        ),
+    ],
+    // Controller parts (plan play-controls.md §2): a motor wired to one by cables runs on its
+    // unit at its setting. `Switch`: forward, off, reverse; `Dial(n)`: n steps each way of off.
+    controllers: [
+        (parts: ["58119.dat"], unit: "pf_aa_box", kind: Switch, name: "PF battery box (8881)",
+            // The orange slide switch: its slot leaves it about 6.75 LDU each way (919.dat).
+            piece: Some((file: "920.dat", motion: Slide(axis: (0, 0, 1), step: 6.5)))),
+        (parts: ["64228c01.dat"], unit: "pf_aaa_box", kind: Switch, name: "PF AAA battery box (88000)",
+            // Its direction switch; the travel is a guess, not measured.
+            piece: Some((file: "87520.dat", motion: Slide(axis: (1, 0, 0), step: 8)))),
+        (parts: ["84599.dat"], unit: "pf_rechargeable", kind: Dial(7), name: "PF rechargeable battery box (8878)",
+            // The orange speed wheel; the angle of a step is a guess, not measured.
+            piece: Some((file: "84726.dat", motion: Turn(axis: (0, 1, 0), step: 15)))),
+        (parts: ["4760c01.dat", "4760p01c01.dat", "4760p02c01.dat", "4760p03c01.dat"], unit: "9v_battery_box", kind: Switch, name: "9V battery box (2847)",
+            // The slide switch: its slot leaves it 6 LDU each way (4760.dat).
+            piece: Some((file: "4762.dat", motion: Slide(axis: (1, 0, 0), step: 6)))),
+        (parts: ["2869c01.dat", "2869c02.dat"], unit: "9v_speed_regulator", kind: Dial(6), name: "9V speed regulator (4548)",
+            // The dial (2869c02; 2869c01 has none): 13.75° a step, as 2869c01.dat's help says.
+            piece: Some((file: "2870.dat", motion: Turn(axis: (0, 1, 0), step: 13.75)))),
+    ],
+)

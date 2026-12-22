@@ -1,0 +1,19 @@
+// Electric Power Functions 2.0 Medium Motor (Powered Up Medium)
+(
+    schema: 1,
+    provenance: Some("from-description"),
+    notes: Some("Output position from the resolved axle connector. rpm is the no-load speed at 9 V from data/motors.ron, used only for ideal drivers until the real motor model (S07, P6)."),
+    features: [
+        Motor((
+            id: "motor",
+            model: "pup_m",
+            outputs: [(0, 26, -10)],
+            rpm: 380,
+            rotor: Some("47157.dat"),
+        )),
+        Electric((
+            id: "power",
+            cable: Some((system: Pf2, at: (0, -1.7, 97.7), dir: (0, -0.707107, 0.707107), up: (0, 0.707107, 0.707107), length: 625)),
+        )),
+    ],
+)

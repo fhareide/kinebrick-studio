@@ -1,0 +1,26 @@
+// Technic Shock Absorber  9L Hard (Extended)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("End A is the axle hole across Z in the lug at the cylinder 2909's foot, at (-20, 10) beside the rod's line (the axle hole along the shock at its foot is not used); end B the rod 2910's pin hole at y = 170 (2910.ron). The rod slides along Y, 40 LDU in at 41475-f2 (holes 121.66 LDU apart), 161.25 extended. The spring 41355-f1 (mirrored, from y = 40) is 100 LDU long extended, 60 compressed (41355-f2): stretched from the extended one. validate-data checks the pieces against both variants' lines."),
+    features: [
+        Telescope((
+            id: "shock",
+            a: (-20, 10, 0),
+            b: (0, 170, 0),
+            pin: (0, 0, 1),
+            slide: Some((0, 1, 0)),
+            min: 121.6552506059644,
+            max: 161.24515496597098,
+            rest: 161.24515496597098,
+            pieces: [
+                (part: "2909", colour: 16, at: (0, 50, 0), follows: A),
+                (part: "2910", colour: 16, at: (0, 170, 0), follows: B),
+                (part: "41355-f1", colour: 494, at: (0, 40, 0), turn: Some((-1, 0, 0, 0, 1, 0, 0, 0, 1)), follows: Stretch(length: 100)),
+            ],
+            formed: [
+                (part: "41475-f2", slide: -40),
+            ],
+        )),
+    ],
+)

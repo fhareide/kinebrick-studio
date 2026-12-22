@@ -1,0 +1,67 @@
+[package]
+name = "kb_app"
+description = "Kinebrick Studio desktop app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "kinebrick-studio"
+path = "src/main.rs"
+
+[features]
+# The BrickArchitect sorting: off until they agree (docs/plans/palette-sortings.md §5). It needs their
+# data as data/palette-brickarchitect.tsv.
+brickarchitect = []
+
+[dependencies]
+kb_console.workspace = true
+kb_ldraw.workspace = true
+kb_mesh.workspace = true
+kb_render.workspace = true
+kb_partdata.workspace = true
+kb_connect.workspace = true
+kb_mech.workspace = true
+kb_collide.workspace = true
+kb_physics.workspace = true
+kb_electric.workspace = true
+kb_editor.workspace = true
+kb_sim.workspace = true
+kb_hub.workspace = true
+glam.workspace = true
+bytemuck.workspace = true
+rayon.workspace = true
+egui.workspace = true
+egui-wgpu.workspace = true
+egui-winit.workspace = true
+egui_tiles.workspace = true
+egui_taffy.workspace = true
+ureq.workspace = true
+flate2.workspace = true
+zip.workspace = true
+pollster.workspace = true
+rfd.workspace = true
+sha2 = "0.10"
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+serde.workspace = true
+ron.workspace = true
+serde_json.workspace = true
+png = "0.18"
+gif = "0.14"
+tar = "0.4"
+lzma-rust2 = "0.25.0"
+# `--mcp` only: normal runs start no async runtime.
+rmcp = { version = "3.8", features = ["transport-io"] }
+tokio = { version = "1", features = ["rt", "macros", "process", "sync", "time"] }
+schemars = "1"
+ab_glyph = "0.2"
+base64 = "0.23"
+getrandom = "0.3"
+tempfile.workspace = true
+
+[lints]
+workspace = true
+
+[build-dependencies]
+winresource = "0.1"

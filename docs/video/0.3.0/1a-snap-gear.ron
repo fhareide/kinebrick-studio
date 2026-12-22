@@ -1,0 +1,21 @@
+// Chapter 1, Build faster. Record at 2560x1440.
+(
+    title: "Keyed snapping",
+    summary: "A gear snaps onto the motor's axle by its axle hole.",
+    model: "gear-train.ldr",
+    camera: "0.6;1.0;0.5",
+    steps: [
+        (
+            title: "Put a gear on the motor",
+            text: "Search for 3647 and click its tile. It snaps onto the axle by its axle hole.",
+            caption: "Keyed fit: the axle hole goes on the axle",
+            actions: ["search:3647", "wait:1.5", "ui:Technic Gear 8 Tooth (3647)", "wait:1.0", "hoverat:0;0;-20", "wait:2.0", "click", "wait:2.5"],
+        ),
+        (
+            title: "Mesh a bigger gear",
+            text: "The 24-tooth gear goes on the other axle, meshed with the first.",
+            caption: "Meshed at the right distance",
+            actions: ["search:3648", "wait:1.5", "ui:Technic Gear 24 Tooth with Single Axle Hole (3648b)", "wait:1.0", "hoverat:40;0;-20", "wait:2.0", "click", "wait:2.5"],
+        ),
+    ],
+)

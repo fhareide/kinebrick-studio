@@ -1,0 +1,15 @@
+// Electric Powered Up Large Angular Motor with Coiled Cable (SPIKE Prime Large)
+(
+    schema: 1,
+    provenance: Some("from-description"),
+    notes: Some("The motor of 54675.ron: this part is drawn from the body assembly, the hub and the cable, not from 54675.dat, so it inherits nothing from it. Same frame as the bare device; the cable is the part's own (data/flex.ron)."),
+    features: [
+        Motor((
+            id: "motor",
+            model: "spike_l",
+            outputs: [(0, -40, 0), (0, 20, 0)],
+            rpm: 213,
+            rotor: Some("u9363.dat"),
+        )),
+    ],
+)

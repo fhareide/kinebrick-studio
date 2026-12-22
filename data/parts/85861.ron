@@ -1,0 +1,14 @@
+// Plate  1 x  1 Round with Open Stud
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("The open stud takes a 4 LDU bar: the r4 hole (inverted 4-4cyli) runs from the stud top (y = -4) through the plate (y = 4). The bar is gripped."),
+    connectors: [
+        (
+            id: "bar_hole",
+            pos: (0, -4, 0),
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 4, length: 8)], friction: true),
+        ),
+    ],
+)

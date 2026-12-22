@@ -1,0 +1,21 @@
+// Chapter 2. Record at 2560x1440.
+(
+    title: "Hoses",
+    summary: "A hose between two parts, bent rounder, then relaxed by hand.",
+    model: "flex.ldr",
+    camera: "0.9;0.35;1.25",
+    steps: [
+        (
+            title: "A hose",
+            text: "Select both ends and add a hose; I bends it rounder.",
+            caption: "Ctrl+H  Hose",
+            actions: ["select:0", "select:1", "wait:0.8", "hose", "wait:1.6", "curvelonger", "wait:0.8", "curvelonger", "wait:0.8", "curvelonger", "wait:1.0", "curvekeep", "wait:1.0"],
+        ),
+        (
+            title: "Relax it",
+            text: "Edit its points; holding X lets it hang as a real hose would.",
+            caption: "Hold X  Relax",
+            actions: ["none", "select:2", "editcurve", "wait:0.6", "relax:45", "wait:2.5"],
+        ),
+    ],
+)

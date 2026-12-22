@@ -1,0 +1,15 @@
+// Tile  1 x  1 with Clip (Thick C-Clip)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("C-clip around a 4 LDU bar along Z at y = -6, z = -4..4 (5-8cylo). It still sits on studs."),
+    takes_studs: Some(true),
+    connectors: [
+        (
+            id: "clip",
+            pos: (0, -6, -4),
+            axis: (0, 0, 1),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 4, length: 8)]),
+        ),
+    ],
+)

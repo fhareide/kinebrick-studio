@@ -1,0 +1,22 @@
+[package]
+name = "kb_connect"
+description = "Connectivity graph: joints, rigid clusters and gear meshes for Kinebrick Studio"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+kb_math.workspace = true
+kb_ldraw = { workspace = true, default-features = false }
+kb_partdata.workspace = true
+glam.workspace = true
+smol_str.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+ron.workspace = true
+kb_mesh.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,14 @@
+// Plate  1 x  2 with Handle
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Handle bar (4 LDU) along X at (y 2, z -20), x = 20..-20 (4-4cylc ends and a 4-4cylo middle)."),
+    connectors: [
+        (
+            id: "bar",
+            pos: (20, 2, -20),
+            axis: (-1, 0, 0),
+            shape: Cyl(gender: Male, sections: [(kind: Round, radius: 4, length: 40)]),
+        ),
+    ],
+)

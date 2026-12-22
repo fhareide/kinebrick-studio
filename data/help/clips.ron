@@ -1,0 +1,240 @@
+// How each help clip is recorded (crate kb_app, module clip_record): the model under
+// data/help/models/, then UI actions as --ui-actions takes them, plus wait:S (hold), caption:text
+// (empty: none), camera:yaw;pitch;zoom and point:x;y (the pointer rests at that share of the
+// recorded frame; point: alone takes it away); tour:<id> starts a tutorial's guided tour over the
+// model. Record with `kinebrick-studio --record-clips all` (or
+// a comma list of ids); each writes data/help/clips/<id>.gif.
+[
+    (
+        id: "select",
+        model: "submodels.mpd",
+        actions: [
+            "clicks:submodels", "camera:0.75;0.5;0.8", "wait:0.8",
+            "caption:Click: the whole submodel", "select:2", "wait:1.2",
+            "caption:Ctrl+Click: add", "select:3", "wait:1.2",
+            "caption:Esc  Select none", "none", "wait:0.6",
+            "caption:Q  Clicks take the part", "clicks:parts", "wait:0.8",
+            "caption:Click: just this part", "select:2", "wait:1.4",
+            "caption:Esc  Leave", "none", "leave", "clicks:submodels", "wait:0.8",
+        ],
+    ),
+    (
+        id: "tutorials",
+        model: "gears.ldr",
+        actions: [
+            "camera:0.75;0.5;1.1", "tour:first-steps", "wait:1.6",
+            "select:5", "wait:2.4",
+            "g", "taxis:1", "ttype:-16", "tkeep", "wait:2.6",
+        ],
+    ),
+    (
+        id: "hide",
+        model: "gears.ldr",
+        actions: [
+            "camera:0.75;0.5;0.8", "select:5", "wait:0.8",
+            "caption:H  Hide selected", "hide", "wait:1.2",
+            "caption:Alt+H  Show hidden", "unhide", "wait:1.0",
+            "select:5", "wait:0.6",
+            "caption:Shift+H  Hide the rest", "hide-others", "wait:1.4",
+            "caption:Alt+H  Show hidden", "unhide", "wait:1.0",
+        ],
+    ),
+    (
+        id: "submodels",
+        model: "submodels.mpd",
+        actions: [
+            "camera:0.75;0.5;0.8", "wait:0.8",
+            "caption:Double-click  Enter the submodel", "enter:4", "wait:1.2",
+            "select:4", "wait:0.6",
+            "caption:G  Move: every copy follows", "g", "taxis:1", "ttype:-16", "tkeep", "wait:1.4",
+            "caption:Make unique", "unique", "wait:0.8",
+            "select:4", "caption:G  Now only this copy", "g", "taxis:1", "ttype:16", "tkeep", "wait:1.4",
+            "caption:Esc  Leave", "leave", "wait:1.0",
+        ],
+    ),
+    (
+        id: "make-submodel",
+        model: "submodels.mpd",
+        actions: [
+            "clicks:submodels", "camera:0.75;0.5;0.8", "wait:0.8",
+            "caption:Select the parts", "select:0", "wait:0.6", "select:1", "wait:1.0",
+            "caption:Ctrl+G  Make submodel", "ask-submodel", "wait:1.6",
+            "make-submodel:gear-base", "wait:0.8",
+            "caption:G  It moves as one", "g", "taxis:1", "ttype:-16", "tkeep", "wait:1.4",
+            "caption:Ctrl+U  Release submodel", "release-submodel", "wait:1.2",
+            "caption:Loose parts, where they stood", "none", "select:0", "wait:1.4",
+        ],
+    ),
+    (
+        id: "edit-connections",
+        model: "gears.ldr",
+        actions: [
+            "camera:0.75;0.5;0.8", "wait:0.8",
+            "caption:C  Connections", "links", "mechtab:connections-all", "wait:1.6",
+            "caption:Each body its own colour", "wait:1.8",
+            "caption:Each link drawn as what it does", "wait:2.2",
+            "caption:Shift+Q, click two bodies", "pick:body", "select:5", "select:0", "wait:2.2",
+            "caption:Their link: in the Selection pane", "wait:2.2",
+            "caption:Done or C  Leave", "ui:Done", "wait:1.0",
+        ],
+    ),
+    (
+        id: "show-body",
+        model: "gears.ldr",
+        actions: [
+            "camera:0.75;0.5;0.8", "select:5", "wait:0.8",
+            "caption:Show body: every part that moves with this one", "links:body", "wait:2.4",
+            "caption:Lines run to the root, the ring", "wait:2.0",
+            "caption:Esc  Leave", "links:off", "wait:0.8",
+        ],
+    ),
+    (
+        id: "move",
+        model: "gears.ldr",
+        actions: [
+            "camera:0.75;0.5;0.8", "select:5", "select:4", "wait:0.8",
+            "caption:G  Move", "g", "wait:0.6",
+            "caption:Y  Lock to Y", "taxis:1", "wait:0.6",
+            "caption:Type  -20", "ttype:-20", "wait:0.9",
+            "caption:Enter  Keep", "tkeep", "wait:1.0",
+            "caption:Ctrl+Z  Undo", "undo", "wait:0.8",
+        ],
+    ),
+    (
+        id: "chain",
+        model: "chain.ldr",
+        actions: [
+            "camera:0.3;0.7;0.8", "select:0", "select:1", "wait:0.8",
+            "caption:W  Wrap a chain", "wrap", "wait:1.4",
+            "caption:I  A link more", "chainmore", "wait:0.9", "chainmore", "wait:1.0",
+            "caption:Tab  Another link part", "chainpart:14696", "wait:1.2",
+            "caption:Pick 1 in every 3 links", "chainevery:3:0", "wait:1.2",
+            "caption:Give them a part", "chainapply:3249", "wait:1.2",
+            "caption:Click, Shift+click: a run of links", "chainpick:4", "wait:0.6", "chainpickshift:5", "wait:0.8",
+            "chainapply:3873", "wait:1.2",
+            "caption:A Palette colour for the picked links", "colour:4", "wait:1.2",
+            "caption:Enter  Keep", "keep", "wait:0.8",
+        ],
+    ),
+    (
+        id: "band",
+        model: "pulleys.ldr",
+        actions: [
+            "camera:0.75;0.6;0.8", "select:2", "select:4", "wait:0.8",
+            "caption:B  Rubber band", "band", "wait:1.4",
+            "caption:I  Larger belt", "bandlarger", "wait:1.2",
+            "caption:Enter  Keep", "bandkeep", "wait:0.8",
+        ],
+    ),
+    (
+        id: "flex-axle",
+        model: "flex.ldr",
+        actions: [
+            "camera:0.9;0.35;1.25", "select:0", "select:1", "wait:0.8",
+            "caption:J  Flexible axle", "flexaxle", "wait:1.4",
+            "caption:I  Longer axle", "curvelonger", "wait:1.2",
+            "caption:U  Shorter axle", "curveshorter", "wait:1.0",
+            "caption:Enter  Keep", "curvekeep", "wait:0.8",
+        ],
+    ),
+    (
+        id: "hose",
+        model: "flex.ldr",
+        actions: [
+            "camera:0.9;0.35;1.25", "select:0", "select:1", "wait:0.8",
+            "caption:Ctrl+H  Hose", "hose", "wait:1.4",
+            "caption:I  Rounder bend", "curvelonger", "wait:0.7", "curvelonger", "wait:0.7", "curvelonger", "wait:1.0",
+            "caption:Enter  Keep", "curvekeep", "wait:0.8",
+            "none", "select:2", "caption:Edit points, hold X  Relax", "editcurve", "wait:0.6", "relax:45", "wait:1.6",
+        ],
+    ),
+    (
+        id: "build-play",
+        model: "cranks.ldr",
+        actions: [
+            "camera:0.75;0.5;0.8", "wait:0.6",
+            "caption:Space  Play in Build: editing locks", "play", "wait:3.0",
+            "caption:Space  Stop: every part goes back", "play", "wait:1.2",
+        ],
+        tail: 0.5,
+    ),
+    (
+        id: "simulate",
+        model: "gears.ldr",
+        simulate: true,
+        actions: [
+            "camera:0.75;0.5;0.8", "wait:0.6",
+            "caption:+ Track (selected): 24T at 30 rpm", "drive:5", "wait:3.5",
+            "caption:Space  Pause", "play", "wait:1.0",
+        ],
+        tail: 0.5,
+    ),
+    (
+        id: "motor-hub",
+        model: "motor-hub.ldr",
+        simulate: true,
+        actions: [
+            "camera:-2.6;0.35;0.6", "wait:0.6",
+            "caption:Space  Play: the hubs turn, nothing in them", "play", "wait:3.0",
+            "caption:Space  Pause", "play", "wait:0.8",
+        ],
+        tail: 0.5,
+    ),
+    (
+        id: "place",
+        model: "beam.ldr",
+        actions: [
+            "camera:1.2;0.35;0.75", "wait:0.6",
+            "caption:Search the palette", "search:2780", "wait:1.0",
+            "caption:Click a tile, then a spot", "pick:2780.dat", "wait:0.3", "point:0.32;0.62", "wait:0.5", "point:0.44;0.5", "wait:0.5", "point:0.5;0.4", "wait:1.2",
+            "caption:Tab  Next snap", "tab", "wait:1.0",
+            "caption:Click  Put down", "click", "point:", "wait:1.2",
+        ],
+    ),
+    (
+        id: "floor",
+        model: "cart.ldr",
+        simulate: true,
+        actions: [
+            "camera:0.9;0.6;1.7", "wait:0.6",
+            "caption:On the floor: no fixed frame", "wait:1.0",
+            "caption:Space  Play: the rear axle drives, the front axle steers", "play", "wait:4.0",
+            "caption:Space  Pause", "play", "wait:0.8",
+        ],
+        tail: 0.5,
+    ),
+    (
+        id: "rest",
+        model: "plate.ldr",
+        simulate: true,
+        actions: [
+            "camera:0.9;0.5;1.0", "wait:0.6",
+            "caption:The plate is joined to nothing: set to rest", "wait:1.0",
+            "caption:Space  Play: it comes down, and the tyres carry it", "play", "wait:6.0",
+            "caption:Space  Pause", "play", "wait:0.8",
+        ],
+        tail: 0.5,
+    ),
+    (
+        id: "cable",
+        model: "cable.ldr",
+        actions: [
+            "camera:0.6;0.6;0.7", "select:0", "select:1", "wait:0.8",
+            "caption:Select both, then Cable", "cable", "wait:1.6",
+            "caption:Enter  Keep", "curvekeep", "wait:1.0",
+        ],
+    ),
+    (
+        id: "controllers",
+        model: "controllers.mpd",
+        simulate: true,
+        actions: [
+            "camera:0.6;0.6;0.7", "wait:0.6",
+            "caption:Space  Play: the dial is off", "play", "wait:1.2",
+            "caption:Dial up: the motor turns", "control:0:3", "wait:2.0",
+            "caption:Past off: it turns the other way", "control:0:-3", "wait:2.0",
+            "caption:Space  Pause", "play", "wait:0.6",
+        ],
+        tail: 0.5,
+    ),
+]

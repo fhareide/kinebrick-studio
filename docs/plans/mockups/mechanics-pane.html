@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mechanics pane - mockup</title>
+<style>
+  :root {
+    --bg: #1b1d21; --panel: #24272c; --panel2: #2c3036; --line: #3a3f46;
+    --text: #d9dde3; --dim: #8a929c; --faint: #5d646d; --accent: #4f9cf0;
+    --turn: #4f9cf0; --slide: #4cc38a; --gear: #f0a04f; --ratio: #b48cf2;
+    --cam: #ef7fb4; --rigid: #8a929c; --off: #e5534b; --warn: #e2b33c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #111316; color: var(--text);
+         font: 13px/1.4 "Segoe UI", system-ui, sans-serif; }
+  header.top { padding: 14px 20px 6px; }
+  header.top h1 { font-size: 16px; margin: 0 0 4px; }
+  header.top p { margin: 0; color: var(--dim); max-width: 980px; }
+  nav.screens { display: flex; gap: 6px; padding: 10px 20px; flex-wrap: wrap; }
+  nav.screens button { background: var(--panel); color: var(--text); border: 1px solid var(--line);
+         border-radius: 6px; padding: 6px 12px; cursor: pointer; font: inherit; }
+  nav.screens button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .note { margin: 0 20px 10px; color: var(--dim); max-width: 1180px; }
+  .note b { color: var(--text); }
+
+  .app { margin: 0 20px 24px; height: 640px; display: grid;
+         grid-template-columns: 1fr 360px; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+  .menubar { grid-column: 1 / 3; height: 26px; background: var(--panel); border-bottom: 1px solid var(--line);
+         display: flex; align-items: center; gap: 16px; padding: 0 10px; color: var(--dim); font-size: 12px; }
+  .app { grid-template-rows: 26px 1fr; }
+  .view { position: relative; background: radial-gradient(ellipse at 50% 40%, #2b3038, #1a1c20); overflow: hidden; }
+  .view svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .strip { position: absolute; left: 8px; top: 8px; display: flex; flex-direction: column; gap: 4px; }
+  .strip span { width: 28px; height: 28px; border-radius: 5px; background: rgba(36,39,44,.9);
+         border: 1px solid var(--line); display: grid; place-items: center; color: var(--dim); font-size: 12px; }
+  .strip span.on { border-color: var(--accent); color: var(--accent); }
+  .banner { position: absolute; left: 50%; top: 10px; transform: translateX(-50%);
+         background: rgba(36,39,44,.96); border: 1px solid var(--line); border-radius: 6px;
+         padding: 6px 10px; display: flex; gap: 10px; align-items: center; white-space: nowrap; }
+  .banner .k { color: var(--dim); }
+  .tip { position: absolute; background: rgba(20,22,25,.95); border: 1px solid var(--line);
+         border-radius: 4px; padding: 3px 7px; font-size: 12px; pointer-events: none; }
+  .legend { position: absolute; left: 50px; bottom: 10px; display: flex; gap: 12px; font-size: 11px; color: var(--dim);
+         background: rgba(20,22,25,.7); padding: 4px 8px; border-radius: 4px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+
+  .pane { background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
+  .docktabs { display: flex; border-bottom: 1px solid var(--line); background: var(--bg); font-size: 12px; }
+  .docktabs div { padding: 6px 12px; color: var(--dim); border-right: 1px solid var(--line); }
+  .docktabs div.on { color: var(--text); background: var(--panel); }
+  .tabs { display: flex; gap: 2px; padding: 8px 10px 0; border-bottom: 1px solid var(--line); }
+  .tabs div { padding: 6px 12px; border-radius: 5px 5px 0 0; color: var(--dim); cursor: pointer; }
+  .tabs div.on { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-bottom-color: var(--panel2); margin-bottom: -1px; }
+  .tabs .count { color: var(--faint); font-size: 11px; margin-left: 3px; }
+  .tools { padding: 8px 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: var(--panel2); border-bottom: 1px solid var(--line); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 5px; overflow: hidden; }
+  .seg span { padding: 2px 9px; color: var(--dim); }
+  .seg span.on { background: var(--accent); color: #fff; }
+  .chip { padding: 1px 8px; border: 1px solid var(--line); border-radius: 10px; color: var(--dim); font-size: 12px; }
+  .chip.on { color: var(--text); border-color: #59616b; background: #333840; }
+  .search { flex: 1 1 100%; background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 3px 8px; color: var(--faint); }
+  .list { overflow: auto; flex: 1; padding: 4px 0; }
+  .group { padding: 6px 10px 2px; color: var(--dim); font-size: 11px; text-transform: uppercase; letter-spacing: .04em; display: flex; justify-content: space-between; }
+  .row { padding: 5px 10px 5px 12px; display: flex; gap: 8px; align-items: center; cursor: default; border-left: 3px solid transparent; }
+  .row:hover { background: #2f343a; }
+  .row.sel { background: #2d3a4b; border-left-color: var(--accent); }
+  .row .what { flex: 1; }
+  .row .meta { color: var(--dim); font-size: 12px; }
+  .row.found .what, .row.found .meta { color: var(--dim); }
+  .row .src { font-size: 11px; color: var(--faint); }
+  .detail { margin: 2px 10px 8px 12px; padding: 10px; background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; }
+  .detail h3 { margin: 0 0 6px; font-size: 13px; }
+  .detail .line { display: flex; gap: 8px; align-items: center; margin: 5px 0; }
+  .detail .lab { width: 64px; color: var(--dim); }
+  .btn { display: inline-block; padding: 3px 10px; border: 1px solid var(--line); border-radius: 5px; background: #363b42; color: var(--text); font-size: 12px; }
+  .btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.ghost { background: transparent; }
+  .btn.danger { color: #f2a19c; }
+  .drop { padding: 2px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--bg); min-width: 110px; }
+  .num { padding: 2px 6px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); width: 64px; text-align: right; }
+  .hint { color: var(--faint); font-size: 12px; margin-top: 6px; }
+  .newlink .opt { display: flex; justify-content: space-between; align-items: center; padding: 5px 8px; border-radius: 5px; }
+  .newlink .opt.sug { background: #2d3a4b; border: 1px solid #3d5675; }
+  .newlink .opt + .opt { margin-top: 3px; }
+  .newlink .opt .d { color: var(--dim); font-size: 12px; }
+  .foot { border-top: 1px solid var(--line); padding: 6px 10px; color: var(--dim); font-size: 12px; display: flex; justify-content: space-between; }
+  .sev { width: 8px; height: 8px; border-radius: 2px; display: inline-block; }
+  .stepper { display: flex; gap: 6px; align-items: center; margin-top: 8px; }
+  .compare { display: flex; gap: 6px; }
+  .compare span { padding: 2px 8px; border-radius: 4px; border: 1px solid var(--line); }
+  .compare span.on { background: #3a4350; }
+  .selpane { padding: 10px; }
+  .selpane .card { background: var(--panel2); border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; margin-bottom: 8px; }
+  .selpane .card h4 { margin: 0 0 4px; font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: .04em; }
+  a.link { color: var(--accent); text-decoration: none; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>Kinebrick Studio: Mechanics pane (mockup, not final art)</h1>
+  <p>Connections, Limits and Checks live in one docked pane. The view only shows markers, fans and handles. Details are in the pane, never over the parts. Pick a screen below.</p>
+</header>
+<nav class="screens" id="screens">
+  <button data-s="browse" class="on">1 · Look at connections</button>
+  <button data-s="newlink">2 · Make one link</button>
+  <button data-s="made">3 · Just made it</button>
+  <button data-s="limits">4 · Limits list</button>
+  <button data-s="drive">5 · Limit here (Drive)</button>
+  <button data-s="checks">6 · Checks</button>
+  <button data-s="selection">7 · Selection summary</button>
+</nav>
+<p class="note" id="note"></p>
+
+<div class="app">
+  <div class="menubar"><span>File</span><span>Edit</span><span>View</span><span>Model</span><span>Window</span><span>Help</span>
+    <span style="margin-left:auto">Build · <b style="color:var(--text)" id="modeLabel">Select</b></span></div>
+
+  <!-- ================= VIEW ================= -->
+  <div class="view">
+    <div class="strip"><span class="on">⬚</span><span>✥</span><span>⟳</span><span>S</span><span id="stripC">C</span></div>
+    <svg viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <linearGradient id="beam" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6b7480"/><stop offset="1" stop-color="#4a525c"/></linearGradient>
+        <linearGradient id="beamR" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#c9483f"/><stop offset="1" stop-color="#8f2f29"/></linearGradient>
+        <linearGradient id="gearG" x1="0" x2="1"><stop offset="0" stop-color="#8d969f"/><stop offset="1" stop-color="#5f6770"/></linearGradient>
+      </defs>
+      <!-- ground grid -->
+      <g stroke="#2e333a" stroke-width="1">
+        <path d="M80 520 L720 520 M120 480 L680 480 M160 440 L640 440"/>
+      </g>
+      <!-- frame beam (horizontal, base) -->
+      <g id="frame" class="part">
+        <rect x="150" y="380" width="460" height="34" rx="17" fill="url(#beam)" stroke="#2a2f35"/>
+        <g fill="#2a2f35"><circle cx="175" cy="397" r="8"/><circle cx="225" cy="397" r="8"/><circle cx="275" cy="397" r="8"/><circle cx="325" cy="397" r="8"/><circle cx="375" cy="397" r="8"/><circle cx="425" cy="397" r="8"/><circle cx="475" cy="397" r="8"/><circle cx="525" cy="397" r="8"/><circle cx="585" cy="397" r="8"/></g>
+      </g>
+      <!-- upright beam -->
+      <g id="upright">
+        <rect x="358" y="190" width="34" height="210" rx="17" fill="url(#beam)" stroke="#2a2f35"/>
+        <g fill="#2a2f35"><circle cx="375" cy="215" r="8"/><circle cx="375" cy="265" r="8"/><circle cx="375" cy="315" r="8"/></g>
+      </g>
+      <!-- arm on hinge (red), rotated -->
+      <g id="arm" transform="rotate(-32 375 215)">
+        <rect x="358" y="198" width="230" height="34" rx="17" fill="url(#beamR)" stroke="#5a1e1a"/>
+        <g fill="#5a1e1a"><circle cx="425" cy="215" r="8"/><circle cx="475" cy="215" r="8"/><circle cx="525" cy="215" r="8"/><circle cx="565" cy="215" r="8"/></g>
+      </g>
+      <!-- axle through frame with two gears -->
+      <rect x="168" y="300" width="14" height="140" fill="#2b2b2b" transform="rotate(0)"/>
+      <g id="gearA"><circle cx="175" cy="330" r="48" fill="url(#gearG)" stroke="#40464d" stroke-width="6" stroke-dasharray="6 5"/><circle cx="175" cy="330" r="10" fill="#2a2f35"/></g>
+      <g id="gearB"><circle cx="258" cy="330" r="30" fill="url(#gearG)" stroke="#40464d" stroke-width="6" stroke-dasharray="6 5"/><circle cx="258" cy="330" r="8" fill="#2a2f35"/></g>
+      <!-- slider on frame -->
+      <g id="slider"><rect x="470" y="345" width="90" height="30" rx="5" fill="#d7b23c" stroke="#7a641d"/></g>
+      <!-- shock absorber -->
+      <g id="shock"><rect x="610" y="250" width="22" height="140" rx="10" fill="#8aa0b4" stroke="#43505c"/><rect x="616" y="200" width="10" height="60" fill="#c7d0d8"/></g>
+
+      <!-- ===== overlays per screen ===== -->
+      <!-- markers (browse/newlink/made) -->
+      <g id="markers">
+        <g class="mk"><circle cx="375" cy="215" r="11" fill="none" stroke="var(--turn)" stroke-width="3"/><circle cx="375" cy="215" r="3" fill="var(--turn)"/></g>
+        <g class="mk"><circle cx="375" cy="397" r="10" fill="var(--rigid)" stroke="#1b1d21" stroke-width="2"/></g>
+        <g class="mk"><circle cx="175" cy="397" r="10" fill="none" stroke="var(--turn)" stroke-width="3"/></g>
+        <g class="mk"><path d="M216 330 l8 -8 l8 8 l-8 8z" fill="var(--gear)" stroke="#1b1d21" stroke-width="1.5"/></g>
+        <g class="mk"><path d="M470 360 h90" stroke="var(--slide)" stroke-width="3" stroke-dasharray="5 4"/><circle cx="515" cy="360" r="9" fill="var(--slide)" stroke="#1b1d21" stroke-width="2"/></g>
+        <g class="mk"><circle cx="621" cy="255" r="9" fill="var(--slide)" stroke="#1b1d21" stroke-width="2"/></g>
+        <g class="mk"><circle cx="585" cy="397" r="9" fill="none" stroke="var(--off)" stroke-width="2.5" stroke-dasharray="3 3"/></g>
+      </g>
+      <!-- selected link highlight (browse) -->
+      <g id="hlBrowse">
+        <circle cx="375" cy="215" r="20" fill="none" stroke="#fff" stroke-width="2" opacity=".8"/>
+      </g>
+      <!-- new link: two parts selected outline + suggested ghost -->
+      <g id="hlNew">
+        <circle cx="175" cy="330" r="54" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+        <circle cx="258" cy="330" r="36" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+        <path d="M206 330 L232 330" stroke="var(--gear)" stroke-width="3" stroke-dasharray="4 3"/>
+      </g>
+      <!-- just made -->
+      <g id="hlMade">
+        <path d="M216 330 l8 -8 l8 8 l-8 8z" fill="none" stroke="#fff" stroke-width="2"/>
+        <circle cx="224" cy="330" r="18" fill="none" stroke="#fff" stroke-width="1.5" opacity=".7"/>
+      </g>
+      <!-- limit fan -->
+      <g id="fan">
+        <path d="M375 215 L590 215 A215 215 0 0 0 527 63 Z" fill="rgba(79,156,240,.12)" stroke="none"/>
+        <path d="M375 215 L527 63 A215 215 0 0 1 590 215 Z" fill="none"/>
+        <path d="M590 215 A215 215 0 0 0 527 63" fill="none" stroke="var(--turn)" stroke-width="3"/>
+        <line x1="375" y1="215" x2="590" y2="215" stroke="var(--turn)" stroke-width="2" stroke-dasharray="5 4"/>
+        <line x1="375" y1="215" x2="527" y2="63" stroke="var(--turn)" stroke-width="2" stroke-dasharray="5 4"/>
+        <circle cx="590" cy="215" r="9" fill="var(--turn)" stroke="#fff" stroke-width="2"/>
+        <circle cx="527" cy="63" r="9" fill="var(--turn)" stroke="#fff" stroke-width="2"/>
+        <text x="602" y="220" fill="#d9dde3" font-size="13">0°</text>
+        <text x="535" y="55" fill="#d9dde3" font-size="13">45°</text>
+        <line x1="375" y1="215" x2="557" y2="101" stroke="#fff" stroke-width="1.5" opacity=".8"/>
+        <text x="566" y="104" fill="#fff" font-size="12">now 32°</text>
+      </g>
+      <!-- stroke bar for shock (limits) -->
+      <g id="bar">
+        <line x1="650" y1="200" x2="650" y2="260" stroke="var(--slide)" stroke-width="3" opacity=".5"/>
+        <circle cx="650" cy="200" r="6" fill="var(--faint)" stroke="#aaa"/>
+        <circle cx="650" cy="260" r="6" fill="var(--faint)" stroke="#aaa"/>
+      </g>
+      <!-- checks: collision + placement mark -->
+      <g id="chk">
+        <circle cx="585" cy="397" r="22" fill="rgba(226,179,60,.15)" stroke="var(--warn)" stroke-width="2"/>
+        <path d="M553 380 l10 0" stroke="var(--warn)" stroke-width="2"/>
+        <circle cx="552" cy="215" r="0"/>
+        <g transform="rotate(-32 375 215)"><circle cx="565" cy="215" r="14" fill="rgba(229,83,75,.25)" stroke="var(--off)" stroke-width="2"/></g>
+      </g>
+    </svg>
+
+    <div class="banner hidden" id="bannerDrive">
+      <span><b>Drive</b> · Hinge · Arm on Upright <span class="k">· 32°</span></span>
+      <span class="k">Limit here:</span>
+      <span class="btn">Lower</span><span class="btn pri">Upper</span><span class="btn ghost">Clear</span>
+      <span class="k">· Ctrl+Z undoes the last drive · Esc stops</span>
+    </div>
+    <div class="banner hidden" id="bannerMade">
+      <span>✓ Made <b>Gears mesh</b>: Gear 24 → Gear 16, 1.5 : 1</span>
+      <span class="btn ghost">Undo</span>
+      <span class="k">Pick two parts for another</span>
+    </div>
+    <div class="tip hidden" id="tipBrowse" style="left:56%;top:40%">Slide · Slider on Beam 13 · 0 – 40 mm</div>
+    <div class="legend" id="legend">
+      <span><i class="dot" style="background:var(--turn)"></i>Turn</span>
+      <span><i class="dot" style="background:var(--slide)"></i>Slide</span>
+      <span><i class="dot" style="background:var(--gear)"></i>Gear</span>
+      <span><i class="dot" style="background:var(--ratio)"></i>Ratio</span>
+      <span><i class="dot" style="background:var(--cam)"></i>Cam</span>
+      <span><i class="dot" style="background:var(--rigid)"></i>Rigid</span>
+      <span><i class="dot" style="border:2px dashed var(--off);width:7px;height:7px"></i>Not connected</span>
+    </div>
+  </div>
+
+  <!-- ================= PANE ================= -->
+  <div class="pane">
+    <div class="docktabs"><div id="dockSel">Selection</div><div class="on" id="dockMech">Mechanics</div><div>Parts</div></div>
+
+    <div id="mech" style="display:flex;flex-direction:column;flex:1;min-height:0">
+    <div class="tabs">
+      <div data-t="conn" class="on">Connections<span class="count">14</span></div>
+      <div data-t="lim">Limits<span class="count">9</span></div>
+      <div data-t="chk">Checks<span class="count" style="color:var(--warn)">3</span></div>
+    </div>
+
+    <!-- ---------- CONNECTIONS ---------- -->
+    <div id="tConn" style="display:flex;flex-direction:column;flex:1;min-height:0">
+      <div class="tools">
+        <span class="seg"><span class="on">Selected parts</span><span>All</span></span>
+        <span class="chip on">Turn</span><span class="chip on">Slide</span><span class="chip on">Gear</span><span class="chip on">Ratio</span><span class="chip on">Cam</span><span class="chip">Rigid</span><span class="chip">Not connected</span>
+        <div class="search">Search parts or links…</div>
+      </div>
+
+      <div class="list" id="connBrowse">
+        <div class="group"><span>Arm · Beam 9 (red)</span><span>2</span></div>
+        <div class="row sel"><i class="dot" style="background:var(--turn)"></i><span class="what">Turns on Upright</span><span class="meta">0° – 45°</span></div>
+        <div class="detail">
+          <h3>Arm turns on Upright</h3>
+          <div class="line"><span class="lab">Kind</span><span class="drop">Turn ▾</span><span class="src">found: pin in round hole</span></div>
+          <div class="line"><span class="lab">Limit</span><span>0° to 45°</span><a class="link" href="#" onclick="go('limits');return false">Edit in Limits →</a></div>
+          <div class="line" style="margin-top:8px"><span class="btn">Drive it</span><span class="btn ghost">Reset to found</span><span class="btn ghost danger">Remove</span></div>
+        </div>
+        <div class="row"><i class="dot" style="background:var(--rigid)"></i><span class="what">Rigid to Pin 3L</span><span class="meta"></span></div>
+        <div class="group"><span>Upright · Beam 9</span><span>2</span></div>
+        <div class="row"><i class="dot" style="background:var(--rigid)"></i><span class="what">Rigid to Frame</span><span class="meta"></span></div>
+        <div class="row"><i class="dot" style="background:var(--turn)"></i><span class="what">Arm turns on it</span><span class="meta">0° – 45°</span></div>
+        <div class="group"><span>Not in selection</span><span></span></div>
+        <div class="row" style="color:var(--dim)">10 more links · <a class="link" href="#">Show all</a></div>
+      </div>
+
+      <div class="list hidden" id="connNew">
+        <div class="detail newlink" style="margin-top:8px">
+          <h3>New link · Gear 24 + Gear 16</h3>
+          <div class="hint" style="margin:0 0 8px">These two have no link yet. Pick one; it is made once.</div>
+          <div class="opt sug"><span><i class="dot" style="background:var(--gear)"></i><b>Gears mesh</b> <span class="d">suggested · teeth touch, 1.5 : 1</span></span><span class="btn pri">Make</span></div>
+          <div class="opt"><span><i class="dot" style="background:var(--ratio)"></i>Fixed ratio <span class="d">belt, hidden drive</span></span><span class="btn">Make</span></div>
+          <div class="opt"><span><i class="dot" style="background:var(--turn)"></i>Turn <span class="d">one on the other</span></span><span class="btn">Make</span></div>
+          <div class="opt"><span><i class="dot" style="background:var(--slide)"></i>Slide</span><span class="btn">Make</span></div>
+          <div class="opt"><span><i class="dot" style="background:var(--cam)"></i>Driven by friction</span><span class="btn">Make</span></div>
+          <div class="opt"><span><i class="dot" style="background:var(--rigid)"></i>Rigid</span><span class="btn">Make</span></div>
+          <div class="opt"><span><i class="dot" style="background:var(--slide)"></i>Slides along… <span class="d">pick the rail next</span></span><span class="btn">Make</span></div>
+          <div class="hint">Or click a free marker in the view, then a part.</div>
+        </div>
+        <div class="group"><span>Gear 24</span><span>1</span></div>
+        <div class="row"><i class="dot" style="background:var(--turn)"></i><span class="what">Turns on Axle 5</span><span class="meta">free</span></div>
+        <div class="group"><span>Gear 16</span><span>1</span></div>
+        <div class="row"><i class="dot" style="background:var(--turn)"></i><span class="what">Turns on Axle 3</span><span class="meta">free</span></div>
+      </div>
+
+      <div class="list hidden" id="connMade">
+        <div class="group"><span>Gear 24</span><span>2</span></div>
+        <div class="row sel"><i class="dot" style="background:var(--gear)"></i><span class="what">Meshes with Gear 16</span><span class="meta">1.5 : 1 · new</span></div>
+        <div class="detail">
+          <h3>Gear 24 meshes with Gear 16</h3>
+          <div class="line"><span class="lab">Kind</span><span class="drop">Gears mesh ▾</span><span class="src">you made it</span></div>
+          <div class="line"><span class="lab">Ratio</span><span>24 : 16 = 1.5 : 1</span></div>
+          <div class="line" style="margin-top:8px"><span class="btn">Drive it</span><span class="btn ghost">Turn off</span><span class="btn ghost danger">Remove</span></div>
+        </div>
+        <div class="row"><i class="dot" style="background:var(--turn)"></i><span class="what">Turns on Axle 5</span><span class="meta">free</span></div>
+        <div class="group"><span>Gear 16</span><span>2</span></div>
+        <div class="row"><i class="dot" style="background:var(--gear)"></i><span class="what">Meshes with Gear 24</span><span class="meta">new</span></div>
+        <div class="row"><i class="dot" style="background:var(--turn)"></i><span class="what">Turns on Axle 3</span><span class="meta">free</span></div>
+      </div>
+    </div>
+
+    <!-- ---------- LIMITS ---------- -->
+    <div id="tLim" class="hidden" style="flex-direction:column;flex:1;min-height:0">
+      <div class="tools">
+        <span class="seg"><span class="on">All</span><span>Yours</span><span>Found</span></span>
+        <span class="chip on">Angle</span><span class="chip on">Slide</span><span class="chip on">Stroke</span><span class="chip on">String</span><span class="chip on">Drum</span><span class="chip on">Load</span>
+        <div class="search">Search…</div>
+      </div>
+      <div class="list">
+        <div class="group"><span>Angle</span><span>3</span></div>
+        <div class="row sel"><i class="dot" style="background:var(--turn)"></i><span class="what"><b>Hinge</b> · Arm on Upright</span><span class="meta">0° – 45°</span></div>
+        <div class="detail">
+          <div class="line"><span class="lab">From</span><span class="num">0°</span><label class="src"><input type="checkbox"> free</label></div>
+          <div class="line"><span class="lab">To</span><span class="num">45°</span><label class="src"><input type="checkbox"> free</label></div>
+          <div class="line"><span class="lab">Was</span><span class="src">found: −90° – 90°, Arm hits Frame</span></div>
+          <div class="line" style="margin-top:8px"><span class="btn">Drive to test</span><span class="btn ghost">Reset to found</span><span class="btn ghost danger">Clear</span></div>
+          <div class="hint">Or drag the round handles on the fan in the view.</div>
+        </div>
+        <div class="row found"><i class="dot" style="background:var(--turn)"></i><span class="what">Turntable · Crane top</span><span class="meta">free <span class="src">· found</span></span></div>
+        <div class="row found"><i class="dot" style="background:var(--turn)"></i><span class="what">Gear 24 on Axle 5</span><span class="meta">free <span class="src">· found</span></span></div>
+        <div class="group"><span>Slide</span><span>2</span></div>
+        <div class="row"><i class="dot" style="background:var(--slide)"></i><span class="what"><b>Slider</b> on Frame</span><span class="meta">0 – 40 mm</span></div>
+        <div class="row found"><i class="dot" style="background:var(--slide)"></i><span class="what">Axle 8 in Beam 5</span><span class="meta">−8 – 8 mm <span class="src">· end of slide</span></span></div>
+        <div class="group"><span>Stroke</span><span>1</span></div>
+        <div class="row found"><i class="dot" style="background:var(--slide)"></i><span class="what">Shock absorber 6.5L</span><span class="meta">0 – 9 mm <span class="src">· part data</span></span></div>
+        <div class="group"><span>String · drum · load</span><span>3</span></div>
+        <div class="row found"><i class="dot" style="background:var(--cam)"></i><span class="what">String on winch drum</span><span class="meta">48 cm <span class="src">· found</span></span></div>
+        <div class="row"><i class="dot" style="background:var(--cam)"></i><span class="what"><b>Winch drum</b> · turns</span><span class="meta">0 – 6 turns</span></div>
+        <div class="row found"><i class="dot" style="background:var(--cam)"></i><span class="what">Hook load · depth</span><span class="meta">0 – 30 cm <span class="src">· found</span></span></div>
+      </div>
+      <div class="foot"><span>9 limits · 3 yours · 6 found</span><span>Grey = found by the app</span></div>
+    </div>
+
+    <!-- ---------- CHECKS ---------- -->
+    <div id="tChk" class="hidden" style="flex-direction:column;flex:1;min-height:0">
+      <div class="tools">
+        <span class="btn pri">Run checks</span>
+        <label class="src"><input type="checkbox"> while playing</label>
+        <span class="src" style="margin-left:auto">last run 12 s ago · placement checks rerun after each edit</span>
+      </div>
+      <div class="list">
+        <div class="group"><span>Placement · parts slightly off</span><span>1</span></div>
+        <div class="row sel"><span class="sev" style="background:var(--warn)"></span><span class="what">Pin 3L is 1.2 LDU off Frame's hole</span></div>
+        <div class="detail">
+          <div class="compare"><span>Before</span><span class="on">After</span></div>
+          <div class="hint">The view shows the pin moved onto the hole.</div>
+          <div class="stepper"><span class="btn pri">Fix</span><span class="btn">Skip</span><span class="btn ghost">Join as it is</span><span class="src" style="margin-left:auto">1 of 1</span></div>
+        </div>
+        <div class="group"><span>Collisions · during a cycle</span><span>1</span></div>
+        <div class="row"><span class="sev" style="background:var(--off)"></span><span class="what">Arm hits Shock absorber at 40°</span><span class="btn ghost">Show</span></div>
+        <div class="group"><span>Problems</span><span>1</span></div>
+        <div class="row"><span class="sev" style="background:var(--warn)"></span><span class="what">Axle 8 is held at one end only</span><span class="btn ghost">Fix</span></div>
+        <div class="group"><span>Overlap</span><span>0</span></div>
+        <div class="row" style="color:var(--dim)">No parts overlap</div>
+      </div>
+      <div class="foot"><span>3 to look at</span><span><a class="link" href="#">Fix all suggested (2)</a></span></div>
+    </div>
+    </div>
+
+    <!-- ---------- SELECTION PANE (summary) ---------- -->
+    <div id="sel" class="selpane hidden">
+      <div class="card"><h4>Part</h4><b>Beam 9</b> · red · 40490<br><span class="src">Submodel: Crane arm</span></div>
+      <div class="card"><h4>Position</h4><span class="src">X 120 · Y −48 · Z 0 · rotated 32° about Z</span></div>
+      <div class="card"><h4>Mechanics</h4>
+        2 links · turns on Upright, rigid to Pin 3L<br>
+        1 limit · 0° – 45°<br>
+        <span class="src">No checks to look at</span><br>
+        <a class="link" href="#" onclick="go('browse');return false">Show in Mechanics →</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const NOTES = {
+  browse: "<b>Look without making.</b> With the Connections tab open, every link has a marker, coloured by kind. Clicking a marker selects that link; clicking a part selects the part and the list follows. The red-dashed marker is a removed link (\"Not connected\", hidden by default). Nothing is made by clicking. The details are here in the pane, so nothing covers the parts.",
+  newlink: "<b>Make one link.</b> Select two parts with no link between them. The pane offers <b>New link</b> with the suggestion first. You can also click a free marker and then a part. Make creates exactly one link.",
+  made: "<b>After making.</b> The new link is selected and shown. A short banner says what was made and offers Undo. Nothing more is added until you pick two parts again. Esc or another mode leaves; you stay in the tab.",
+  limits: "<b>Every limit in one list.</b> Yours are bold and found ones are grey with their source. Editing a found one makes it yours, and Reset goes back. Selecting a row draws its fan (angle) or bar (slide or stroke) in the view with handles to drag. You can also type From/To or tick free.",
+  drive: "<b>Limit here.</b> In Drive mode the banner offers Lower / Upper / Clear for the joint you are driving, taken from where it is now. The joint opens in the Limits tab.",
+  checks: "<b>One Checks list.</b> Placement, collisions over a cycle, problems and overlap, run on demand with \"while playing\". Cheap checks rerun after each edit. Selecting a row shows it in the view, and placement steps through Before/After with Fix and Skip.",
+  selection: "<b>Selection keeps a summary.</b> The old Connections section, Limits pane, Mechanism's Stops & limits and Model's Problems/Placement check are gone. Selection shows one line each, with Show in Mechanics.",
+};
+const show = (id, on) => document.getElementById(id).classList.toggle('hidden', !on);
+function tab(t) {
+  document.querySelectorAll('.tabs div').forEach(d => d.classList.toggle('on', d.dataset.t === t));
+  const m = {conn:'tConn', lim:'tLim', chk:'tChk'};
+  for (const [k, id] of Object.entries(m)) {
+    const el = document.getElementById(id);
+    el.classList.toggle('hidden', k !== t);
+    if (k === t) el.style.display = 'flex';
+  }
+}
+function go(s) {
+  document.querySelectorAll('#screens button').forEach(b => b.classList.toggle('on', b.dataset.s === s));
+  document.getElementById('note').innerHTML = NOTES[s];
+  const conn = ['browse','newlink','made'].includes(s);
+  const sel = s === 'selection';
+  show('mech', !sel); document.getElementById('mech').style.display = sel ? 'none' : 'flex';
+  show('sel', sel);
+  document.getElementById('dockSel').classList.toggle('on', sel);
+  document.getElementById('dockMech').classList.toggle('on', !sel);
+  if (!sel) tab(conn ? 'conn' : (s === 'checks' ? 'chk' : 'lim'));
+  show('connBrowse', s === 'browse'); show('connNew', s === 'newlink'); show('connMade', s === 'made');
+  show('markers', conn); show('legend', conn);
+  show('hlBrowse', s === 'browse'); show('tipBrowse', s === 'browse');
+  show('hlNew', s === 'newlink'); show('hlMade', s === 'made'); show('bannerMade', s === 'made');
+  show('fan', s === 'limits' || s === 'drive'); show('bar', s === 'limits');
+  show('bannerDrive', s === 'drive');
+  show('chk', s === 'checks');
+  document.getElementById('stripC').classList.toggle('on', conn);
+  document.getElementById('modeLabel').textContent = s === 'drive' ? 'Drive' : 'Select';
+}
+document.querySelectorAll('#screens button').forEach(b => b.onclick = () => go(b.dataset.s));
+document.querySelectorAll('.tabs div').forEach(d => d.onclick = () => tab(d.dataset.t));
+// SVG <g> hidden via class
+const st = document.createElement('style'); st.textContent = 'g.hidden{display:none}'; document.head.appendChild(st);
+go('browse');
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+// Chapter 4. 4K, cropped. Try follow:N for a follow camera.
+(
+    title: "Train on a track",
+    summary: "A train keeps to its track.",
+    model: "examples/wip/Train on a track.ldr",
+    camera: "0.75;0.55;0.9",
+    simulate: true,
+    steps: [
+        (
+            title: "Play",
+            text: "A train keeps to its track.",
+            actions: ["play", "camera-to:1.15;0.4;0.7;6", "wait:6.5"],
+        ),
+        (
+            title: "Orbit",
+            text: "The camera turns round it while it runs.",
+            actions: ["orbit:90;8;smooth", "wait:8.5"],
+        ),
+    ],
+)

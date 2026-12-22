@@ -1,0 +1,14 @@
+// Technic Shock Absorber  9L Piston Rod
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("The pin hole at the rod's end, across Z through its origin (its counterbores r8 2 LDU deep each side, r6 between: cylinders, not a peghole primitive, so it is not inferred). It is the 9L shocks' end B; inside a complete shock (41475, 74741, 75348, 95292) only this file gives it."),
+    connectors: [
+        (
+            id: "hole",
+            pos: (0, 0, -10),
+            axis: (0, 0, 1),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 8, length: 2), (kind: Round, radius: 6, length: 16), (kind: Round, radius: 8, length: 2)]),
+        ),
+    ],
+)

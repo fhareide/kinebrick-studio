@@ -1,0 +1,30 @@
+name: Something doesn't work
+description: A crash, a wrong motion, or a control that doesn't do what it says
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happens, and what did you expect?
+      description: The steps to make it happen help most.
+    validations:
+      required: true
+  - type: textarea
+    id: model
+    attributes:
+      label: Model
+      description: Zip the .ldr, .mpd or .io and drop it here, if you are happy to make it public.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: v0.7.8
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: System
+      options: [Windows, macOS, Linux]
+    validations:
+      required: true

@@ -1,0 +1,35 @@
+[package]
+name = "kb_sim"
+description = "Kinebrick engine: loads a model, builds its mechanism and runs it, with no UI"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+kb_math.workspace = true
+kb_ldraw.workspace = true
+kb_mesh.workspace = true
+kb_partdata.workspace = true
+kb_connect.workspace = true
+kb_mech.workspace = true
+kb_collide.workspace = true
+kb_physics.workspace = true
+kb_electric.workspace = true
+kb_editor.workspace = true
+kb_hub.workspace = true
+smol_str.workspace = true
+glam.workspace = true
+rayon.workspace = true
+serde.workspace = true
+ron.workspace = true
+serde_json.workspace = true
+png = "0.18"
+bytemuck.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+zip.workspace = true
+
+[lints]
+workspace = true

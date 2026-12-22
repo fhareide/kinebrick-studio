@@ -1,0 +1,7 @@
+// Minifig Basketball with Black Spokes Pattern
+(
+    schema: 1,
+    provenance: Some("from-description"),
+    takes_studs: Some(false),
+    notes: Some("Takes no studs, like 43702: a ball lying in a crate is not joined to it."),
+)

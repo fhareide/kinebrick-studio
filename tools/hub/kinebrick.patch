@@ -1,0 +1,3018 @@
+diff --git a/bricks/_common/common.mk b/bricks/_common/common.mk
+index 01c3859..e6f91c3 100644
+--- a/bricks/_common/common.mk
++++ b/bricks/_common/common.mk
+@@ -323,7 +323,9 @@ PY_EXTRA_SRC_C += $(addprefix shared/,\
+ 	runtime/gchelper_generic.c \
+ 	runtime/sys_stdio_mphal.c \
+ 	)
+-PY_EXTRA_SRC_C += $(addprefix bricks/virtualhub/,\
++# Kinebrick Studio: a native brick other than the virtual hub brings its own hook.
++PB_NATIVE_BRICK ?= virtualhub
++PY_EXTRA_SRC_C += $(addprefix bricks/$(PB_NATIVE_BRICK)/,\
+ 	pbio_os_hook.c \
+ 	)
+ else
+@@ -765,7 +767,7 @@ ifneq ($(PB_MCU_FAMILY),native)
+ # Main firmware build targets
+ TARGETS := $(BUILD)/firmware.zip
+ else
+-TARGETS := $(BUILD)/pybricks-virtualhub
++TARGETS := $(BUILD)/pybricks-$(PB_NATIVE_BRICK)
+ endif
+ 
+ all: $(TARGETS)
+@@ -862,7 +864,7 @@ $(BUILD)/hmi_ev3_ui_credits.c: $(CREDITS_CONVERT)
+ 	$(ECHO) "Generating EV3 credits file"
+ 	$(Q)$(PYTHON) $(CREDITS_CONVERT) $(BUILD)
+ 
+-$(BUILD)/firmware.elf $(BUILD)/pybricks-virtualhub: $(LD_FILES) $(OBJ)
++$(BUILD)/firmware.elf $(BUILD)/pybricks-$(PB_NATIVE_BRICK): $(LD_FILES) $(OBJ)
+ 	$(ECHO) "LINK $@"
+ 	$(Q)$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(OBJ) $(LIBS)
+ 	$(Q)$(SIZE) -A $@
+diff --git a/bricks/_common/mpconfigport.h b/bricks/_common/mpconfigport.h
+index 8b77e28..3498623 100644
+--- a/bricks/_common/mpconfigport.h
++++ b/bricks/_common/mpconfigport.h
+@@ -184,6 +184,10 @@ typedef long mp_off_t;
+     } while (0);
+ 
+ // We need to provide a declaration/definition of alloca()
++#ifdef _WIN32
++#include <malloc.h>
++#else
+ #include <alloca.h>
++#endif
+ 
+ #define MP_STATE_PORT MP_STATE_VM
+diff --git a/bricks/_common/sources.mk b/bricks/_common/sources.mk
+index 05df939..8fe64ff 100644
+--- a/bricks/_common/sources.mk
++++ b/bricks/_common/sources.mk
+@@ -160,17 +160,22 @@ PBIO_SRC_C = $(addprefix lib/pbio/,\
+ 	drv/hardware/hardware_nxt.c \
+ 	drv/hardware/hardware_stm32.c \
+ 	drv/i2c/i2c_ev3.c \
++	drv/imu/imu_kinebrick.c \
+ 	drv/imu/imu_lsm6ds3tr_c_stm32.c \
+ 	drv/ioport/ioport.c \
+ 	drv/led/led_array_pwm.c \
+ 	drv/led/led_array.c \
+ 	drv/led/led_core.c \
+ 	drv/led/led_dual.c \
++	drv/led/led_kinebrick.c \
+ 	drv/led/led_pwm.c \
+ 	drv/motor_driver/motor_driver_ev3.c \
+ 	drv/motor_driver/motor_driver_hbridge_pwm.c \
+ 	drv/motor_driver/motor_driver_nxt.c \
+ 	drv/motor_driver/motor_driver_virtual_simulation.c \
++	drv/motor_driver/motor_driver_kinebrick.c \
++	drv/kinebrick/link.c \
++	drv/kinebrick/remote.c \
+ 	drv/pwm/pwm_core.c \
+ 	drv/pwm/pwm_ev3.c \
+ 	drv/pwm/pwm_lp50xx_stm32.c \
+@@ -190,10 +195,12 @@ PBIO_SRC_C = $(addprefix lib/pbio/,\
+ 	drv/rproc/rproc_virtual.c \
+ 	drv/sound/beep_sampled.c \
+ 	drv/sound/sound_ev3.c \
++	drv/sound/sound_kinebrick.c \
+ 	drv/sound/sound_nxt.c \
+ 	drv/sound/sound_stm32_hal_dac.c \
+ 	drv/stack/stack_embedded.c \
+ 	drv/uart/uart_debug_first_port.c \
++	drv/uart/uart_kinebrick.c \
+ 	drv/uart/uart_ev3_pru.c \
+ 	drv/uart/uart_ev3.c \
+ 	drv/uart/uart_stm32f0.c \
+diff --git a/bricks/kinebrick/Makefile b/bricks/kinebrick/Makefile
+new file mode 100644
+index 0000000..1c3ee6c
+--- /dev/null
++++ b/bricks/kinebrick/Makefile
+@@ -0,0 +1,24 @@
++# SPDX-License-Identifier: MIT
++# Copyright (c) 2026 Kinebrick Studio
++#
++# The hub Kinebrick Studio runs a program on: the virtual hub's firmware, its clock, motors and
++# sensors stepped by the simulation over a pipe (lib/pbio/drv/kinebrick/link.c).
++
++PBIO_PLATFORM = kinebrick
++PB_MCU_FAMILY = native
++PB_NATIVE_BRICK = kinebrick
++PB_FROZEN_MODULES = 1
++MICROPY_ROM_TEXT_COMPRESSION = 1
++PB_LIB_UMM_MALLOC = 1
++PB_MEDIA = 1
++PB_FONTS = 1
++CI_MODE = 1
++
++include ../_common/common.mk
++
++# Kinebrick Studio: pbio's and pybricks' IMU, light matrix and speaker code, written for the hubs'
++# single-precision builds, is not -Wfloat-conversion clean on the native build.
++KB_NO_FLOAT_CONVERSION = \
++	lib/pbio/src/imu.o \
++	pybricks/common/pb_type_speaker.o
++$(addprefix $(BUILD)/,$(KB_NO_FLOAT_CONVERSION)): CFLAGS += -Wno-float-conversion
+diff --git a/bricks/kinebrick/dbglog/dbglog.h b/bricks/kinebrick/dbglog/dbglog.h
+new file mode 100644
+index 0000000..c3437e7
+--- /dev/null
++++ b/bricks/kinebrick/dbglog/dbglog.h
+@@ -0,0 +1,11 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2025 The Pybricks Authors
++//
++// Hack to allow umm_info() to print in MicroPython.
++
++#include "py/mpprint.h"
++
++#undef DBGLOG_FORCE
++#define DBGLOG_FORCE(force, fmt, ...) mp_printf(&mp_plat_print, fmt,##__VA_ARGS__)
++
++#define DBGLOG_32_BIT_PTR(p) (p)
+diff --git a/bricks/kinebrick/manifest.py b/bricks/kinebrick/manifest.py
+new file mode 100644
+index 0000000..559b569
+--- /dev/null
++++ b/bricks/kinebrick/manifest.py
+@@ -0,0 +1,6 @@
++include("../_common/manifest.py")
++freeze_as_mpy("../ev3/modules", "_ev3_motor_button_control.py")
++freeze_as_mpy("../ev3/modules", "_ev3_motor_dc.py")
++freeze_as_mpy("../ev3/modules", "_ev3_motor_ir_control.py")
++freeze_as_mpy("../ev3/modules", "_ev3_port_view.py")
++freeze_as_mpy("../_common/modules_extra", "_extra_iodevices.py")
+diff --git a/bricks/kinebrick/mpconfigport.h b/bricks/kinebrick/mpconfigport.h
+new file mode 100644
+index 0000000..a5526af
+--- /dev/null
++++ b/bricks/kinebrick/mpconfigport.h
+@@ -0,0 +1,102 @@
++#include <stdint.h>
++#include <pbdrv/config.h>
++
++#define MICROPY_HW_BOARD_NAME                   "Kinebrick"
++#define MICROPY_HW_MCU_NAME                     "Desktop"
++
++#define PYBRICKS_HUB_CLASS_NAME                 (MP_QSTR_VirtualHub)
++
++#define PYBRICKS_HUB_NAME                       "kinebrick"
++#define PYBRICKS_HUB_VIRTUALHUB                 (1)
++#define PYBRICKS_HUB_CLASS_NAME_ALIAS           (MP_QSTR_EV3Brick)
++// Kinebrick Studio: one build stands in for every hub kind (pb_module_hubs.c).
++#define PYBRICKS_HUB_KINEBRICK                  (1)
++
++// Pybricks modules
++#define PYBRICKS_PY_COMMON                      (1)
++#define PYBRICKS_PY_COMMON_CHARGER              (1)
++#define PYBRICKS_PY_COMMON_COLOR_LIGHT          (1)
++#define PYBRICKS_PY_COMMON_CONTROL              (1)
++#define PYBRICKS_PY_COMMON_IMU                  (1)
++#define PYBRICKS_PY_COMMON_KEYPAD               (1)
++#define PYBRICKS_PY_COMMON_KEYPAD_HUB_BUTTONS   (1)
++#define PYBRICKS_PY_COMMON_LIGHT_ARRAY          (1)
++#define PYBRICKS_PY_COMMON_LIGHT_MATRIX         (1)
++#define PYBRICKS_PY_COMMON_LOGGER               (1)
++#define PYBRICKS_PY_COMMON_LOGGER_REAL_FILE     (1)
++#define PYBRICKS_PY_COMMON_MOTORS               (1)
++#define PYBRICKS_PY_COMMON_SPEAKER              (1)
++#define PYBRICKS_PY_COMMON_SYSTEM               (1)
++#define PYBRICKS_PY_COMMON_SYSTEM_UMM_INFO      (1)
++#define PYBRICKS_PY_EV3DEVICES                  (0)
++#define PYBRICKS_PY_EXPERIMENTAL                (1)
++#define PYBRICKS_PY_HUBS                        (1)
++#define PYBRICKS_PY_IODEVICES                   (1)
++#define PYBRICKS_PY_IODEVICES_ANALOG_SENSOR     (0)
++#define PYBRICKS_PY_IODEVICES_DC_MOTOR          (0)
++// Follows PBDRV_CONFIG_BLUETOOTH_CLASSIC_HID, which is only available in the
++// local build that drives a real USB dongle.
++#ifdef PBDRV_CONFIG_RUN_ON_CI
++#define PYBRICKS_PY_IODEVICES_BLUETOOTH_CLASSIC_GAMEPAD       (0)
++#else
++#define PYBRICKS_PY_IODEVICES_BLUETOOTH_CLASSIC_GAMEPAD       (1)
++#endif
++#define PYBRICKS_PY_IODEVICES_I2C_DEVICE        (0)
++#define PYBRICKS_PY_IODEVICES_LUMP_DEVICE       (0)
++#define PYBRICKS_PY_IODEVICES_LWP3_DEVICE       (1)
++#define PYBRICKS_PY_IODEVICES_PUP_DEVICE        (0)
++#define PYBRICKS_PY_IODEVICES_UART_DEVICE       (0)
++#define PYBRICKS_PY_IODEVICES_XBOX_CONTROLLER   (0)
++#define PYBRICKS_PY_MESSAGING                   (1)
++#define PYBRICKS_PY_MESSAGING_APP_DATA          (1)
++#define PYBRICKS_PY_MESSAGING_BLE_RADIO         (1)
++#define PYBRICKS_PY_MESSAGING_BLE_RADIO_OLD     (1)
++// Follows PBDRV_CONFIG_BLUETOOTH_PEER, which is only available in the local
++// build that drives a real USB dongle.
++#ifdef PBDRV_CONFIG_RUN_ON_CI
++#define PYBRICKS_PY_MESSAGING_HUB_NETWORK       (0)
++#else
++#define PYBRICKS_PY_MESSAGING_HUB_NETWORK       (1)
++#endif
++#define PYBRICKS_PY_NXTDEVICES                  (0)
++#define PYBRICKS_PY_PARAMETERS                  (1)
++#define PYBRICKS_PY_PARAMETERS_BUTTON           (1)
++#define PYBRICKS_PY_PARAMETERS_ICON             (1)
++#define PYBRICKS_PY_PARAMETERS_IMAGE            (1)
++#define PYBRICKS_PY_PARAMETERS_IMAGE_FILE       (1)
++#define PYBRICKS_PY_PUPDEVICES                  (1)
++#define PYBRICKS_PY_PUPDEVICES_DUPLO_TRAIN      (1)
++#define PYBRICKS_PY_PUPDEVICES_MARIO            (1)
++#define PYBRICKS_PY_PUPDEVICES_REMOTE           (1)
++#define PYBRICKS_PY_PUPDEVICES_TECHNIC_MOVE_HUB (1)
++#define PYBRICKS_PY_DEVICES                     (1)
++#define PYBRICKS_PY_ROBOTICS                    (1)
++#define PYBRICKS_PY_ROBOTICS_DRIVEBASE_SPIKE    (0)
++#define PYBRICKS_PY_TOOLS                       (1)
++#define PYBRICKS_PY_TOOLS_COBS                  (1)
++#define PYBRICKS_PY_TOOLS_HUB_MENU              (0)
++
++// Pybricks options
++#define PYBRICKS_OPT_COMPILER                   (1)
++#define PYBRICKS_OPT_USE_STACK_END_AS_TOP       (1)
++#define PYBRICKS_OPT_RAW_REPL                   (0)
++#define PYBRICKS_OPT_FLOAT                      (1)
++#define PYBRICKS_OPT_TERSE_ERR                  (0)
++#define PYBRICKS_OPT_EXTRA_LEVEL1               (1)
++#define PYBRICKS_OPT_EXTRA_LEVEL2               (1)
++#define PYBRICKS_OPT_CUSTOM_IMPORT              (1)
++#define PYBRICKS_OPT_NATIVE_MOD                 (0)
++
++// The Virtual Hub has no hardware interrupt that requests polling every 1ms.
++// We solve this by polling manually as appropriate for the simulation, as
++// indicated below.
++// Kinebrick Studio: the clock is the simulation's (drv/kinebrick/link.c). A tight loop without
++// waits still moves the clock on, and hands over to the simulation at the end of each step.
++#define PYBRICKS_VM_HOOK_LOOP_EXTRA     do {         extern void pbio_clock_test_advance_eventually(void);         extern uint32_t pbdrv_clock_get_ms(void);         extern void kb_link_idle(uint32_t now_ms);         pbio_clock_test_advance_eventually();         kb_link_idle(pbdrv_clock_get_ms());     } while (0);
++
++// Allow printf for conventional purposes on native host, such as printing
++// the help info for the executable. This will not go through the simulated
++// i/o drivers, but just to stdout.
++#define MICROPY_USE_INTERNAL_PRINTF             (0)
++
++#include "../_common/mpconfigport.h"
+diff --git a/bricks/kinebrick/pbio_os_hook.c b/bricks/kinebrick/pbio_os_hook.c
+new file mode 100644
+index 0000000..bc1c091
+--- /dev/null
++++ b/bricks/kinebrick/pbio_os_hook.c
+@@ -0,0 +1,25 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Kinebrick Studio
++
++#include <pbio/os.h>
++#include <pbdrv/clock.h>
++
++#include "py/runtime.h"
++#include "py/mphal.h"
++
++#include <pbdrv/../../drv/clock/clock_test.h>
++#include <pbdrv/../../drv/kinebrick/link.h>
++
++pbio_os_irq_flags_t pbio_os_hook_disable_irq(void) {
++    return 0;
++}
++
++void pbio_os_hook_enable_irq(pbio_os_irq_flags_t flags) {
++}
++
++void pbio_os_hook_wait_for_interrupt(pbio_os_irq_flags_t flags) {
++    // All events have been handled: a millisecond passes, and at the end of the simulation's step
++    // the hub reports and waits for the next.
++    pbio_test_clock_tick(1);
++    kb_link_idle(pbdrv_clock_get_ms());
++}
+diff --git a/bricks/kinebrick/qstrdefsport.h b/bricks/kinebrick/qstrdefsport.h
+new file mode 100644
+index 0000000..00d3e2a
+--- /dev/null
++++ b/bricks/kinebrick/qstrdefsport.h
+@@ -0,0 +1,2 @@
++// qstrs specific to this port
++// *FORMAT-OFF*
+diff --git a/bricks/kinebrick/win/kb_libm_types.h b/bricks/kinebrick/win/kb_libm_types.h
+new file mode 100644
+index 0000000..c83c6aa
+--- /dev/null
++++ b/bricks/kinebrick/win/kb_libm_types.h
+@@ -0,0 +1,13 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Kinebrick Studio
++//
++// Windows: the BSD integer names MicroPython's libm (fdlibm) uses, which glibc's sys/types.h has.
++#include <stdint.h>
++typedef int8_t __int8_t;
++typedef uint8_t __uint8_t;
++typedef int16_t __int16_t;
++typedef uint16_t __uint16_t;
++typedef int32_t __int32_t;
++typedef uint32_t __uint32_t;
++typedef int64_t __int64_t;
++typedef uint64_t __uint64_t;
+diff --git a/bricks/kinebrick/win/unistd.h b/bricks/kinebrick/win/unistd.h
+new file mode 100644
+index 0000000..bc678ed
+--- /dev/null
++++ b/bricks/kinebrick/win/unistd.h
+@@ -0,0 +1,14 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Kinebrick Studio
++//
++// Windows: the little of <unistd.h> MicroPython's core asks for (ssize_t and friends).
++#ifndef KB_WIN_UNISTD_H
++#define KB_WIN_UNISTD_H
++#include <io.h>
++#include <stddef.h>
++#include <stdint.h>
++#ifndef _SSIZE_T_DEFINED
++#define _SSIZE_T_DEFINED
++typedef intptr_t ssize_t;
++#endif
++#endif
+diff --git a/bricks/kinebrick/win_build.py b/bricks/kinebrick/win_build.py
+new file mode 100644
+index 0000000..6644ac1
+--- /dev/null
++++ b/bricks/kinebrick/win_build.py
+@@ -0,0 +1,95 @@
++"""Builds the Pybricks virtual hub natively on Windows with clang.
++
++Replays the compile commands of a Linux build log (make V=1) with clang, using the files that build
++generated (genhdr, frozen modules, fonts) copied next to it (Kinebrick Studio's tools/hub/build.sh).
++
++    python win_build.py <log> <brick dir> [--only-failing]
++"""
++import concurrent.futures as cf
++import os
++import re
++import shlex
++import subprocess
++import sys
++from pathlib import Path
++
++# LLVM's clang (`CLANG`, else where its Windows installer puts it).
++CLANG = os.environ.get("CLANG", r"C:\Program Files\LLVM\bin\clang.exe")
++# Half-float conversions and the like.
++BUILTINS = str(next((Path(CLANG).parent.parent / "lib" / "clang").glob("*/lib/windows/clang_rt.builtins-x86_64.lib")))
++log, brick = Path(sys.argv[1]), Path(sys.argv[2])
++build = brick / os.environ.get("KB_BUILD", "build-ci")
++
++DROP = {"-flto=auto", "-Werror", "-D_GNU_SOURCE"}
++EXTRA = ["-D_CRT_SECURE_NO_WARNINGS", "-D_CRT_NONSTDC_NO_WARNINGS", "-Wno-everything", "-fms-extensions"]
++EXTRA += ["-Iwin", "-DMICROPY_GCREGS_SETJMP=1"]
++EXTRA += os.environ.get("KB_CFLAGS", "").split()
++# The Windows C library has these two already.
++SKIP = ("lib/libm/sf_frexp.o", "lib/libm/sf_ldexp.o")
++
++cmds = []
++link = None
++for line in log.read_text().splitlines():
++    if not line.startswith("gcc "):
++        continue
++    line = line.split(" || ")[0]
++    args = shlex.split(line)[1:]
++    if "-c" in args:
++        out = args[args.index("-o") + 1]
++        if not out.endswith(SKIP):
++            cmds.append((out, args))
++    else:
++        link = args
++
++
++def fix(args):
++    a = []
++    skip = False
++    for i, x in enumerate(args):
++        if skip:
++            skip = False
++            continue
++        if x in DROP or x.startswith("-Wl,"):
++            continue
++        if x in ("-MD",):
++            continue
++        if x == "-MF":
++            skip = True
++            continue
++        if x.startswith("-DPBSYS_HMI_VIRTUAL_COMPILER="):
++            continue
++        a.append(x)
++    return a
++
++
++def compile_one(item):
++    out, args = item
++    obj = brick / out
++    obj.parent.mkdir(parents=True, exist_ok=True)
++    cmd = [CLANG] + fix(args) + EXTRA
++    if "/lib/libm/" in out:
++        cmd += ["-include", "win/kb_libm_types.h"]
++    r = subprocess.run(cmd, cwd=brick, capture_output=True, text=True)
++    return out, r.returncode, r.stderr
++
++
++fails = []
++with cf.ThreadPoolExecutor(max_workers=os.cpu_count()) as ex:
++    for out, code, err in ex.map(compile_one, cmds):
++        if code:
++            fails.append((out, err))
++print(f"{len(cmds) - len(fails)}/{len(cmds)} compiled")
++for out, err in fails:
++    first = [l for l in err.splitlines() if "error" in l][:3]
++    print("FAIL", out)
++    for l in first:
++        print("   ", l[:220])
++if fails or not link:
++    sys.exit(1)
++objs = [brick / o for o, _ in cmds]
++exe = Path(os.environ["KB_EXE"]) if "KB_EXE" in os.environ else build / ("pybricks-" + brick.name + ".exe")
++rsp = build / "link.rsp"
++rsp.write_text("\n".join('"' + str(o).replace("\\", "/") + '"' for o in objs))
++r = subprocess.run([CLANG, "-o", str(exe), "@" + str(rsp), "-fuse-ld=lld", "-Wl,/OPT:REF", BUILTINS], capture_output=True, text=True)
++print("link", r.returncode)
++print("\n".join(l for l in r.stderr.splitlines() if "error" in l or "undefined" in l)[:6000])
+diff --git a/lib/pbio/drv/block_device/block_device_virtual.c b/lib/pbio/drv/block_device/block_device_virtual.c
+index 02de8f4..b376636 100644
+--- a/lib/pbio/drv/block_device/block_device_virtual.c
++++ b/lib/pbio/drv/block_device/block_device_virtual.c
+@@ -11,9 +11,14 @@
+ #include <stdint.h>
+ #include <string.h>
+ #include <stdio.h>
++#if PBDRV_CONFIG_KINEBRICK
++// Kinebrick Studio: storage lives only as long as the run (several hubs run at once).
++#define PATH_MAX 260
++#else
+ #include <unistd.h>
+ #include <libgen.h>
+ #include <linux/limits.h>
++#endif
+ 
+ #include "../sys/storage_data.h"
+ 
+@@ -47,6 +52,7 @@ uint32_t pbdrv_block_device_get_writable_size(void) {
+ void pbdrv_block_device_init(void) {
+     memset(&ramdisk, 0xFF, sizeof(ramdisk));
+ 
++    #if !PBDRV_CONFIG_KINEBRICK
+     // Resolve path to block_device.bin next to the executable.
+     char exe[PATH_MAX];
+     ssize_t len = readlink("/proc/self/exe", exe, sizeof(exe) - 1);
+@@ -54,6 +60,7 @@ void pbdrv_block_device_init(void) {
+         exe[len] = '\0';
+         snprintf(block_device_file, sizeof(block_device_file), "%s/block_device.bin", dirname(exe));
+     }
++    #endif
+ }
+ 
+ pbio_error_t pbdrv_block_device_get_data(pbsys_storage_data_map_t **data) {
+@@ -112,6 +119,10 @@ pbio_error_t pbdrv_block_device_write_all(pbio_os_state_t *state, uint32_t used_
+     // Store the size so we can validate it on the next load.
+     ramdisk.saved_size = size;
+ 
++    #if PBDRV_CONFIG_KINEBRICK
++    return PBIO_SUCCESS;
++    #endif
++
+     FILE *f = fopen(block_device_file, "wb");
+     if (!f) {
+         return PBIO_ERROR_IO;
+diff --git a/lib/pbio/drv/button/button_virtual.c b/lib/pbio/drv/button/button_virtual.c
+index 9f46595..5c4c35c 100644
+--- a/lib/pbio/drv/button/button_virtual.c
++++ b/lib/pbio/drv/button/button_virtual.c
+@@ -9,12 +9,25 @@
+ 
+ #include <pbio/button.h>
+ 
++#if PBDRV_CONFIG_KINEBRICK
++
++#include "../kinebrick/link.h"
++
++// Kinebrick Studio: the buttons pressed on the hub in the view.
++pbio_button_flags_t pbdrv_button_get_pressed(void) {
++    return kb_link_buttons;
++}
++
++#else
++
+ #include "../rproc/rproc_virtual.h"
+ 
+ pbio_button_flags_t pbdrv_button_get_pressed(void) {
+     return pdrv_rproc_virtual_get_button_state();
+ }
+ 
++#endif
++
+ void pbdrv_button_init(void) {
+ }
+ 
+diff --git a/lib/pbio/drv/display/display_virtual.c b/lib/pbio/drv/display/display_virtual.c
+index 710d06c..5578b79 100644
+--- a/lib/pbio/drv/display/display_virtual.c
++++ b/lib/pbio/drv/display/display_virtual.c
+@@ -29,7 +29,12 @@
+  *
+  * Non-atomic updated by the application are allowed.
+  */
++// The section attribute syntax is only valid on ELF targets (not macOS's Mach-O).
++#ifdef __ELF__
+ static uint8_t pbdrv_display_user_frame[PBDRV_CONFIG_DISPLAY_NUM_ROWS][PBDRV_CONFIG_DISPLAY_NUM_COLS] __attribute__((section(".noinit"), used));
++#else
++static uint8_t pbdrv_display_user_frame[PBDRV_CONFIG_DISPLAY_NUM_ROWS][PBDRV_CONFIG_DISPLAY_NUM_COLS] __attribute__((used));
++#endif
+ 
+ /**
+  * Image corresponding to the display.
+diff --git a/lib/pbio/drv/imu/imu_kinebrick.c b/lib/pbio/drv/imu/imu_kinebrick.c
+new file mode 100644
+index 0000000..161c15f
+--- /dev/null
++++ b/lib/pbio/drv/imu/imu_kinebrick.c
+@@ -0,0 +1,157 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Kinebrick Studio
++//
++// The hub's IMU in the Kinebrick Studio simulation: a sample every millisecond of the hub's clock
++// with the acceleration and turn rate the simulation gives (drv/kinebrick/link.c), already in the
++// hub's frame (x forward, y left, z up; level, gravity reads +9806.65 mm/s^2 on z). As the
++// LSM6DS3TR-C driver, it says when the hub has been still for a second, so pbio keeps its gyro
++// bias estimate (zero here) and hub.imu.ready() becomes true; nothing waits for that.
++
++#include <pbdrv/config.h>
++
++#if PBDRV_CONFIG_IMU_KINEBRICK
++
++#include <math.h>
++#include <string.h>
++
++#include <pbdrv/clock.h>
++#include <pbdrv/imu.h>
++#include <pbio/busy_count.h>
++#include <pbio/os.h>
++
++#include "../kinebrick/link.h"
++
++// Raw units: as the real IMU at its ranges, near enough (the gyro at 2000 deg/s, 70 mdeg/s a
++// unit; the accelerometer at 8 g, about 2.4 mm/s^2 a unit).
++#define GYRO_SCALE (0.07f)
++#define ACCEL_SCALE (2.392f)
++// Samples still in a row before the hub counts as still (one second).
++#define STILL_SAMPLES (1000)
++
++struct _pbdrv_imu_dev_t {
++    pbdrv_imu_config_t config;
++    pbdrv_imu_handle_frame_data_func_t handle_frame_data;
++    pbdrv_imu_handle_stationary_data_func_t handle_stationary_data;
++    int16_t data[6];
++    int16_t still_start[6];
++    int32_t still_gyro_sum[3];
++    int32_t still_accel_sum[3];
++    uint32_t still_count;
++    bool stationary_now;
++    uint32_t last_ms;
++};
++
++static pbdrv_imu_dev_t imu_dev;
++static pbio_os_process_t imu_process;
++
++static int16_t raw(float v, float scale) {
++    float r = roundf(v / scale);
++    return r > INT16_MAX ? INT16_MAX : r < -INT16_MAX ? -INT16_MAX : (int16_t)r;
++}
++
++static bool within(int16_t a, int16_t b, int16_t threshold) {
++    int32_t d = (int32_t)a - b;
++    return d < threshold && d > -threshold;
++}
++
++static void reset_still(pbdrv_imu_dev_t *imu) {
++    imu->still_count = 0;
++    memcpy(imu->still_start, imu->data, sizeof(imu->data));
++    memset(imu->still_gyro_sum, 0, sizeof(imu->still_gyro_sum));
++    memset(imu->still_accel_sum, 0, sizeof(imu->still_accel_sum));
++}
++
++static void update_still(pbdrv_imu_dev_t *imu) {
++    for (int i = 0; i < 6; i++) {
++        int16_t threshold = i < 3 ? imu->config.gyro_stationary_threshold : imu->config.accel_stationary_threshold;
++        if (!within(imu->data[i], imu->still_start[i], threshold)) {
++            imu->stationary_now = false;
++            reset_still(imu);
++            return;
++        }
++    }
++    imu->still_count++;
++    for (int i = 0; i < 3; i++) {
++        imu->still_gyro_sum[i] += imu->data[i];
++        imu->still_accel_sum[i] += imu->data[i + 3];
++    }
++    if (imu->still_count < STILL_SAMPLES) {
++        return;
++    }
++    imu->stationary_now = true;
++    if (imu->handle_stationary_data) {
++        imu->handle_stationary_data(imu->still_gyro_sum, imu->still_accel_sum, imu->still_count);
++    }
++    reset_still(imu);
++}
++
++static void sample(pbdrv_imu_dev_t *imu) {
++    for (int i = 0; i < 3; i++) {
++        imu->data[i] = raw(kb_link_gyro[i], GYRO_SCALE);
++        imu->data[i + 3] = raw(kb_link_accel[i], ACCEL_SCALE);
++    }
++    update_still(imu);
++    if (imu->handle_frame_data) {
++        imu->handle_frame_data(imu->data);
++    }
++}
++
++static pbio_error_t imu_process_thread(pbio_os_state_t *state, void *context) {
++    static pbio_os_timer_t timer;
++
++    PBIO_OS_ASYNC_BEGIN(state);
++
++    imu_dev.last_ms = pbdrv_clock_get_ms();
++    for (int i = 0; i < 3; i++) {
++        imu_dev.data[i] = 0;
++        imu_dev.data[i + 3] = raw(kb_link_accel[i], ACCEL_SCALE);
++    }
++    reset_still(&imu_dev);
++    pbio_busy_count_down();
++
++    pbio_os_timer_set(&timer, 1);
++    for (;;) {
++        PBIO_OS_AWAIT_UNTIL(state, pbio_os_timer_is_expired(&timer));
++        // A sample for each millisecond that has gone by.
++        while (imu_dev.last_ms != pbdrv_clock_get_ms()) {
++            imu_dev.last_ms++;
++            sample(&imu_dev);
++        }
++        pbio_os_timer_set(&timer, 1);
++    }
++
++    PBIO_OS_ASYNC_END(PBIO_SUCCESS);
++}
++
++void pbdrv_imu_init(void) {
++    imu_dev.config.sample_time = 0.001f;
++    imu_dev.config.gyro_scale = GYRO_SCALE;
++    imu_dev.config.accel_scale = ACCEL_SCALE;
++    imu_dev.config.gyro_stationary_threshold = 28;
++    imu_dev.config.accel_stationary_threshold = 1045;
++    pbio_busy_count_up();
++    pbio_os_process_start(&imu_process, imu_process_thread, NULL);
++}
++
++void pbdrv_imu_deinit(void) {
++}
++
++pbio_error_t pbdrv_imu_get_imu(pbdrv_imu_dev_t **dev, pbdrv_imu_config_t **config) {
++    if (pbio_busy_count_busy() || imu_process.err != PBIO_ERROR_AGAIN) {
++        return PBIO_ERROR_FAILED;
++    }
++    *dev = &imu_dev;
++    *config = &imu_dev.config;
++    return PBIO_SUCCESS;
++}
++
++void pbdrv_imu_set_data_handlers(pbdrv_imu_dev_t *dev, pbdrv_imu_handle_frame_data_func_t frame_data_func, pbdrv_imu_handle_stationary_data_func_t stationary_data_func) {
++    dev->handle_frame_data = frame_data_func;
++    dev->handle_stationary_data = stationary_data_func;
++}
++
++bool pbdrv_imu_is_stationary(pbdrv_imu_dev_t *dev) {
++    return dev->stationary_now;
++}
++
++#endif // PBDRV_CONFIG_IMU_KINEBRICK
+diff --git a/lib/pbio/drv/kinebrick/link.c b/lib/pbio/drv/kinebrick/link.c
+new file mode 100644
+index 0000000..f290b34
+--- /dev/null
++++ b/lib/pbio/drv/kinebrick/link.c
+@@ -0,0 +1,235 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Kinebrick Studio
++
++#include <pbdrv/config.h>
++
++#if PBDRV_CONFIG_KINEBRICK
++
++#include <stdio.h>
++#include <stdlib.h>
++#include <string.h>
++
++#ifdef _WIN32
++#include <fcntl.h>
++#include <io.h>
++#define kb_dup _dup
++#define kb_dup2 _dup2
++#define kb_read _read
++#define kb_write _write
++#define kb_fileno _fileno
++#else
++#include <unistd.h>
++#define kb_dup dup
++#define kb_dup2 dup2
++#define kb_read read
++#define kb_write write
++#define kb_fileno fileno
++#endif
++
++#include <pbio/button.h>
++#include <lego/device.h>
++
++#include "link.h"
++
++kb_link_port_t kb_link_ports[KB_LINK_NUM_PORTS];
++uint32_t kb_link_step_start_ms;
++uint16_t kb_link_buttons;
++float kb_link_accel[3] = { 0.0f, 0.0f, 9806.65f };
++float kb_link_gyro[3];
++uint16_t kb_link_remote_buttons;
++bool kb_link_remote_on;
++uint8_t kb_link_light_rgb[3];
++uint8_t kb_link_matrix[25];
++uint16_t kb_link_beep_hz;
++
++static int link_in = 0;
++static int link_out = -1;
++static uint32_t until_ms;
++static bool waiting;
++
++bool kb_link_is_lump_type(uint8_t type_id) {
++    switch (type_id) {
++        case LEGO_DEVICE_TYPE_ID_WEDO2_TILT_SENSOR:
++        case LEGO_DEVICE_TYPE_ID_WEDO2_MOTION_SENSOR:
++        case LEGO_DEVICE_TYPE_ID_COLOR_DIST_SENSOR:
++        case LEGO_DEVICE_TYPE_ID_SPIKE_COLOR_SENSOR:
++        case LEGO_DEVICE_TYPE_ID_SPIKE_ULTRASONIC_SENSOR:
++        case LEGO_DEVICE_TYPE_ID_SPIKE_FORCE_SENSOR:
++        case LEGO_DEVICE_TYPE_ID_TECHNIC_COLOR_LIGHT_MATRIX:
++            return true;
++        default:
++            return false;
++    }
++}
++
++bool kb_link_port_is_lump(uint8_t index) {
++    return index < KB_LINK_NUM_PORTS && kb_link_is_lump_type(kb_link_ports[index].type_id);
++}
++
++bool kb_link_port_is_driven(uint8_t index) {
++    if (index >= KB_LINK_NUM_PORTS || kb_link_port_is_lump(index)) {
++        return false;
++    }
++    const kb_link_port_t *p = &kb_link_ports[index];
++    // A motor by its letter, and the motors and lights that are only ever driven, by their type.
++    if (!p->type_id) {
++        return false;
++    }
++    if (p->motor || p->type_id <= LEGO_DEVICE_TYPE_ID_LPF2_3_PART) {
++        return true;
++    }
++    switch (p->type_id) {
++        case LEGO_DEVICE_TYPE_ID_INTERACTIVE_MOTOR:
++        case LEGO_DEVICE_TYPE_ID_MOVE_HUB_MOTOR:
++        case LEGO_DEVICE_TYPE_ID_TECHNIC_L_MOTOR:
++        case LEGO_DEVICE_TYPE_ID_TECHNIC_XL_MOTOR:
++        case LEGO_DEVICE_TYPE_ID_SPIKE_M_MOTOR:
++        case LEGO_DEVICE_TYPE_ID_SPIKE_L_MOTOR:
++        case LEGO_DEVICE_TYPE_ID_SPIKE_S_MOTOR:
++        case LEGO_DEVICE_TYPE_ID_TECHNIC_M_ANGULAR_MOTOR:
++        case LEGO_DEVICE_TYPE_ID_TECHNIC_L_ANGULAR_MOTOR:
++            return true;
++        default:
++            return false;
++    }
++}
++
++bool kb_link_port_has_encoder(uint8_t index) {
++    if (!kb_link_port_is_driven(index)) {
++        return false;
++    }
++    // Plain DC motors, train motors and lights have none.
++    uint8_t t = kb_link_ports[index].type_id;
++    return t > LEGO_DEVICE_TYPE_ID_LPF2_3_PART;
++}
++
++void kb_link_init(void) {
++    const char *ports = getenv("KB_HUB_PORTS");
++    while (ports && *ports) {
++        char letter = ports[0];
++        if (letter >= 'A' && letter < 'A' + KB_LINK_NUM_PORTS && ports[1] == ':' && ports[2]) {
++            kb_link_ports[letter - 'A'].motor = ports[2] == 'm';
++            kb_link_ports[letter - 'A'].type_id = (uint8_t)atoi(ports + 3);
++        }
++        const char *next = strchr(ports, ',');
++        ports = next ? next + 1 : NULL;
++    }
++    for (int i = 0; i < KB_LINK_NUM_PORTS; i++) {
++        kb_link_ports[i].coast = true;
++        kb_link_ports[i].color = -1;
++        kb_link_ports[i].prox = 10;
++        kb_link_ports[i].distance_mm = 2000;
++    }
++
++    // The link keeps the real standard output; everything else written there goes to stderr.
++    fflush(stdout);
++    link_out = kb_dup(kb_fileno(stdout));
++    kb_dup2(kb_fileno(stderr), kb_fileno(stdout));
++    #ifdef _WIN32
++    _setmode(link_in, _O_BINARY);
++    _setmode(link_out, _O_BINARY);
++    #endif
++}
++
++static bool read_all(void *buf, size_t n) {
++    uint8_t *p = buf;
++    while (n) {
++        int got = kb_read(link_in, p, (unsigned)n);
++        if (got <= 0) {
++            return false;
++        }
++        p += got;
++        n -= (size_t)got;
++    }
++    return true;
++}
++
++static void write_all(const void *buf, size_t n) {
++    const uint8_t *p = buf;
++    while (n) {
++        int put = kb_write(link_out, p, (unsigned)n);
++        if (put <= 0) {
++            exit(0);
++        }
++        p += put;
++        n -= (size_t)put;
++    }
++}
++
++#define REPORT_PORT (2 + 1 + KB_LINK_LIGHTS)
++#define REPORT_HUB (3 + 25 + 2)
++#define STEP_HUB (1 + 24 + 2)
++#define STEP_PORT (8 + 8 + 4 + 6 + 4 + 2 + 3 + 2)
++
++static void report(uint32_t now_ms) {
++    uint8_t b[4 + 4 + 1 + KB_LINK_NUM_PORTS * REPORT_PORT + REPORT_HUB];
++    memcpy(b, "KBHR", 4);
++    memcpy(b + 4, &now_ms, 4);
++    b[8] = 0;
++    for (int i = 0; i < KB_LINK_NUM_PORTS; i++) {
++        uint8_t *p = b + 9 + i * REPORT_PORT;
++        int16_t d = kb_link_ports[i].duty;
++        memcpy(p, &d, 2);
++        p[2] = kb_link_ports[i].coast;
++        memcpy(p + 3, kb_link_ports[i].lights, KB_LINK_LIGHTS);
++    }
++    uint8_t *h = b + 9 + KB_LINK_NUM_PORTS * REPORT_PORT;
++    memcpy(h, kb_link_light_rgb, 3);
++    memcpy(h + 3, kb_link_matrix, 25);
++    memcpy(h + 28, &kb_link_beep_hz, 2);
++    write_all(b, sizeof(b));
++}
++
++// A button byte as pbio_button_flags_t: bit 0 is the right-up button.
++static uint16_t button_flags(uint8_t b) {
++    return (b & 0xFE) | ((b & 1) ? PBIO_BUTTON_RIGHT_UP : 0);
++}
++
++static void read_step(void) {
++    uint8_t head[8 + STEP_HUB];
++    if (!read_all(head, sizeof(head)) || memcmp(head, "KBHS", 4) != 0) {
++        exit(0);
++    }
++    memcpy(&until_ms, head + 4, 4);
++    const uint8_t *h = head + 8;
++    kb_link_buttons = button_flags(h[0]);
++    memcpy(kb_link_accel, h + 1, 12);
++    memcpy(kb_link_gyro, h + 13, 12);
++    kb_link_remote_buttons = button_flags(h[25]);
++    kb_link_remote_on = h[26] != 0;
++    for (int i = 0; i < KB_LINK_NUM_PORTS; i++) {
++        uint8_t p[STEP_PORT];
++        if (!read_all(p, sizeof(p))) {
++            exit(0);
++        }
++        kb_link_port_t *port = &kb_link_ports[i];
++        memcpy(&port->angle_deg, p, 8);
++        memcpy(&port->speed_dps, p + 8, 8);
++        port->prox = p[16];
++        port->color = (int8_t)p[17];
++        port->reflection = p[18];
++        port->ambient = p[19];
++        memcpy(port->rgb, p + 20, 6);
++        memcpy(&port->hue, p + 26, 2);
++        port->sat = p[28];
++        port->val = p[29];
++        memcpy(&port->distance_mm, p + 30, 2);
++        memcpy(&port->force_mn, p + 32, 2);
++        port->travel = p[34];
++        port->tilt_pitch = (int8_t)p[35];
++        port->tilt_roll = (int8_t)p[36];
++    }
++    kb_remote_update();
++}
++
++void kb_link_idle(uint32_t now_ms) {
++    if (waiting && now_ms < until_ms) {
++        return;
++    }
++    waiting = true;
++    report(now_ms);
++    read_step();
++    kb_link_step_start_ms = now_ms;
++}
++
++#endif // PBDRV_CONFIG_KINEBRICK
+diff --git a/lib/pbio/drv/kinebrick/link.h b/lib/pbio/drv/kinebrick/link.h
+new file mode 100644
+index 0000000..8a55816
+--- /dev/null
++++ b/lib/pbio/drv/kinebrick/link.h
+@@ -0,0 +1,104 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Kinebrick Studio
++//
++// The hub's link to the Kinebrick Studio simulation (docs/plans/hub-sensors.md, the link,
++// version 2). Little-endian.
++//
++// The hub runs in lockstep with the app over its standard input and output, which carry only
++// these binary frames (the program's own output goes to standard error):
++//
++//   app -> hub, a step:   "KBHS", u32 until_ms, u8 buttons,
++//                         hub: f32 accel[3] (mm/s^2), f32 gyro[3] (deg/s), u8 remote_buttons,
++//                              u8 remote_on,
++//                         per port (6): f64 angle_deg, f64 speed_dps, u8 prox (0..10), i8 color,
++//                              u8 reflection, u8 ambient, u16 r, g, b (0..1024), u16 hue (0..359),
++//                              u8 sat, u8 val (0..100), u16 distance_mm (2000: none),
++//                              u16 force_mn, u8 travel (0.1 mm), i8 tilt_pitch, i8 tilt_roll
++//   hub -> app, a report: "KBHR", u32 now_ms, u8 state (0 running),
++//                         per port (6): i16 duty (-1000..1000), u8 coast, u8 lights[9],
++//                         hub: u8 light_rgb[3], u8 matrix[25] (0..100), u16 beep_hz
++//
++// Buttons (the hub's and the remote's) are pbio_button_flags_t, except that bit 0, which no
++// button uses, stands for PBIO_BUTTON_RIGHT_UP (1 << 9: the Prime hub's Bluetooth button, the
++// remote's right +), which a byte cannot hold.
++//
++// The hub sends a report when its clock reaches the step's end (and once at start, at 0 ms), then
++// waits for the next step. End of input stops the hub.
++
++#ifndef _PBDRV_KINEBRICK_LINK_H_
++#define _PBDRV_KINEBRICK_LINK_H_
++
++#include <stdbool.h>
++#include <stdint.h>
++
++#define KB_LINK_NUM_PORTS (6)
++#define KB_LINK_LIGHTS (9)
++
++typedef struct {
++    // From the app, at the start of the step.
++    double angle_deg;
++    double speed_dps;
++    uint8_t prox;
++    int8_t color;
++    uint8_t reflection;
++    uint8_t ambient;
++    uint16_t rgb[3];
++    uint16_t hue;
++    uint8_t sat;
++    uint8_t val;
++    uint16_t distance_mm;
++    uint16_t force_mn;
++    uint8_t travel;
++    int8_t tilt_pitch;
++    int8_t tilt_roll;
++    // To the app.
++    int16_t duty;
++    bool coast;
++    uint8_t lights[KB_LINK_LIGHTS];
++    // The device on the port, from KB_HUB_PORTS: 0 none, else its LEGO type id; a motor or a
++    // sensor.
++    uint8_t type_id;
++    bool motor;
++} kb_link_port_t;
++
++extern kb_link_port_t kb_link_ports[KB_LINK_NUM_PORTS];
++
++// The hub's buttons pressed, as pbio_button_flags_t.
++extern uint16_t kb_link_buttons;
++
++// The hub's acceleration (mm/s^2, gravity included) and turn rate (deg/s), in its own frame:
++// x forward, y left, z up.
++extern float kb_link_accel[3];
++extern float kb_link_gyro[3];
++
++// A Powered Up Remote: its buttons (pbio_button_flags_t) and whether there is one.
++extern uint16_t kb_link_remote_buttons;
++extern bool kb_link_remote_on;
++
++// What the hub shows: its status light, its 5x5 light matrix and its speaker's tone.
++extern uint8_t kb_link_light_rgb[3];
++extern uint8_t kb_link_matrix[25];
++extern uint16_t kb_link_beep_hz;
++
++// The time the current step began, ms.
++extern uint32_t kb_link_step_start_ms;
++
++// Reads KB_HUB_PORTS ("A:m38,B:s37": port letter, motor or sensor, LEGO device type id) and moves the program's output
++// off the link (standard output) onto standard error.
++void kb_link_init(void);
++
++// Called when the hub is idle at `now_ms`: past the step's end, reports and waits for the next.
++void kb_link_idle(uint32_t now_ms);
++
++// Whether the device on a port talks LUMP (a sensor or light matrix the UART plays), whether it
++// is a motor or light the motor driver drives (a plain encoder port), and whether that has an
++// encoder. A LUMP type is a LUMP device whichever letter the port has.
++bool kb_link_is_lump_type(uint8_t type_id);
++bool kb_link_port_is_lump(uint8_t index);
++bool kb_link_port_is_driven(uint8_t index);
++bool kb_link_port_has_encoder(uint8_t index);
++
++// The fake remote (drv/kinebrick/remote.c): passes the remote's buttons on after each step.
++void kb_remote_update(void);
++
++#endif // _PBDRV_KINEBRICK_LINK_H_
+diff --git a/lib/pbio/drv/kinebrick/remote.c b/lib/pbio/drv/kinebrick/remote.c
+new file mode 100644
+index 0000000..01a9515
+--- /dev/null
++++ b/lib/pbio/drv/kinebrick/remote.c
+@@ -0,0 +1,158 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Kinebrick Studio
++//
++// A Powered Up Remote (88010) for the Kinebrick hub, which has no Bluetooth: the peripheral calls
++// pybricks' LWP3 classes make (pbio/bluetooth.h) answered by one fake handset. It connects as soon
++// as the model has a remote (the link's remote_on; else Remote() times out as it would), and its
++// buttons (the link's remote_buttons) reach the Remote class as the LWP3 port value messages a
++// real handset sends.
++
++#include <pbdrv/config.h>
++
++#if PBDRV_CONFIG_KINEBRICK && !PBDRV_CONFIG_BLUETOOTH_LE
++
++#include <string.h>
++
++#include <pbdrv/bluetooth.h>
++#include <pbio/bluetooth.h>
++#include <pbio/button.h>
++#include <pbio/os.h>
++
++#include <lego/lwp3.h>
++
++#include "link.h"
++
++static pbio_bluetooth_peripheral_t remote;
++static bool connected;
++static bool connecting;
++
++bool pbdrv_bluetooth_peripheral_is_connected(pbio_bluetooth_peripheral_t *peri) {
++    return peri == &remote && connected && kb_link_remote_on;
++}
++
++pbio_error_t pbio_bluetooth_peripheral_get_available(pbio_bluetooth_peripheral_t **peripheral, void *user) {
++    if (pbdrv_bluetooth_peripheral_is_connected(&remote) || connecting) {
++        *peripheral = NULL;
++        return PBIO_ERROR_BUSY;
++    }
++    remote.user = user;
++    *peripheral = &remote;
++    return PBIO_SUCCESS;
++}
++
++pbio_error_t pbio_bluetooth_peripheral_get_connected(pbio_bluetooth_peripheral_t **peripheral, void *user, pbio_bluetooth_peripheral_connect_config_t *config) {
++    // Each program runs in its own hub process, so nothing is connected from before.
++    *peripheral = NULL;
++    return PBIO_ERROR_NO_DEV;
++}
++
++void pbio_bluetooth_peripheral_release(pbio_bluetooth_peripheral_t *peripheral, void *user) {
++    if (!peripheral || peripheral->user != user) {
++        return;
++    }
++    peripheral->user = NULL;
++}
++
++const char *pbio_bluetooth_peripheral_get_name(pbio_bluetooth_peripheral_t *peri) {
++    return peri->name;
++}
++
++pbio_error_t pbio_bluetooth_peripheral_scan_and_connect(pbio_bluetooth_peripheral_t *peri, pbio_bluetooth_peripheral_connect_config_t *config) {
++    if (pbdrv_bluetooth_peripheral_is_connected(peri) || connecting) {
++        return PBIO_ERROR_BUSY;
++    }
++    peri->config = *config;
++    peri->err = PBIO_ERROR_AGAIN;
++    connecting = true;
++    pbio_os_timer_set(&peri->timer, config->timeout);
++    pbio_os_request_poll();
++    return PBIO_SUCCESS;
++}
++
++pbio_error_t pbio_bluetooth_peripheral_disconnect(pbio_bluetooth_peripheral_t *peri) {
++    connected = false;
++    connecting = false;
++    peri->err = PBIO_SUCCESS;
++    return PBIO_SUCCESS;
++}
++
++pbio_error_t pbio_bluetooth_peripheral_discover_characteristic(pbio_bluetooth_peripheral_t *peri, pbio_bluetooth_peripheral_char_discovery_t *characteristic) {
++    if (!pbdrv_bluetooth_peripheral_is_connected(peri)) {
++        return PBIO_ERROR_NO_DEV;
++    }
++    peri->char_disc = *characteristic;
++    // The handset's LWP3 characteristic.
++    peri->char_disc.handle = 0x000E;
++    peri->err = PBIO_SUCCESS;
++    return PBIO_SUCCESS;
++}
++
++uint16_t pbio_bluetooth_peripheral_discover_characteristic_get_result(pbio_bluetooth_peripheral_t *peri) {
++    return peri ? peri->char_disc.handle : 0;
++}
++
++pbio_error_t pbio_bluetooth_peripheral_read_characteristic(pbio_bluetooth_peripheral_t *peri, uint16_t handle) {
++    if (!pbdrv_bluetooth_peripheral_is_connected(peri)) {
++        return PBIO_ERROR_NO_DEV;
++    }
++    peri->char_size = 0;
++    peri->err = PBIO_SUCCESS;
++    return PBIO_SUCCESS;
++}
++
++pbio_error_t pbio_bluetooth_peripheral_write_characteristic(pbio_bluetooth_peripheral_t *peri, uint16_t handle, const uint8_t *data, size_t size) {
++    if (!pbdrv_bluetooth_peripheral_is_connected(peri)) {
++        return PBIO_ERROR_NO_DEV;
++    }
++    // The handset takes its port setup and light colour; nothing of it is shown.
++    peri->err = PBIO_SUCCESS;
++    return PBIO_SUCCESS;
++}
++
++static void notify(void);
++
++pbio_error_t pbio_bluetooth_await_peripheral_command(pbio_os_state_t *state, void *context) {
++    pbio_bluetooth_peripheral_t *peri = context;
++    if (peri == &remote && connecting) {
++        if (kb_link_remote_on) {
++            connecting = false;
++            connected = true;
++            strncpy(remote.name, "Handset", sizeof(remote.name));
++            remote.err = PBIO_SUCCESS;
++            notify();
++        } else if (remote.config.timeout && pbio_os_timer_is_expired(&remote.timer)) {
++            connecting = false;
++            remote.err = PBIO_ERROR_TIMEDOUT;
++        }
++    }
++    return peri ? peri->err : PBIO_ERROR_NO_DEV;
++}
++
++// The handset's buttons, as it reports them once its button ports are set to mode KEYSD.
++static void notify(void) {
++    if (!pbdrv_bluetooth_peripheral_is_connected(&remote) || !remote.user || !remote.config.notification_handler) {
++        return;
++    }
++    uint16_t b = kb_link_remote_buttons;
++    uint8_t left[7] = { 7, 0, LWP3_MSG_TYPE_PORT_VALUE, 0,
++                        !!(b & PBIO_BUTTON_LEFT_UP), !!(b & PBIO_BUTTON_LEFT), !!(b & PBIO_BUTTON_LEFT_DOWN) };
++    uint8_t right[7] = { 7, 0, LWP3_MSG_TYPE_PORT_VALUE, 1,
++                         !!(b & PBIO_BUTTON_RIGHT_UP), !!(b & PBIO_BUTTON_RIGHT), !!(b & PBIO_BUTTON_RIGHT_DOWN) };
++    uint8_t center[5] = { 5, 0, LWP3_MSG_TYPE_HW_NET_CMDS, LWP3_HW_NET_CMD_CONNECTION_REQ, !!(b & PBIO_BUTTON_CENTER) };
++    remote.config.notification_handler(remote.user, left, sizeof(left));
++    remote.config.notification_handler(remote.user, right, sizeof(right));
++    remote.config.notification_handler(remote.user, center, sizeof(center));
++}
++
++void kb_remote_update(void) {
++    notify();
++}
++
++#elif PBDRV_CONFIG_KINEBRICK
++
++#include "link.h"
++
++void kb_remote_update(void) {
++}
++
++#endif // PBDRV_CONFIG_KINEBRICK && !PBDRV_CONFIG_BLUETOOTH_LE
+diff --git a/lib/pbio/drv/led/led_array.c b/lib/pbio/drv/led/led_array.c
+index 8112c72..3391f08 100644
+--- a/lib/pbio/drv/led/led_array.c
++++ b/lib/pbio/drv/led/led_array.c
+@@ -12,6 +12,7 @@
+ #include <pbio/error.h>
+ 
+ #include "led_array_pwm.h"
++#include "led_kinebrick.h"
+ #include "led_array.h"
+ 
+ #ifndef PBDRV_CONFIG_LED_ARRAY_NUM_DEV
+@@ -22,6 +23,7 @@ static pbdrv_led_array_dev_t pbdrv_led_array_dev[PBDRV_CONFIG_LED_ARRAY_NUM_DEV]
+ 
+ void pbdrv_led_array_init(void) {
+     pbdrv_led_array_pwm_init(pbdrv_led_array_dev);
++    pbdrv_led_array_kinebrick_init(pbdrv_led_array_dev);
+ }
+ 
+ /**
+diff --git a/lib/pbio/drv/led/led_core.c b/lib/pbio/drv/led/led_core.c
+index bc32f83..7338a6f 100644
+--- a/lib/pbio/drv/led/led_core.c
++++ b/lib/pbio/drv/led/led_core.c
+@@ -14,6 +14,7 @@
+ 
+ #include "led_dual.h"
+ #include "led_pwm.h"
++#include "led_kinebrick.h"
+ #include "led.h"
+ 
+ #ifndef PBDRV_CONFIG_LED_NUM_DEV
+@@ -25,6 +26,7 @@ static pbdrv_led_dev_t pbdrv_led_dev[PBDRV_CONFIG_LED_NUM_DEV];
+ void pbdrv_led_init(void) {
+     pbdrv_led_dual_init(pbdrv_led_dev);
+     pbdrv_led_pwm_init(pbdrv_led_dev);
++    pbdrv_led_kinebrick_init(pbdrv_led_dev);
+ }
+ 
+ /**
+diff --git a/lib/pbio/drv/led/led_kinebrick.c b/lib/pbio/drv/led/led_kinebrick.c
+new file mode 100644
+index 0000000..43eeba4
+--- /dev/null
++++ b/lib/pbio/drv/led/led_kinebrick.c
+@@ -0,0 +1,88 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Kinebrick Studio
++
++#include <pbdrv/config.h>
++
++#if PBDRV_CONFIG_LED_KINEBRICK || PBDRV_CONFIG_LED_ARRAY_KINEBRICK
++
++#include <stdlib.h>
++
++#include <pbio/color.h>
++#include <pbio/error.h>
++
++#include "led.h"
++#include "led_array.h"
++#include "led_kinebrick.h"
++#include "../kinebrick/link.h"
++
++#if PBDRV_CONFIG_LED_KINEBRICK
++
++// The colour as plain RGB (0..255): what the light shows.
++static pbio_error_t set_hsv(pbdrv_led_dev_t *dev, pbio_color_t color) {
++    int h = pbio_color_get_h(color) % 360;
++    int s = pbio_color_get_s(color);
++    int v = pbio_color_get_v_clamped(color);
++    s = s > 100 ? 100 : s;
++    // Chroma, and the middle channel, in 0..255.
++    int c = v * s * 255 / 10000;
++    int x = c * (60 - abs(h % 120 - 60)) / 60;
++    int m = v * 255 / 100 - c;
++    int r, g, b;
++    switch (h / 60) {
++        case 0:
++            r = c, g = x, b = 0;
++            break;
++        case 1:
++            r = x, g = c, b = 0;
++            break;
++        case 2:
++            r = 0, g = c, b = x;
++            break;
++        case 3:
++            r = 0, g = x, b = c;
++            break;
++        case 4:
++            r = x, g = 0, b = c;
++            break;
++        default:
++            r = c, g = 0, b = x;
++            break;
++    }
++    kb_link_light_rgb[0] = (uint8_t)(r + m);
++    kb_link_light_rgb[1] = (uint8_t)(g + m);
++    kb_link_light_rgb[2] = (uint8_t)(b + m);
++    return PBIO_SUCCESS;
++}
++
++static const pbdrv_led_funcs_t led_funcs = {
++    .set_hsv = set_hsv,
++};
++
++void pbdrv_led_kinebrick_init(pbdrv_led_dev_t *devs) {
++    // The status light.
++    devs[0].funcs = &led_funcs;
++}
++
++#endif // PBDRV_CONFIG_LED_KINEBRICK
++
++#if PBDRV_CONFIG_LED_ARRAY_KINEBRICK
++
++static pbio_error_t set_brightness(pbdrv_led_array_dev_t *dev, uint8_t index, uint8_t brightness) {
++    if (index < 25) {
++        kb_link_matrix[index] = brightness > 100 ? 100 : brightness;
++    }
++    return PBIO_SUCCESS;
++}
++
++static const pbdrv_led_array_funcs_t led_array_funcs = {
++    .set_brightness = set_brightness,
++};
++
++void pbdrv_led_array_kinebrick_init(pbdrv_led_array_dev_t *devs) {
++    // The 5x5 light matrix, row by row from the top left.
++    devs[0].funcs = &led_array_funcs;
++}
++
++#endif // PBDRV_CONFIG_LED_ARRAY_KINEBRICK
++
++#endif // PBDRV_CONFIG_LED_KINEBRICK || PBDRV_CONFIG_LED_ARRAY_KINEBRICK
+diff --git a/lib/pbio/drv/led/led_kinebrick.h b/lib/pbio/drv/led/led_kinebrick.h
+new file mode 100644
+index 0000000..c96f8b2
+--- /dev/null
++++ b/lib/pbio/drv/led/led_kinebrick.h
+@@ -0,0 +1,25 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Kinebrick Studio
++//
++// The hub's status light and 5x5 light matrix in the Kinebrick Studio simulation: what the program
++// sets goes to the app in the link's report (drv/kinebrick/link.c).
++
++#ifndef _INTERNAL_PBDRV_LED_KINEBRICK_H_
++#define _INTERNAL_PBDRV_LED_KINEBRICK_H_
++
++#include <pbdrv/config.h>
++#include <pbdrv/led.h>
++
++#if PBDRV_CONFIG_LED_KINEBRICK
++void pbdrv_led_kinebrick_init(pbdrv_led_dev_t *devs);
++#else
++#define pbdrv_led_kinebrick_init(devs)
++#endif
++
++#if PBDRV_CONFIG_LED_ARRAY_KINEBRICK
++void pbdrv_led_array_kinebrick_init(pbdrv_led_array_dev_t *devs);
++#else
++#define pbdrv_led_array_kinebrick_init(devs)
++#endif
++
++#endif // _INTERNAL_PBDRV_LED_KINEBRICK_H_
+diff --git a/lib/pbio/drv/motor_driver/motor_driver_kinebrick.c b/lib/pbio/drv/motor_driver/motor_driver_kinebrick.c
+new file mode 100644
+index 0000000..bb6101b
+--- /dev/null
++++ b/lib/pbio/drv/motor_driver/motor_driver_kinebrick.c
+@@ -0,0 +1,107 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Kinebrick Studio
++//
++// Motors stepped by the Kinebrick Studio simulation: the duty cycle the firmware sets goes to the
++// simulation, and the angle it reads is the simulation's, carried on through the step at the speed
++// the simulation gave (drv/kinebrick/link.c). Also the counter driver, as the virtual hub's is.
++
++#include <pbdrv/config.h>
++
++#if PBDRV_CONFIG_MOTOR_DRIVER_KINEBRICK
++
++#include <math.h>
++
++#include <pbdrv/clock.h>
++#include <pbdrv/counter.h>
++#include <pbdrv/motor_driver.h>
++
++#include "../kinebrick/link.h"
++
++struct _pbdrv_counter_dev_t {
++    uint8_t index;
++};
++
++struct _pbdrv_motor_driver_dev_t {
++    uint8_t index;
++};
++
++static pbdrv_counter_dev_t counters[PBDRV_CONFIG_MOTOR_DRIVER_NUM_DEV];
++static pbdrv_motor_driver_dev_t drivers[PBDRV_CONFIG_MOTOR_DRIVER_NUM_DEV];
++
++// A motor with an encoder: DC motors and lights have none.
++static bool has_motor(uint8_t index) {
++    return kb_link_port_has_encoder(index);
++}
++
++// The motor's angle now, in millidegrees.
++static double angle_mdeg(uint8_t index) {
++    const kb_link_port_t *p = &kb_link_ports[index];
++    double t = (double)(pbdrv_clock_get_ms() - kb_link_step_start_ms) / 1000.0;
++    return (p->angle_deg + p->speed_dps * t) * 1000.0;
++}
++
++pbio_error_t pbdrv_counter_get_dev(uint8_t id, pbdrv_counter_dev_t **dev) {
++    if (!has_motor(id)) {
++        return PBIO_ERROR_NO_DEV;
++    }
++    counters[id].index = id;
++    *dev = &counters[id];
++    return PBIO_SUCCESS;
++}
++
++pbio_error_t pbdrv_counter_assert_type(pbdrv_counter_dev_t *dev, lego_device_type_id_t *expected_type_id) {
++    lego_device_type_id_t id = kb_link_ports[dev->index].type_id;
++    if (*expected_type_id == LEGO_DEVICE_TYPE_ID_ANY_ENCODED_MOTOR || *expected_type_id == id) {
++        *expected_type_id = id;
++        return PBIO_SUCCESS;
++    }
++    return PBIO_ERROR_NO_DEV;
++}
++
++pbio_error_t pbdrv_counter_get_angle(pbdrv_counter_dev_t *dev, int32_t *rotations, int32_t *millidegrees) {
++    double a = angle_mdeg(dev->index);
++    double turns = floor(a / 360000.0);
++    *rotations = (int32_t)turns;
++    *millidegrees = (int32_t)(a - turns * 360000.0);
++    return PBIO_SUCCESS;
++}
++
++pbio_error_t pbdrv_counter_get_abs_angle(pbdrv_counter_dev_t *dev, int32_t *millidegrees) {
++    double a = fmod(angle_mdeg(dev->index), 360000.0);
++    if (a > 180000.0) {
++        a -= 360000.0;
++    } else if (a < -180000.0) {
++        a += 360000.0;
++    }
++    *millidegrees = (int32_t)a;
++    return PBIO_SUCCESS;
++}
++
++pbio_error_t pbdrv_motor_driver_get_dev(uint8_t id, pbdrv_motor_driver_dev_t **driver) {
++    if (id >= PBDRV_CONFIG_MOTOR_DRIVER_NUM_DEV) {
++        return PBIO_ERROR_INVALID_ARG;
++    }
++    drivers[id].index = id;
++    *driver = &drivers[id];
++    return PBIO_SUCCESS;
++}
++
++pbio_error_t pbdrv_motor_driver_coast(pbdrv_motor_driver_dev_t *driver) {
++    kb_link_ports[driver->index].duty = 0;
++    kb_link_ports[driver->index].coast = true;
++    return PBIO_SUCCESS;
++}
++
++pbio_error_t pbdrv_motor_driver_set_duty_cycle(pbdrv_motor_driver_dev_t *driver, int16_t duty_cycle) {
++    kb_link_ports[driver->index].duty = duty_cycle;
++    kb_link_ports[driver->index].coast = false;
++    return PBIO_SUCCESS;
++}
++
++void pbdrv_counter_init(void) {
++}
++
++void pbdrv_motor_driver_init(void) {
++}
++
++#endif // PBDRV_CONFIG_MOTOR_DRIVER_KINEBRICK
+diff --git a/lib/pbio/drv/sound/sound_kinebrick.c b/lib/pbio/drv/sound/sound_kinebrick.c
+new file mode 100644
+index 0000000..6283bbc
+--- /dev/null
++++ b/lib/pbio/drv/sound/sound_kinebrick.c
+@@ -0,0 +1,31 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Kinebrick Studio
++//
++// The hub's speaker in the Kinebrick Studio simulation: the tone it plays goes to the app in the
++// link's report (drv/kinebrick/link.c).
++
++#include <pbdrv/config.h>
++
++#if PBDRV_CONFIG_SOUND_KINEBRICK
++
++#include <pbdrv/sound.h>
++
++#include "../kinebrick/link.h"
++
++void pbdrv_beep_start(uint32_t frequency, uint16_t sample_attenuator) {
++    // Silent at volume 0; as the hubs' own drivers, within 64..24000 Hz.
++    if (frequency == 0 || sample_attenuator == 0) {
++        kb_link_beep_hz = 0;
++        return;
++    }
++    kb_link_beep_hz = (uint16_t)(frequency < 64 ? 64 : frequency > 24000 ? 24000 : frequency);
++}
++
++void pbdrv_sound_stop(void) {
++    kb_link_beep_hz = 0;
++}
++
++void pbdrv_sound_init(void) {
++}
++
++#endif // PBDRV_CONFIG_SOUND_KINEBRICK
+diff --git a/lib/pbio/drv/uart/uart_kinebrick.c b/lib/pbio/drv/uart/uart_kinebrick.c
+new file mode 100644
+index 0000000..b0bbf61
+--- /dev/null
++++ b/lib/pbio/drv/uart/uart_kinebrick.c
+@@ -0,0 +1,875 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Kinebrick Studio
++//
++// A UART for each port with the device's side of the LEGO UART protocol (LUMP) played on it, so
++// the firmware's own sensor code runs unchanged. The Colour and Distance Sensor (88007) announces
++// itself with the info messages a real one sends (recorded in lib/pbio/test/src/test_lump.c);
++// the other devices with info messages made from their mode tables (lib/lego/lego/device.h).
++// Then each answers its modes with the readings the simulation gives for the port, and what the
++// program writes to its lights goes back in the port's report (drv/kinebrick/link.c).
++
++#include <pbdrv/config.h>
++
++#if PBDRV_CONFIG_UART_KINEBRICK
++
++#include <stdlib.h>
++#include <string.h>
++
++#include <pbdrv/clock.h>
++#include <pbdrv/uart.h>
++#include <pbio/os.h>
++
++#include <lego/device.h>
++#include <lego/lump.h>
++
++#include "../kinebrick/link.h"
++
++#define RX_SIZE 2048
++
++typedef enum {
++    KB_UART_OFF,   // nothing said yet
++    KB_UART_INFO,  // announced itself at 2400 baud, waiting for the hub's ACK
++    KB_UART_DATA,  // sending readings
++} kb_uart_phase_t;
++
++struct _pbdrv_uart_dev_t {
++    uint8_t index;
++    uint32_t baud;
++    kb_uart_phase_t phase;
++    uint8_t mode;
++    // The extended mode (0 or 8) the hub last set, for the data it writes.
++    uint8_t ext_mode;
++    uint32_t last_data_ms;
++    // WeDo 2.0 Motion Sensor: detections counted, and whether something was in range.
++    int32_t count;
++    bool near;
++    // Device to hub.
++    uint8_t rx[RX_SIZE];
++    uint32_t rx_head, rx_tail;
++    // Hub to device, a message being put together.
++    uint8_t tx[40];
++    uint32_t tx_len;
++    pbio_os_timer_t timer;
++};
++
++static pbdrv_uart_dev_t uarts[PBDRV_CONFIG_UART_KINEBRICK_NUM_UART];
++
++// The BOOST Colour and Distance Sensor's info messages, as captured with a logic analyzer.
++static const uint8_t cds_info[] = {
++    0x40, 0x25, 0x9A,
++    0x51, 0x07, 0x07, 0x0A, 0x07, 0xA3,
++    0x52, 0x00, 0xC2, 0x01, 0x00, 0x6E,
++    0x5F, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x10, 0xA0,
++    0x9A, 0x20, 0x43, 0x41, 0x4C, 0x49, 0x42, 0x00, 0x00, 0x00, 0x00,
++    0x9A, 0x21, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x7F, 0x47, 0x83,
++    0x9A, 0x22, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0xCD,
++    0x9A, 0x23, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x7F, 0x47, 0x81,
++    0x92, 0x24, 0x4E, 0x2F, 0x41, 0x00, 0x69,
++    0x8A, 0x25, 0x10, 0x00, 0x40,
++    0x92, 0xA0, 0x08, 0x01, 0x05, 0x00, 0xC1,
++    0x99, 0x20, 0x44, 0x45, 0x42, 0x55, 0x47, 0x00, 0x00, 0x00, 0x17,
++    0x99, 0x21, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x7F, 0x44, 0xBC,
++    0x99, 0x22, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0xCE,
++    0x99, 0x23, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x41, 0x24,
++    0x91, 0x24, 0x4E, 0x2F, 0x41, 0x00, 0x6A,
++    0x89, 0x25, 0x10, 0x00, 0x43,
++    0x91, 0xA0, 0x02, 0x01, 0x05, 0x00, 0xC8,
++    0x98, 0x20, 0x53, 0x50, 0x45, 0x43, 0x20, 0x31, 0x00, 0x00, 0x53,
++    0x98, 0x21, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x7F, 0x43, 0x7A,
++    0x98, 0x22, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0xCF,
++    0x98, 0x23, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x7F, 0x43, 0x78,
++    0x90, 0x24, 0x4E, 0x2F, 0x41, 0x00, 0x6B,
++    0x88, 0x25, 0x00, 0x00, 0x52,
++    0x90, 0xA0, 0x04, 0x00, 0x03, 0x00, 0xC8,
++    0x9F, 0x00, 0x49, 0x52, 0x20, 0x54, 0x78, 0x00, 0x00, 0x00, 0x77,
++    0x9F, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x7F, 0x47, 0xA6,
++    0x9F, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0xE8,
++    0x9F, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0xFF, 0x7F, 0x47, 0xA4,
++    0x97, 0x04, 0x4E, 0x2F, 0x41, 0x00, 0x4C,
++    0x8F, 0x05, 0x00, 0x04, 0x71,
++    0x97, 0x80, 0x01, 0x01, 0x05, 0x00, 0xED,
++    0x9E, 0x00, 0x52, 0x47, 0x42, 0x20, 0x49, 0x00, 0x00, 0x00, 0x5F,
++    0x9E, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x7F, 0x44, 0x9B,
++    0x9E, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0xE9,
++    0x9E, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC0, 0x7F, 0x44, 0x99,
++    0x96, 0x04, 0x52, 0x41, 0x57, 0x00, 0x29,
++    0x8E, 0x05, 0x10, 0x00, 0x64,
++    0x96, 0x80, 0x03, 0x01, 0x05, 0x00, 0xEE,
++    0x9D, 0x00, 0x43, 0x4F, 0x4C, 0x20, 0x4F, 0x00, 0x00, 0x00, 0x4D,
++    0x9D, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x41, 0x02,
++    0x9D, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0xEA,
++    0x9D, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x41, 0x00,
++    0x95, 0x04, 0x49, 0x44, 0x58, 0x00, 0x3B,
++    0x8D, 0x05, 0x00, 0x04, 0x73,
++    0x95, 0x80, 0x01, 0x00, 0x03, 0x00, 0xE8,
++    0x94, 0x00, 0x41, 0x4D, 0x42, 0x49, 0x6C,
++    0x9C, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0xE8,
++    0x9C, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0xEB,
++    0x9C, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0xEA,
++    0x94, 0x04, 0x50, 0x43, 0x54, 0x00, 0x28,
++    0x8C, 0x05, 0x10, 0x00, 0x66,
++    0x94, 0x80, 0x01, 0x00, 0x03, 0x00, 0xE9,
++    0x9B, 0x00, 0x52, 0x45, 0x46, 0x4C, 0x54, 0x00, 0x00, 0x00, 0x2D,
++    0x9B, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0xEF,
++    0x9B, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0xEC,
++    0x9B, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0xED,
++    0x93, 0x04, 0x50, 0x43, 0x54, 0x00, 0x2F,
++    0x8B, 0x05, 0x10, 0x00, 0x61,
++    0x93, 0x80, 0x01, 0x00, 0x03, 0x00, 0xEE,
++    0x9A, 0x00, 0x43, 0x4F, 0x55, 0x4E, 0x54, 0x00, 0x00, 0x00, 0x26,
++    0x9A, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0xEE,
++    0x9A, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0xED,
++    0x9A, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0xEC,
++    0x92, 0x04, 0x43, 0x4E, 0x54, 0x00, 0x30,
++    0x8A, 0x05, 0x08, 0x00, 0x78,
++    0x92, 0x80, 0x01, 0x02, 0x04, 0x00, 0xEA,
++    0x91, 0x00, 0x50, 0x52, 0x4F, 0x58, 0x7B,
++    0x99, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x41, 0x06,
++    0x99, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0xEE,
++    0x99, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x41, 0x04,
++    0x91, 0x04, 0x44, 0x49, 0x53, 0x00, 0x34,
++    0x89, 0x05, 0x50, 0x00, 0x23,
++    0x91, 0x80, 0x01, 0x00, 0x03, 0x00, 0xEC,
++    0x98, 0x00, 0x43, 0x4F, 0x4C, 0x4F, 0x52, 0x00, 0x00, 0x00, 0x3A,
++    0x98, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x41, 0x07,
++    0x98, 0x02, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0xC8, 0x42, 0xEF,
++    0x98, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x20, 0x41, 0x05,
++    0x90, 0x04, 0x49, 0x44, 0x58, 0x00, 0x3E,
++    0x88, 0x05, 0xC4, 0x00, 0xB6,
++    0x90, 0x80, 0x01, 0x00, 0x03, 0x00, 0xED,
++    0x88, 0x06, 0x4F, 0x00, 0x3E,
++    0x04,
++};
++
++// A mode as a device describes it in its info messages.
++typedef struct {
++    const char *name;
++    uint8_t num_values;
++    uint8_t data_type;
++    bool writable;
++    float raw_max;
++    float si_max;
++    const char *symbol;
++} kb_mode_t;
++
++typedef struct {
++    uint8_t type_id;
++    uint8_t num_modes;
++    const kb_mode_t *modes;
++} kb_device_t;
++
++#define D8 LUMP_DATA_TYPE_DATA8
++#define D16 LUMP_DATA_TYPE_DATA16
++#define D32 LUMP_DATA_TYPE_DATA32
++
++// SPIKE Colour Sensor (45605).
++static const kb_mode_t color_sensor_modes[] = {
++    { "COLOR", 1, D8, false, 10, 10, "IDX" },
++    { "REFLT", 1, D8, false, 100, 100, "PCT" },
++    { "AMBI", 1, D8, false, 100, 100, "PCT" },
++    { "LIGHT", 3, D8, true, 100, 100, "PCT" },
++    { "RREFL", 2, D16, false, 1024, 1024, "RAW" },
++    { "RGB I", 4, D16, false, 1024, 1024, "RAW" },
++    { "HSV", 3, D16, false, 1024, 1024, "RAW" },
++    { "SHSV", 4, D16, false, 10000, 10000, "RAW" },
++    { "DEBUG", 2, D16, false, 1023, 1023, "RAW" },
++    { "CALIB", 7, D16, false, 65535, 65535, "RAW" },
++};
++
++// SPIKE Distance Sensor (45604).
++static const kb_mode_t ultrasonic_sensor_modes[] = {
++    { "DISTL", 1, D16, false, 2500, 250, "CM" },
++    { "DISTS", 1, D16, false, 320, 32, "CM" },
++    { "SINGL", 1, D16, false, 2500, 250, "CM" },
++    { "LISTN", 1, D8, false, 1, 1, "ST" },
++    { "TRAW", 1, D32, false, 14577, 14577, "US" },
++    { "LIGHT", 4, D8, true, 100, 100, "PCT" },
++    { "PING", 1, D8, true, 1, 1, "PCT" },
++    { "ADRAW", 1, D16, false, 1024, 1024, "PCT" },
++    { "CALIB", 7, D16, false, 255, 255, "PCT" },
++};
++
++// SPIKE Force Sensor (45606).
++static const kb_mode_t force_sensor_modes[] = {
++    { "FORCE", 1, D8, false, 100, 10, "N" },
++    { "TOUCH", 1, D8, false, 1, 1, "IDX" },
++    { "TAP", 1, D8, false, 3, 3, "IDX" },
++    { "FPEAK", 1, D8, false, 100, 10, "N" },
++    { "FRAW", 1, D16, false, 32767, 32767, "RAW" },
++    { "FPRAW", 1, D16, false, 32767, 32767, "RAW" },
++    { "CALIB", 8, D16, false, 32767, 32767, "RAW" },
++};
++
++// SPIKE 3x3 Colour Light Matrix (45608).
++static const kb_mode_t color_light_matrix_modes[] = {
++    { "LEV O", 1, D8, true, 9, 9, "CNT" },
++    { "COL O", 1, D8, true, 10, 10, "IDX" },
++    { "PIX O", 9, D8, true, 170, 170, "IDX" },
++    { "TRANS", 1, D8, true, 2, 2, "IDX" },
++};
++
++// WeDo 2.0 Tilt Sensor.
++static const kb_mode_t tilt_sensor_modes[] = {
++    { "ANGLE", 2, D8, false, 90, 90, "DEG" },
++    { "DIR", 1, D8, false, 10, 10, "IDX" },
++    { "CNT", 3, D8, false, 100, 100, "CNT" },
++    { "CAL", 3, D8, false, 45, 45, "RAW" },
++};
++
++// WeDo 2.0 Motion Sensor.
++static const kb_mode_t motion_sensor_modes[] = {
++    { "DETECT", 1, D8, false, 10, 10, "DIS" },
++    { "COUNT", 1, D32, false, 100, 100, "CNT" },
++    { "CAL", 3, D16, false, 1023, 1023, "RAW" },
++};
++
++#define KB_DEVICE(id, modes) { id, sizeof(modes) / sizeof(modes[0]), modes }
++
++static const kb_device_t devices[] = {
++    KB_DEVICE(LEGO_DEVICE_TYPE_ID_SPIKE_COLOR_SENSOR, color_sensor_modes),
++    KB_DEVICE(LEGO_DEVICE_TYPE_ID_SPIKE_ULTRASONIC_SENSOR, ultrasonic_sensor_modes),
++    KB_DEVICE(LEGO_DEVICE_TYPE_ID_SPIKE_FORCE_SENSOR, force_sensor_modes),
++    KB_DEVICE(LEGO_DEVICE_TYPE_ID_TECHNIC_COLOR_LIGHT_MATRIX, color_light_matrix_modes),
++    KB_DEVICE(LEGO_DEVICE_TYPE_ID_WEDO2_TILT_SENSOR, tilt_sensor_modes),
++    KB_DEVICE(LEGO_DEVICE_TYPE_ID_WEDO2_MOTION_SENSOR, motion_sensor_modes),
++};
++
++static const kb_device_t *device_of(pbdrv_uart_dev_t *u) {
++    uint8_t id = kb_link_ports[u->index].type_id;
++    for (size_t i = 0; i < sizeof(devices) / sizeof(devices[0]); i++) {
++        if (devices[i].type_id == id) {
++            return &devices[i];
++        }
++    }
++    return NULL;
++}
++
++static void push(pbdrv_uart_dev_t *u, const uint8_t *b, uint32_t n) {
++    for (uint32_t i = 0; i < n; i++) {
++        uint32_t next = (u->rx_head + 1) % RX_SIZE;
++        if (next == u->rx_tail) {
++            return;
++        }
++        u->rx[u->rx_head] = b[i];
++        u->rx_head = next;
++    }
++}
++
++static uint32_t available(pbdrv_uart_dev_t *u) {
++    return (u->rx_head + RX_SIZE - u->rx_tail) % RX_SIZE;
++}
++
++// The size code for a payload of `len` bytes (padded to a power of two).
++static uint8_t size_code(uint8_t len) {
++    uint8_t code = 0;
++    while ((1 << code) < len) {
++        code++;
++    }
++    return code;
++}
++
++// A LUMP message: header, the info byte for info messages, payload padded to a power of two,
++// checksum.
++static void push_any(pbdrv_uart_dev_t *u, uint8_t header, int info, const void *payload, uint8_t len) {
++    uint8_t code = size_code(len);
++    uint8_t m[3 + 32];
++    uint32_t n = 0;
++    m[n++] = header | (uint8_t)(code << 3);
++    if (info >= 0) {
++        m[n++] = (uint8_t)info;
++    }
++    memset(m + n, 0, (size_t)1 << code);
++    memcpy(m + n, payload, len);
++    n += 1u << code;
++    uint8_t cks = 0xFF;
++    for (uint32_t i = 0; i < n; i++) {
++        cks ^= m[i];
++    }
++    m[n++] = cks;
++    push(u, m, n);
++}
++
++static void push_msg(pbdrv_uart_dev_t *u, uint8_t type, uint8_t cmd, const uint8_t *payload, uint8_t len) {
++    push_any(u, type | (cmd & 7), -1, payload, len);
++}
++
++static void push_info(pbdrv_uart_dev_t *u, uint8_t mode, uint8_t what, const void *payload, uint8_t len) {
++    push_any(u, LUMP_MSG_TYPE_INFO | (mode & 7), what | (mode >= 8 ? LUMP_INFO_MODE_PLUS_8 : 0), payload, len);
++}
++
++static void push_range(pbdrv_uart_dev_t *u, uint8_t mode, uint8_t what, float max) {
++    float r[2] = { 0.0f, max };
++    push_info(u, mode, what, r, 8);
++}
++
++// What a device says it is: its type, its modes, its speed, then each mode from the last down.
++static void push_device_info(pbdrv_uart_dev_t *u, const kb_device_t *dev) {
++    uint8_t type = dev->type_id;
++    push_msg(u, LUMP_MSG_TYPE_CMD, LUMP_CMD_TYPE, &type, 1);
++    uint8_t last = dev->num_modes - 1;
++    uint8_t short_last = last > LUMP_MAX_MODE ? LUMP_MAX_MODE : last;
++    if (last > LUMP_MAX_MODE) {
++        uint8_t modes[4] = { short_last, short_last, last, last };
++        push_msg(u, LUMP_MSG_TYPE_CMD, LUMP_CMD_MODES, modes, 4);
++    } else {
++        uint8_t modes[2] = { last, last };
++        push_msg(u, LUMP_MSG_TYPE_CMD, LUMP_CMD_MODES, modes, 2);
++    }
++    uint32_t speed = 115200;
++    push_msg(u, LUMP_MSG_TYPE_CMD, LUMP_CMD_SPEED, (const uint8_t *)&speed, 4);
++    for (int m = last; m >= 0; m--) {
++        const kb_mode_t *mode = &dev->modes[m];
++        char name[8] = { 0 };
++        strncpy(name, mode->name, sizeof(name));
++        push_info(u, m, LUMP_INFO_NAME, name, 8);
++        push_range(u, m, LUMP_INFO_RAW, mode->raw_max);
++        push_range(u, m, LUMP_INFO_PCT, 100.0f);
++        push_range(u, m, LUMP_INFO_SI, mode->si_max);
++        char symbol[4] = { 0 };
++        strncpy(symbol, mode->symbol, sizeof(symbol));
++        push_info(u, m, LUMP_INFO_UNITS, symbol, 4);
++        uint8_t mapping[2] = { mode->writable ? 0x00 : 0x10, mode->writable ? 0x10 : 0x00 };
++        push_info(u, m, LUMP_INFO_MAPPING, mapping, 2);
++        uint8_t format[4] = { mode->num_values, mode->data_type, 4, 0 };
++        push_info(u, m, LUMP_INFO_FORMAT, format, 4);
++    }
++    uint8_t ack = LUMP_SYS_ACK;
++    push(u, &ack, 1);
++}
++
++// -----------------------------------------------------------------------------------------------
++// Colour: raw RGB that Pybricks turns back into the hue, saturation and value the app gives.
++
++static uint16_t pb_hue_shift(uint16_t h) {
++    // As pbio_color_from_rgb_with_hue_shift.
++    if (h >= 350) {
++        h = (350 + 2 * (h - 350)) % 360;
++    } else if (h < 40) {
++        h += 10;
++    } else if (h < 60) {
++        h = 50 + (h - 40) / 2;
++    }
++    return h;
++}
++
++// As pbio_color_from_rgb, with the hue shift.
++static void pb_from_rgb(const uint8_t *rgb, uint16_t *h, uint8_t *s, uint8_t *v) {
++    uint8_t max = rgb[0], min = rgb[0];
++    for (int i = 1; i < 3; i++) {
++        max = rgb[i] > max ? rgb[i] : max;
++        min = rgb[i] < min ? rgb[i] : min;
++    }
++    uint8_t chroma = max - min;
++    uint16_t hue = 0;
++    uint8_t sat = 0;
++    if (chroma > 0) {
++        uint8_t a, b, c;
++        if (max == rgb[0]) {
++            a = rgb[1];
++            b = rgb[2];
++            c = 0;
++        } else if (max == rgb[1]) {
++            a = rgb[2];
++            b = rgb[0];
++            c = 120;
++        } else {
++            a = rgb[0];
++            b = rgb[1];
++            c = 240;
++        }
++        int x = 60 * (a - b) / chroma + c;
++        if (x < 0) {
++            x += 360;
++        }
++        hue = x;
++        sat = 100 * chroma / max;
++    }
++    *h = pb_hue_shift(hue);
++    *s = sat;
++    *v = 101 * max / 256;
++}
++
++// How each sensor class scales the saturation and value it measures (sensors.c).
++static int spike_s(int s) {
++    return s * (200 - s) / 100;
++}
++
++static int spike_v(int v) {
++    return v * (150 - v / 2) / 100;
++}
++
++static int cds_s(int s) {
++    return s;
++}
++
++static int cds_v(int v) {
++    return v * (200 - v) / 100;
++}
++
++static int hue_error(int a, int b) {
++    int d = abs(a - b) % 360;
++    return d > 180 ? 360 - d : d;
++}
++
++// The 8-bit RGB for which the sensor reports `hue`, `sat` and `val`, as near as it gets.
++static void rgb_for_hsv(uint16_t hue, uint8_t sat, uint8_t val, int (*fs)(int), int (*fv)(int), uint8_t *rgb) {
++    int best = 1000, max = 0;
++    for (int m = 0; m < 256; m++) {
++        int e = abs(fv(101 * m / 256) - val);
++        if (e < best) {
++            best = e;
++            max = m;
++        }
++    }
++    int chroma = 0;
++    best = 1000;
++    for (int c = 0; max && c <= max; c++) {
++        int e = abs(fs(100 * c / max) - sat);
++        if (e < best) {
++            best = e;
++            chroma = c;
++        }
++    }
++    rgb[0] = rgb[1] = rgb[2] = (uint8_t)max;
++    if (!chroma) {
++        return;
++    }
++    int min = max - chroma;
++    // Each sixth of the hue circle: which channel is the largest, which the smallest, and the
++    // third between them.
++    static const uint8_t order[6][3] = { { 0, 2, 1 }, { 1, 2, 0 }, { 1, 0, 2 }, { 2, 0, 1 }, { 2, 1, 0 }, { 0, 1, 2 } };
++    best = 1000;
++    uint8_t cand[3], out[3] = { (uint8_t)max, (uint8_t)min, (uint8_t)min };
++    for (int k = 0; k < 6; k++) {
++        for (int x = min; x <= max; x++) {
++            cand[order[k][0]] = (uint8_t)max;
++            cand[order[k][1]] = (uint8_t)min;
++            cand[order[k][2]] = (uint8_t)x;
++            uint16_t h;
++            uint8_t s, v;
++            pb_from_rgb(cand, &h, &s, &v);
++            int e = hue_error(h, hue);
++            if (e < best) {
++                best = e;
++                memcpy(out, cand, 3);
++            }
++        }
++    }
++    memcpy(rgb, out, 3);
++}
++
++// The RGB I reading: from the hue, saturation and value when the app gives them, else its raw
++// RGB (0..1024, as the SPIKE Colour Sensor reads; the Colour and Distance Sensor reads 0..440).
++static void rgb_reading(const kb_link_port_t *p, bool spike, int16_t *out) {
++    if (p->sat || p->val) {
++        uint8_t rgb[3];
++        rgb_for_hsv(p->hue % 360, p->sat > 100 ? 100 : p->sat, p->val > 100 ? 100 : p->val,
++            spike ? spike_s : cds_s, spike ? spike_v : cds_v, rgb);
++        for (int i = 0; i < 3; i++) {
++            // SPIKE: c = data >> 2, or 255 for 1024. BOOST: c = 1187 * data / 2048.
++            out[i] = spike ? (rgb[i] == 255 ? 1024 : rgb[i] * 4) : (int16_t)((rgb[i] * 2048 + 1186) / 1187);
++        }
++        return;
++    }
++    for (int i = 0; i < 3; i++) {
++        uint16_t c = p->rgb[i] > 1024 ? 1024 : p->rgb[i];
++        out[i] = spike ? (int16_t)c : (int16_t)(c * 440 / 1024);
++    }
++}
++
++// -----------------------------------------------------------------------------------------------
++// Force: a raw reading and calibration that give the force and the plunger's travel.
++//
++// One raw unit is a micrometre of travel (released + 6670 = end, so distance() is raw - released
++// in um). The force starts after FORCE_START um of travel and is 10 N at FORCE_START + 6670 um
++// (8 mm, the plunger's full travel). Pybricks computes both from the one raw value, so with a
++// force the travel follows from it; with none, the travel is the app's, up to FORCE_START.
++
++#define FORCE_RELEASED (1000)
++#define FORCE_SPAN (6670)
++#define FORCE_START (1330)
++
++static int16_t force_raw(const kb_link_port_t *p) {
++    if (p->force_mn > 0) {
++        uint32_t f = p->force_mn > 10000 ? 10000 : p->force_mn;
++        return (int16_t)(FORCE_RELEASED + FORCE_START + (f * FORCE_SPAN + 9999) / 10000);
++    }
++    uint32_t um = p->travel * 100u;
++    return (int16_t)(FORCE_RELEASED + (um > FORCE_START ? FORCE_START : um));
++}
++
++// -----------------------------------------------------------------------------------------------
++// Readings.
++
++static void put16(uint8_t *d, int i, int32_t v) {
++    int16_t x = (int16_t)v;
++    memcpy(d + 2 * i, &x, 2);
++}
++
++// One reading in the current mode: its bytes in `d`, the number returned.
++static uint8_t reading(pbdrv_uart_dev_t *u, uint8_t *d) {
++    kb_link_port_t *p = &kb_link_ports[u->index];
++    int16_t rgb[3];
++    switch (p->type_id) {
++        case LEGO_DEVICE_TYPE_ID_COLOR_DIST_SENSOR:
++            switch (u->mode) {
++                case 0: // COLOR
++                    d[0] = (uint8_t)p->color;
++                    return 1;
++                case 1: // PROX
++                    d[0] = p->prox;
++                    return 1;
++                case 3: // REFLT
++                    d[0] = p->reflection;
++                    return 1;
++                case 4: // AMBI
++                    d[0] = p->ambient;
++                    return 1;
++                case 5: // COL O
++                    d[0] = p->lights[0];
++                    return 1;
++                case 6: // RGB I
++                    rgb_reading(p, false, rgb);
++                    memcpy(d, rgb, 6);
++                    return 6;
++                case 8: // SPEC 1: colour, proximity, LED, reflection
++                    d[0] = (uint8_t)p->color;
++                    d[1] = p->prox;
++                    d[2] = p->lights[0];
++                    d[3] = p->reflection;
++                    return 4;
++                case 2: // COUNT
++                case 9: // DEBUG
++                    return 4;
++                case 10: // CALIB
++                    return 16;
++                default: // IR Tx
++                    return 2;
++            }
++        case LEGO_DEVICE_TYPE_ID_SPIKE_COLOR_SENSOR:
++            switch (u->mode) {
++                case 0: // COLOR
++                    d[0] = (uint8_t)p->color;
++                    return 1;
++                case 1: // REFLT
++                    d[0] = p->reflection;
++                    return 1;
++                case 2: // AMBI
++                    d[0] = p->ambient;
++                    return 1;
++                case 3: // LIGHT
++                    memcpy(d, p->lights, 3);
++                    return 3;
++                case 4: // RREFL
++                    put16(d, 0, p->reflection * 10);
++                    put16(d, 1, p->reflection * 10);
++                    return 4;
++                case 5: // RGB I
++                    rgb_reading(p, true, rgb);
++                    memcpy(d, rgb, 6);
++                    put16(d, 3, (rgb[0] + rgb[1] + rgb[2]) / 3);
++                    return 8;
++                case 6: // HSV
++                    put16(d, 0, p->hue);
++                    put16(d, 1, p->sat * 10);
++                    put16(d, 2, p->val * 10);
++                    return 6;
++                case 7: // SHSV: the light around, as hue, saturation and value 0..10000
++                    put16(d, 0, p->hue);
++                    // Pybricks: hsv(surface=False) is (h, s / 10, v / 10), ambient() v / 100.
++                    put16(d, 1, p->sat * 10);
++                    put16(d, 2, p->ambient * 100);
++                    put16(d, 3, 0);
++                    return 8;
++                case 8: // DEBUG
++                    return 4;
++                default: // CALIB
++                    return 14;
++            }
++        case LEGO_DEVICE_TYPE_ID_SPIKE_ULTRASONIC_SENSOR: {
++            // Nothing in range reads -1.
++            int32_t mm = p->distance_mm >= 2000 ? -1 : p->distance_mm;
++            switch (u->mode) {
++                case 0: // DISTL
++                case 2: // SINGL
++                    put16(d, 0, mm);
++                    return 2;
++                case 1: // DISTS
++                    put16(d, 0, mm > 320 ? -1 : mm);
++                    return 2;
++                case 3: // LISTN
++                    d[0] = 0;
++                    return 1;
++                case 4: { // TRAW: the echo's time, us
++                    int32_t us = mm < 0 ? 0 : mm * 5831 / 1000;
++                    memcpy(d, &us, 4);
++                    return 4;
++                }
++                case 5: // LIGHT
++                    memcpy(d, p->lights, 4);
++                    return 4;
++                case 6: // PING
++                    return 1;
++                case 7: // ADRAW
++                    return 2;
++                default: // CALIB
++                    return 14;
++            }
++        }
++        case LEGO_DEVICE_TYPE_ID_SPIKE_FORCE_SENSOR: {
++            uint32_t f = p->force_mn > 10000 ? 10000 : p->force_mn;
++            switch (u->mode) {
++                case 0: // FORCE
++                case 3: // FPEAK
++                    d[0] = (uint8_t)(f / 100);
++                    return 1;
++                case 1: // TOUCH
++                    d[0] = force_raw(p) - FORCE_RELEASED > 100;
++                    return 1;
++                case 2: // TAP
++                    d[0] = 0;
++                    return 1;
++                case 4: // FRAW
++                case 5: // FPRAW
++                    put16(d, 0, force_raw(p));
++                    return 2;
++                default: // CALIB: offset, released and end as sensors.c reads them
++                    memset(d, 0, 16);
++                    put16(d, 1, FORCE_START);
++                    put16(d, 2, FORCE_RELEASED);
++                    put16(d, 6, FORCE_RELEASED + FORCE_SPAN);
++                    return 16;
++            }
++        }
++        case LEGO_DEVICE_TYPE_ID_TECHNIC_COLOR_LIGHT_MATRIX:
++            if (u->mode == 2) { // PIX O
++                memcpy(d, p->lights, 9);
++                return 9;
++            }
++            d[0] = 0;
++            return 1;
++        case LEGO_DEVICE_TYPE_ID_WEDO2_TILT_SENSOR:
++            switch (u->mode) {
++                case 0: // ANGLE: TiltSensor.tilt() is (data[1], data[0]), pitch and roll
++                    d[0] = (uint8_t)p->tilt_roll;
++                    d[1] = (uint8_t)p->tilt_pitch;
++                    return 2;
++                case 1: // DIR
++                    d[0] = 0;
++                    return 1;
++                default: // CNT, CAL
++                    memset(d, 0, 3);
++                    return 3;
++            }
++        case LEGO_DEVICE_TYPE_ID_WEDO2_MOTION_SENSOR:
++            switch (u->mode) {
++                case 0: // DETECT
++                    d[0] = p->prox;
++                    return 1;
++                case 1: // COUNT
++                    memcpy(d, &u->count, 4);
++                    return 4;
++                default: { // CAL: InfraredSensor.distance() is 1100 / (10 + x), reflection() x / 5
++                    int mm = p->prox * 10 < 5 ? 5 : p->prox * 10;
++                    memset(d, 0, 6);
++                    put16(d, 0, 1100 / mm - 10);
++                    return 6;
++                }
++            }
++        default:
++            d[0] = 0;
++            return 1;
++    }
++}
++
++// One reading in the current mode, as the device sends it.
++static void push_data(pbdrv_uart_dev_t *u) {
++    kb_link_port_t *p = &kb_link_ports[u->index];
++    // The motion sensor counts each time something comes into range.
++    if (p->type_id == LEGO_DEVICE_TYPE_ID_WEDO2_MOTION_SENSOR) {
++        bool near = p->prox < 10;
++        if (near && !u->near) {
++            u->count++;
++        }
++        u->near = near;
++    }
++    uint8_t d[32] = { 0 };
++    uint8_t len = reading(u, d);
++    // Modes 8 and over need the extended mode first.
++    uint8_t ext[1] = { u->mode >= 8 ? 8 : 0 };
++    push_msg(u, LUMP_MSG_TYPE_CMD, LUMP_CMD_EXT_MODE, ext, 1);
++    push_msg(u, LUMP_MSG_TYPE_DATA, u->mode, d, len);
++    u->last_data_ms = pbdrv_clock_get_ms();
++}
++
++// A Power Functions command sent through the Colour and Distance Sensor's IR (pfmotor.c): the
++// output's power, signed percent, in lights[1 + 2 * (channel - 1) + output] (red 0, blue 1).
++static void take_ir(kb_link_port_t *p, uint16_t message) {
++    uint8_t channel = (message >> 8) & 3;
++    uint8_t output = (message >> 4) & 1;
++    uint8_t pwm = message & 0x0F;
++    int power = 0;
++    if (pwm >= 1 && pwm <= 7) {
++        power = (pwm * 100 + 3) / 7;
++    } else if (pwm >= 9) {
++        power = -(((16 - pwm) * 100 + 3) / 7);
++    }
++    // 0 float, 8 brake: no power either way.
++    p->lights[1 + 2 * channel + output] = (uint8_t)(int8_t)power;
++}
++
++// What the hub writes to the device's lights.
++static void take_write(pbdrv_uart_dev_t *u, uint8_t mode, const uint8_t *data) {
++    kb_link_port_t *p = &kb_link_ports[u->index];
++    switch (p->type_id) {
++        case LEGO_DEVICE_TYPE_ID_COLOR_DIST_SENSOR:
++            if (mode == 5) { // COL O
++                p->lights[0] = data[0];
++            } else if (mode == 7) { // IR Tx
++                take_ir(p, (uint16_t)(data[0] | data[1] << 8));
++            }
++            break;
++        case LEGO_DEVICE_TYPE_ID_SPIKE_COLOR_SENSOR:
++            if (mode == 3) {
++                memcpy(p->lights, data, 3);
++            }
++            break;
++        case LEGO_DEVICE_TYPE_ID_SPIKE_ULTRASONIC_SENSOR:
++            if (mode == 5) {
++                memcpy(p->lights, data, 4);
++            }
++            break;
++        case LEGO_DEVICE_TYPE_ID_TECHNIC_COLOR_LIGHT_MATRIX:
++            if (mode == 2) { // PIX O
++                memcpy(p->lights, data, 9);
++            } else if (mode == 1) { // COL O: one colour for all
++                memset(p->lights, data[0], 9);
++            }
++            break;
++    }
++}
++
++// The device reads one byte the hub sent.
++static void device_take(pbdrv_uart_dev_t *u, uint8_t b) {
++    if (u->tx_len == 0 && (b & LUMP_MSG_TYPE_MASK) == LUMP_MSG_TYPE_SYS) {
++        // A system message, one byte.
++        if (b == LUMP_SYS_ACK && u->phase == KB_UART_INFO) {
++            u->phase = KB_UART_DATA;
++            u->mode = 0;
++            u->ext_mode = 0;
++        } else if (b == LUMP_SYS_NACK && u->phase == KB_UART_DATA && u->baud == 115200) {
++            push_data(u);
++        }
++        return;
++    }
++    if (u->tx_len < sizeof(u->tx)) {
++        u->tx[u->tx_len++] = b;
++    }
++    uint32_t size = 2u + (1u << ((u->tx[0] >> 3) & 7));
++    if (u->tx_len < size) {
++        return;
++    }
++    u->tx_len = 0;
++    if (u->phase != KB_UART_DATA) {
++        return;
++    }
++    uint8_t type = u->tx[0] & LUMP_MSG_TYPE_MASK;
++    uint8_t cmd = u->tx[0] & LUMP_MSG_CMD_MASK;
++    if (type == LUMP_MSG_TYPE_CMD && cmd == LUMP_CMD_SELECT) {
++        u->mode = u->tx[1];
++        push_data(u);
++    } else if (type == LUMP_MSG_TYPE_CMD && cmd == LUMP_CMD_EXT_MODE) {
++        u->ext_mode = u->tx[1];
++    } else if (type == LUMP_MSG_TYPE_DATA) {
++        take_write(u, cmd + u->ext_mode, u->tx + 1);
++    }
++}
++
++static bool is_sensor(pbdrv_uart_dev_t *u) {
++    return kb_link_port_is_lump(u->index);
++}
++
++// Called whenever the hub looks at the UART: the sensor streams a reading every 10 ms.
++static void device_tick(pbdrv_uart_dev_t *u) {
++    if (u->phase == KB_UART_DATA && u->baud == 115200 && pbdrv_clock_get_ms() - u->last_data_ms >= 10 && available(u) < 64) {
++        push_data(u);
++    }
++}
++
++pbio_error_t pbdrv_uart_get_instance(uint8_t id, pbdrv_uart_dev_t **uart_dev) {
++    if (id >= PBDRV_CONFIG_UART_KINEBRICK_NUM_UART) {
++        return PBIO_ERROR_INVALID_ARG;
++    }
++    uarts[id].index = id;
++    *uart_dev = &uarts[id];
++    return PBIO_SUCCESS;
++}
++
++void pbdrv_uart_set_baud_rate(pbdrv_uart_dev_t *u, uint32_t baud) {
++    u->baud = baud;
++    if (baud == 2400 && is_sensor(u)) {
++        // The sensor never takes 115200 at first: at 2400 it says what it is.
++        u->phase = KB_UART_INFO;
++        u->tx_len = 0;
++        const kb_device_t *dev = device_of(u);
++        if (dev) {
++            push_device_info(u, dev);
++        } else {
++            push(u, cds_info, sizeof(cds_info));
++        }
++    }
++}
++
++void pbdrv_uart_stop(pbdrv_uart_dev_t *u) {
++}
++
++void pbdrv_uart_flush(pbdrv_uart_dev_t *u) {
++    u->rx_head = u->rx_tail = 0;
++}
++
++uint32_t pbdrv_uart_in_waiting(pbdrv_uart_dev_t *u) {
++    return available(u);
++}
++
++pbio_error_t pbdrv_uart_read(pbio_os_state_t *state, pbdrv_uart_dev_t *u, uint8_t *msg, uint32_t length, uint32_t timeout) {
++    PBIO_OS_ASYNC_BEGIN(state);
++
++    if (!msg || !length) {
++        return PBIO_ERROR_INVALID_ARG;
++    }
++    if (timeout) {
++        pbio_os_timer_set(&u->timer, timeout);
++    }
++    PBIO_OS_AWAIT_UNTIL(state, ({
++        device_tick(u);
++        available(u) >= length || (timeout && pbio_os_timer_is_expired(&u->timer));
++    }));
++    if (available(u) < length) {
++        return PBIO_ERROR_TIMEDOUT;
++    }
++    for (uint32_t i = 0; i < length; i++) {
++        msg[i] = u->rx[u->rx_tail];
++        u->rx_tail = (u->rx_tail + 1) % RX_SIZE;
++    }
++
++    PBIO_OS_ASYNC_END(PBIO_SUCCESS);
++}
++
++pbio_error_t pbdrv_uart_write(pbio_os_state_t *state, pbdrv_uart_dev_t *u, const uint8_t *msg, uint32_t length, uint32_t timeout) {
++    if (!msg || !length) {
++        return PBIO_ERROR_INVALID_ARG;
++    }
++    if (!is_sensor(u)) {
++        // Nothing on the port takes it.
++        return PBIO_SUCCESS;
++    }
++    for (uint32_t i = 0; i < length; i++) {
++        device_take(u, msg[i]);
++    }
++    return PBIO_SUCCESS;
++}
++
++void pbdrv_uart_init(void) {
++}
++
++#endif // PBDRV_CONFIG_UART_KINEBRICK
+diff --git a/lib/pbio/include/pbdrv/bluetooth.h b/lib/pbio/include/pbdrv/bluetooth.h
+index d4a284e..6f5ef39 100644
+--- a/lib/pbio/include/pbdrv/bluetooth.h
++++ b/lib/pbio/include/pbdrv/bluetooth.h
+@@ -159,9 +159,14 @@ static inline uint16_t pbdrv_bluetooth_get_max_message_size(void) {
+     return UINT16_MAX;
+ }
+ 
++#if PBDRV_CONFIG_KINEBRICK
++// Kinebrick Studio: a fake Powered Up Remote (drv/kinebrick/remote.c).
++bool pbdrv_bluetooth_peripheral_is_connected(pbio_bluetooth_peripheral_t *peri);
++#else
+ static inline bool pbdrv_bluetooth_peripheral_is_connected(pbio_bluetooth_peripheral_t *peri) {
+     return false;
+ }
++#endif
+ 
+ #endif // PBDRV_CONFIG_BLUETOOTH_LE
+ 
+diff --git a/lib/pbio/include/pbio/bluetooth.h b/lib/pbio/include/pbio/bluetooth.h
+index 1d00f4d..249955f 100644
+--- a/lib/pbio/include/pbio/bluetooth.h
++++ b/lib/pbio/include/pbio/bluetooth.h
+@@ -459,6 +459,21 @@ pbio_error_t pbio_bluetooth_close_user_tasks(pbio_os_state_t *state, pbio_os_tim
+ static inline void pbio_bluetooth_deinit(void) {
+ }
+ 
++#if PBDRV_CONFIG_KINEBRICK
++// Kinebrick Studio: a fake Powered Up Remote (drv/kinebrick/remote.c).
++pbio_error_t pbio_bluetooth_peripheral_get_available(pbio_bluetooth_peripheral_t **peripheral, void *user);
++pbio_error_t pbio_bluetooth_peripheral_get_connected(pbio_bluetooth_peripheral_t **peripheral, void *user, pbio_bluetooth_peripheral_connect_config_t *config);
++void pbio_bluetooth_peripheral_release(pbio_bluetooth_peripheral_t *peripheral, void *user);
++const char *pbio_bluetooth_peripheral_get_name(pbio_bluetooth_peripheral_t *peripheral);
++pbio_error_t pbio_bluetooth_peripheral_scan_and_connect(pbio_bluetooth_peripheral_t *peripheral, pbio_bluetooth_peripheral_connect_config_t *config);
++pbio_error_t pbio_bluetooth_peripheral_disconnect(pbio_bluetooth_peripheral_t *peripheral);
++pbio_error_t pbio_bluetooth_peripheral_discover_characteristic(pbio_bluetooth_peripheral_t *peripheral, pbio_bluetooth_peripheral_char_discovery_t *characteristic);
++uint16_t pbio_bluetooth_peripheral_discover_characteristic_get_result(pbio_bluetooth_peripheral_t *peri);
++pbio_error_t pbio_bluetooth_peripheral_read_characteristic(pbio_bluetooth_peripheral_t *peripheral, uint16_t handle);
++pbio_error_t pbio_bluetooth_peripheral_write_characteristic(pbio_bluetooth_peripheral_t *peripheral, uint16_t handle, const uint8_t *data, size_t size);
++pbio_error_t pbio_bluetooth_await_peripheral_command(pbio_os_state_t *state, void *context);
++#else // PBDRV_CONFIG_KINEBRICK
++
+ static inline pbio_error_t pbio_bluetooth_peripheral_get_available(pbio_bluetooth_peripheral_t **peripheral, void *user) {
+     return PBIO_ERROR_NOT_SUPPORTED;
+ }
+@@ -502,6 +517,8 @@ static inline pbio_error_t pbio_bluetooth_await_peripheral_command(pbio_os_state
+     return PBIO_ERROR_NOT_SUPPORTED;
+ }
+ 
++#endif // PBDRV_CONFIG_KINEBRICK
++
+ static inline pbio_error_t pbio_bluetooth_start_advertising(bool start) {
+     return PBIO_ERROR_NOT_SUPPORTED;
+ }
+diff --git a/lib/pbio/include/pbio/util.h b/lib/pbio/include/pbio/util.h
+index 4fa7853..350ec66 100644
+--- a/lib/pbio/include/pbio/util.h
++++ b/lib/pbio/include/pbio/util.h
+@@ -13,7 +13,13 @@
+ 
+ #include <stdbool.h>
+ #include <stdint.h>
++#if defined(__has_include)
++#if __has_include(<sys/cdefs.h>)
+ #include <sys/cdefs.h>
++#endif
++#else
++#include <sys/cdefs.h>
++#endif
+ 
+ /**
+  * Converts @p str to a quoted string.
+diff --git a/lib/pbio/platform/kinebrick/pbdrvconfig.h b/lib/pbio/platform/kinebrick/pbdrvconfig.h
+new file mode 100644
+index 0000000..d86f819
+--- /dev/null
++++ b/lib/pbio/platform/kinebrick/pbdrvconfig.h
+@@ -0,0 +1,69 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2022 The Pybricks Authors
++
++#define PBDRV_CONFIG_BATTERY                                (1)
++#define PBDRV_CONFIG_BATTERY_TEST                           (1)
++
++#define PBDRV_CONFIG_BLOCK_DEVICE                           (1)
++#define PBDRV_CONFIG_BLOCK_DEVICE_RAM_SIZE                  (1 * 1024 * 1024)
++#define PBDRV_CONFIG_BLOCK_DEVICE_VIRTUAL                   (1)
++#define PBDRV_CONFIG_BLOCK_DEVICE_VIRTUAL_SIZE              (1 * 1024 * 1024 * 3 / 4)
++
++// Kinebrick Studio: no Bluetooth; the hub talks only to the simulation (drv/kinebrick).
++#define PBDRV_CONFIG_KINEBRICK                              (1)
++
++#define PBDRV_CONFIG_HUB_KIND                               (PBIO_PYBRICKS_HUB_KIND_PRIME)
++#define PBDRV_CONFIG_HUB_VARIANT                            (0x0000)
++
++#define PBDRV_CONFIG_BUTTON                                 (1)
++#define PBDRV_CONFIG_BUTTON_VIRTUAL                         (1)
++
++#define PBDRV_CONFIG_CLOCK                                  (1)
++// The simulation's clock, a millisecond at a time.
++#define PBDRV_CONFIG_CLOCK_TEST                             (1)
++
++#define PBDRV_CONFIG_COUNTER                                (1)
++
++#define PBDRV_CONFIG_DISPLAY                                (1)
++#define PBDRV_CONFIG_DISPLAY_VIRTUAL                        (1)
++#define PBDRV_CONFIG_DISPLAY_NUM_COLS                       (178)
++#define PBDRV_CONFIG_DISPLAY_NUM_ROWS                       (128)
++
++#define PBDRV_CONFIG_GPIO                                   (1)
++#define PBDRV_CONFIG_GPIO_VIRTUAL                           (1)
++
++// Kinebrick Studio: the hub's IMU, status light, light matrix and speaker, through the link.
++#define PBDRV_CONFIG_IMU                                    (1)
++#define PBDRV_CONFIG_IMU_KINEBRICK                          (1)
++#define PBDRV_CONFIG_LED                                    (1)
++#define PBDRV_CONFIG_LED_NUM_DEV                            (1)
++#define PBDRV_CONFIG_LED_KINEBRICK                          (1)
++#define PBDRV_CONFIG_LED_ARRAY                              (1)
++#define PBDRV_CONFIG_LED_ARRAY_NUM_DEV                      (1)
++#define PBDRV_CONFIG_LED_ARRAY_KINEBRICK                    (1)
++#define PBDRV_CONFIG_SOUND                                  (1)
++#define PBDRV_CONFIG_SOUND_DEFAULT_VOLUME                   (100)
++#define PBDRV_CONFIG_SOUND_KINEBRICK                        (1)
++
++#define PBDRV_CONFIG_IOPORT                                 (1)
++#define PBDRV_CONFIG_IOPORT_NUM_DEV                         (6)
++
++#define PBDRV_CONFIG_MOTOR_DRIVER                           (1)
++#define PBDRV_CONFIG_MOTOR_DRIVER_NUM_DEV                   (6)
++#define PBDRV_CONFIG_MOTOR_DRIVER_KINEBRICK                 (1)
++
++#define PBDRV_CONFIG_HAS_PORT_A (1)
++#define PBDRV_CONFIG_HAS_PORT_B (1)
++#define PBDRV_CONFIG_HAS_PORT_C (1)
++#define PBDRV_CONFIG_HAS_PORT_D (1)
++#define PBDRV_CONFIG_HAS_PORT_E (1)
++#define PBDRV_CONFIG_HAS_PORT_F (1)
++#define PBDRV_CONFIG_HAS_PORT_VCC_CONTROL                   (1)
++
++
++#define PBDRV_CONFIG_USB_MFG_STR                            u"Pybricks"
++
++// Sensors: the device side of the LEGO UART protocol, played for each port (drv/uart).
++#define PBDRV_CONFIG_UART                                   (1)
++#define PBDRV_CONFIG_UART_KINEBRICK                         (1)
++#define PBDRV_CONFIG_UART_KINEBRICK_NUM_UART                (6)
+diff --git a/lib/pbio/platform/kinebrick/pbio_os_config.h b/lib/pbio/platform/kinebrick/pbio_os_config.h
+new file mode 100644
+index 0000000..34e1bcd
+--- /dev/null
++++ b/lib/pbio/platform/kinebrick/pbio_os_config.h
+@@ -0,0 +1,13 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Kinebrick Studio
++
++#include <stdint.h>
++
++// Nothing interrupts the hub: it runs only between the simulation's steps.
++typedef uint32_t pbio_os_irq_flags_t;
++
++pbio_os_irq_flags_t pbio_os_hook_disable_irq(void);
++
++void pbio_os_hook_enable_irq(pbio_os_irq_flags_t flags);
++
++void pbio_os_hook_wait_for_interrupt(pbio_os_irq_flags_t flags);
+diff --git a/lib/pbio/platform/kinebrick/pbioconfig.h b/lib/pbio/platform/kinebrick/pbioconfig.h
+new file mode 100644
+index 0000000..fd938ab
+--- /dev/null
++++ b/lib/pbio/platform/kinebrick/pbioconfig.h
+@@ -0,0 +1,34 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2022-2025 The Pybricks Authors
++
++#define PBIO_CONFIG_BATTERY                 (1)
++#define PBIO_CONFIG_DCMOTOR                 (6)
++#define PBIO_CONFIG_DCMOTOR_NUM_DEV         (6)
++#define PBIO_CONFIG_DRIVEBASE_SPIKE         (1)
++#define PBIO_CONFIG_IMAGE                   (1)
++#define PBIO_CONFIG_LIGHT                   (1)
++#define PBIO_CONFIG_LOGGER                  (1)
++#define PBIO_CONFIG_LIGHT_MATRIX            (1)
++#define PBIO_CONFIG_LIGHT_MATRIX_NUM_DEV    (1)
++#define PBIO_CONFIG_MOTOR_PROCESS           (1)
++#define PBIO_CONFIG_IMU                     (1)
++#define PBIO_CONFIG_PORT                    (1)
++#define PBIO_CONFIG_PORT_NUM_DEV            (6)
++#define PBIO_CONFIG_PORT_DCM                (0)
++#define PBIO_CONFIG_PORT_DCM_PUP            (0)
++#define PBIO_CONFIG_PORT_DCM_EV3            (0)
++#define PBIO_CONFIG_PORT_DCM_NUM_DEV        (6) // colour maps for the sensor ports
++#define PBIO_CONFIG_PORT_LUMP               (1)
++#define PBIO_CONFIG_PORT_LUMP_EV3           (0)
++#define PBIO_CONFIG_PORT_LUMP_MODE_INFO     (1)
++#define PBIO_CONFIG_PORT_LUMP_NUM_DEV       (6)
++#define PBIO_CONFIG_SERIAL                  (1)
++#define PBIO_CONFIG_SERVO                   (1)
++#define PBIO_CONFIG_SERVO_NUM_DEV           (6)
++#define PBIO_CONFIG_SERVO_EV3_NXT           (0)
++#define PBIO_CONFIG_SERVO_PUP               (1)
++#define PBIO_CONFIG_SERVO_PUP_MOVE_HUB      (1)
++#define PBIO_CONFIG_TACHO                   (1)
++#define PBIO_CONFIG_USB                     (0)
++
++#define PBIO_CONFIG_ENABLE_SYS              (1)
+diff --git a/lib/pbio/platform/kinebrick/pbsysconfig.h b/lib/pbio/platform/kinebrick/pbsysconfig.h
+new file mode 100644
+index 0000000..8bad88a
+--- /dev/null
++++ b/lib/pbio/platform/kinebrick/pbsysconfig.h
+@@ -0,0 +1,35 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2022-2023 The Pybricks Authors
++
++#define PBSYS_CONFIG_FEATURE_BUILTIN_USER_PROGRAM_REPL             (1)
++#define PBSYS_CONFIG_FEATURE_BUILTIN_USER_PROGRAM_PORT_VIEW        (1)
++#define PBSYS_CONFIG_FEATURE_BUILTIN_USER_PROGRAM_IMU_CALIBRATION  (0)
++#define PBSYS_CONFIG_FEATURE_BUILTIN_USER_PROGRAM_EV3_APPS         (1)
++#define PBSYS_CONFIG_FEATURE_PROGRAM_FORMAT_MULTI_MPY_V6           (1)
++#define PBSYS_CONFIG_FEATURE_PROGRAM_FORMAT_MULTI_MPY_V6_3_NATIVE  (0)
++
++#define PBSYS_CONFIG_BATTERY                        (1)
++#define PBSYS_CONFIG_BATTERY_CHARGER                (0)
++#define PBSYS_CONFIG_HOST                           (1)
++#define PBSYS_CONFIG_HOST_EVENT_OUT_SIZE            (512)
++#define PBSYS_CONFIG_HUB_TYPE_STR                   "Kinebrick Hub"
++#define PBSYS_CONFIG_HMI                            (1)
++#define PBSYS_CONFIG_HMI_STOP_BUTTON                (1 << 7) // center
++#define PBSYS_CONFIG_HMI_VIRTUAL                    (1)
++#ifndef PBDRV_CONFIG_RUN_ON_CI
++#define PBSYS_CONFIG_HMI_EV3_UI                     (1)
++#endif // PBDRV_CONFIG_RUN_ON_CI
++#define PBSYS_CONFIG_HMI_NUM_SLOTS                  (4)
++#define PBSYS_CONFIG_HUB_LIGHT_MATRIX               (1)
++#define PBSYS_CONFIG_MAIN                           (1)
++#define PBSYS_CONFIG_STORAGE                        (1)
++#define PBSYS_CONFIG_STORAGE_NUM_SLOTS              (PBSYS_CONFIG_HMI_NUM_SLOTS)
++#define PBSYS_CONFIG_STORAGE_USER_DATA_SIZE         (512)
++#define PBSYS_CONFIG_STATUS_LIGHT                   (1)
++#define PBSYS_CONFIG_STATUS_LIGHT_BATTERY           (0)
++#define PBSYS_CONFIG_STATUS_LIGHT_BLUETOOTH         (0)
++#define PBSYS_CONFIG_STATUS_LIGHT_STATE_ANIMATIONS  (0)
++#define PBSYS_CONFIG_STATUS_LIGHT_STATE_ANIMATIONS_HUE (240)
++#define PBSYS_CONFIG_TELEMETRY                      (1)
++#define PBSYS_CONFIG_USER_PROGRAM                   (0)
++#define PBSYS_CONFIG_PROGRAM_STOP                   (1)
+diff --git a/lib/pbio/platform/kinebrick/platform.c b/lib/pbio/platform/kinebrick/platform.c
+new file mode 100644
+index 0000000..50f665c
+--- /dev/null
++++ b/lib/pbio/platform/kinebrick/platform.c
+@@ -0,0 +1,78 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2026 Kinebrick Studio
++//
++// The hub Kinebrick Studio runs programs on: six ports, each a motor or a sensor as the model
++// wires them (KB_HUB_PORTS, drv/kinebrick/link.c).
++
++#include <stdbool.h>
++#include <stdio.h>
++#include <stdlib.h>
++
++#include <pbdrv/config.h>
++
++#include "pbio_os_config.h"
++
++#include <pbio/port.h>
++#include <pbdrv/ioport.h>
++
++#include <umm_malloc.h>
++
++#include "../../drv/kinebrick/link.h"
++
++const pbdrv_gpio_t pbdrv_ioport_platform_data_vcc_pin = {
++    .bank = NULL,
++    .pin = 0,
++};
++
++#define KB_PORT(letter, i) { \
++        .port_id = PBIO_PORT_ID_##letter, \
++        .motor_driver_index = i, \
++        .counter_driver_index = i, \
++        .external_port_index = i, \
++        .i2c_driver_index = PBDRV_IOPORT_INDEX_NOT_AVAILABLE, \
++        .uart_driver_index = i, \
++        .pins = NULL, \
++        .supported_modes = PBIO_PORT_MODE_QUADRATURE | PBIO_PORT_MODE_LEGO_DCM | PBIO_PORT_MODE_UART, \
++}
++
++const pbdrv_ioport_platform_data_t pbdrv_ioport_platform_data[PBDRV_CONFIG_IOPORT_NUM_DEV] = {
++    KB_PORT(A, 0),
++    KB_PORT(B, 1),
++    KB_PORT(C, 2),
++    KB_PORT(D, 3),
++    KB_PORT(E, 4),
++    KB_PORT(F, 5),
++};
++
++// A port with a motor or light on it is a plain encoder port (as the virtual hub's are).
++bool pbdrv_kinebrick_port_is_motor(uint8_t index) {
++    return kb_link_port_is_driven(index);
++}
++
++// The default heap umm_malloc names (umm_init); the hub sets its own with umm_init_heap. A
++// linker that keeps unused code (Windows) still needs them.
++void *UMM_MALLOC_CFG_HEAP_ADDR;
++uint32_t UMM_MALLOC_CFG_HEAP_SIZE;
++
++// The 'embedded' main.
++extern void pbsys_main(void);
++
++int main_argc;
++char **main_argv;
++
++int main(int argc, char **argv) {
++    main_argc = argc;
++    main_argv = argv;
++
++    // Separate heap for large allocations.
++    static uint8_t umm_heap[1024 * 1024 * 2];
++    umm_init_heap(umm_heap, sizeof(umm_heap));
++
++    // Ports and the link to the simulation, before the hub starts its ports.
++    kb_link_init();
++    setvbuf(stdout, NULL, _IONBF, 0);
++    setvbuf(stderr, NULL, _IONBF, 0);
++
++    pbsys_main();
++    return 0;
++}
+diff --git a/lib/pbio/platform/kinebrick/startup.s b/lib/pbio/platform/kinebrick/startup.s
+new file mode 100644
+index 0000000..d799fb2
+--- /dev/null
++++ b/lib/pbio/platform/kinebrick/startup.s
+@@ -0,0 +1 @@
++// not used
+diff --git a/lib/pbio/platform/kinebrick/umm_malloc_cfgport.h b/lib/pbio/platform/kinebrick/umm_malloc_cfgport.h
+new file mode 100644
+index 0000000..fe1d8d6
+--- /dev/null
++++ b/lib/pbio/platform/kinebrick/umm_malloc_cfgport.h
+@@ -0,0 +1,12 @@
++// SPDX-License-Identifier: MIT
++// Copyright (c) 2025 The Pybricks Authors
++//
++// Configuration for umm_malloc memory allocator for Virtual platform.
++// See lib/umm_malloc/src/umm_malloc_cfg.h for details.
++
++// We only use this for large allocations, like images and we have a lot of RAM
++// on the host, so we can use a larger block size to reduce overhead.
++#define UMM_BLOCK_BODY_SIZE 256
++
++#define UMM_INFO
++#define DBGLOG_ENABLE
+diff --git a/lib/pbio/src/port.c b/lib/pbio/src/port.c
+index a8c6705..f5e9547 100644
+--- a/lib/pbio/src/port.c
++++ b/lib/pbio/src/port.c
+@@ -573,6 +573,14 @@ static void pbio_port_init_one_port(pbio_port_t *port) {
+ 
+     // Configure basic quadrature-only ports such as BOOST A&B or NXT/EV3 motor
+     // ports. May also support device detection in their counter driver.
++    #if PBDRV_CONFIG_KINEBRICK
++    // Kinebrick Studio: a port the model puts a motor on is an encoder port.
++    extern bool pbdrv_kinebrick_port_is_motor(uint8_t index);
++    if (pbdrv_kinebrick_port_is_motor(port->pdata->external_port_index)) {
++        pbio_port_set_mode(port, PBIO_PORT_MODE_QUADRATURE);
++        return;
++    }
++    #endif
+     if (port->pdata->supported_modes == PBIO_PORT_MODE_QUADRATURE) {
+         pbio_port_set_mode(port, PBIO_PORT_MODE_QUADRATURE);
+         return;
+diff --git a/lib/pbio/sys/hmi_virtual.c b/lib/pbio/sys/hmi_virtual.c
+index 47e1002..08a9075 100644
+--- a/lib/pbio/sys/hmi_virtual.c
++++ b/lib/pbio/sys/hmi_virtual.c
+@@ -5,6 +5,7 @@
+ // and then starts it. Used in the simulated hub to test different programs.
+ // The script to start is set with an environment variable.
+ 
++#include <pbdrv/config.h>
+ #include <pbsys/config.h>
+ 
+ #if PBSYS_CONFIG_HMI_VIRTUAL
+@@ -15,6 +16,8 @@
+ #include <pbio/busy_count.h>
+ #include <pbio/button.h>
+ #include <pbio/image.h>
++#include <pbio/light_matrix.h>
++#include <pbsys/light.h>
+ #include <pbio/os.h>
+ 
+ #include <pbsys/command.h>
+@@ -47,7 +50,26 @@
+ 
+ static uint32_t pbsys_hmi_num_programs;
+ 
++#if PBDRV_CONFIG_KINEBRICK && PBIO_CONFIG_LIGHT_MATRIX
++// Kinebrick Studio: the hub's 5x5 light matrix (drv/led/led_kinebrick.c).
++pbio_light_matrix_t *pbsys_hub_light_matrix;
++#endif
++
+ static void load_program(const char *path) {
++    #if PBDRV_CONFIG_KINEBRICK
++    // Kinebrick Studio: the app gives a ready package (multi-mpy, as a code editor sends a hub).
++    static uint8_t package[PBDRV_CONFIG_BLOCK_DEVICE_RAM_SIZE];
++    FILE *f = fopen(path, "rb");
++    if (!f) {
++        fprintf(stderr, "Cannot open program %s\n", path);
++        exit(0);
++    }
++    uint32_t size = (uint32_t)fread(package, 1, sizeof(package), f);
++    fclose(f);
++    pbsys_storage_set_program_size(0);
++    pbsys_storage_set_program_data(0, package, size);
++    pbsys_storage_set_program_size(size);
++    #else
+     // Helper script, pipes multi-mpy to us.
+     char command[512];
+     snprintf(command, sizeof(command), "%s %s", PBSYS_HMI_VIRTUAL_COMPILER, path);
+@@ -72,6 +94,8 @@ static void load_program(const char *path) {
+     pbsys_storage_set_program_size(0);
+     pbsys_storage_set_program_data(0, program_buf, program_size);
+     pbsys_storage_set_program_size(program_size);
++
++    #endif
+ }
+ 
+ /**
+@@ -116,7 +140,7 @@ void pbsys_hmi_virtual_reload_programs(void) {
+     for (int i = 1; i < main_argc; i++) {
+ 
+         size_t len = strlen(main_argv[i]);
+-        if (len < 3 || strcmp(main_argv[i] + len - 3, ".py")) {
++        if (len < 3 || (strcmp(main_argv[i] + len - 3, ".py") && strcmp(main_argv[i] + len - 4, ".mpk"))) {
+             continue;
+         }
+ 
+@@ -140,7 +164,12 @@ void pbsys_hmi_init_start_current_slot_from_signal(int sig) {
+ }
+ 
+ void pbsys_hmi_init(void) {
++    #if PBDRV_CONFIG_KINEBRICK && PBIO_CONFIG_LIGHT_MATRIX
++    pbio_light_matrix_get_dev(0, 5, &pbsys_hub_light_matrix);
++    #endif
++    #ifdef SIGUSR1
+     signal(SIGUSR1, pbsys_hmi_init_start_current_slot_from_signal);
++    #endif
+     pbsys_hmi_virtual_reload_programs();
+ }
+ 
+diff --git a/lib/pbio/sys/host.c b/lib/pbio/sys/host.c
+index 4949534..95670f2 100644
+--- a/lib/pbio/sys/host.c
++++ b/lib/pbio/sys/host.c
+@@ -2,6 +2,8 @@
+ // Copyright (c) 2020-2023 The Pybricks Authors
+ 
+ #include <pbsys/config.h>
++#include <pbdrv/config.h>
++#include <stdio.h>
+ 
+ #if PBSYS_CONFIG_HOST
+ 
+@@ -343,6 +345,12 @@ pbio_error_t pbsys_host_stdin_read(uint8_t *data, uint32_t *size) {
+  *                          ::PBIO_SUCCESS if at least some data was queued.
+  */
+ pbio_error_t pbsys_host_stdout_write(const uint8_t *data, uint32_t *size) {
++    #if PBDRV_CONFIG_KINEBRICK
++    // Kinebrick Studio: the program's output goes to the app on standard error.
++    fwrite(data, 1, *size, stderr);
++    fflush(stderr);
++    return PBIO_SUCCESS;
++    #endif
+     // Fail if no one is listening.
+     if (!pbsys_host_is_connected()) {
+         return PBIO_ERROR_INVALID_OP;
+diff --git a/pybricks/hubs/pb_module_hubs.c b/pybricks/hubs/pb_module_hubs.c
+index c904d07..2f362f4 100644
+--- a/pybricks/hubs/pb_module_hubs.c
++++ b/pybricks/hubs/pb_module_hubs.c
+@@ -18,6 +18,15 @@ static const mp_rom_map_elem_t hubs_globals_table[] = {
+     #ifdef PYBRICKS_HUB_CLASS_NAME_ALIAS
+     { MP_ROM_QSTR(PYBRICKS_HUB_CLASS_NAME_ALIAS), MP_ROM_PTR(&pb_type_ThisHub) },
+     #endif
++    #ifdef PYBRICKS_HUB_KINEBRICK
++    // Kinebrick Studio: the one simulated hub answers to every hub's name.
++    { MP_ROM_QSTR(MP_QSTR_CityHub),               MP_ROM_PTR(&pb_type_ThisHub) },
++    { MP_ROM_QSTR(MP_QSTR_TechnicHub),            MP_ROM_PTR(&pb_type_ThisHub) },
++    { MP_ROM_QSTR(MP_QSTR_PrimeHub),              MP_ROM_PTR(&pb_type_ThisHub) },
++    { MP_ROM_QSTR(MP_QSTR_InventorHub),           MP_ROM_PTR(&pb_type_ThisHub) },
++    { MP_ROM_QSTR(MP_QSTR_EssentialHub),          MP_ROM_PTR(&pb_type_ThisHub) },
++    { MP_ROM_QSTR(MP_QSTR_MoveHub),               MP_ROM_PTR(&pb_type_ThisHub) },
++    #endif
+ };
+ static MP_DEFINE_CONST_DICT(pb_module_hubs_globals, hubs_globals_table);
+ 
+diff --git a/pybricks/hubs/pb_type_virtualhub.c b/pybricks/hubs/pb_type_virtualhub.c
+index d193f0f..bcc418c 100644
+--- a/pybricks/hubs/pb_type_virtualhub.c
++++ b/pybricks/hubs/pb_type_virtualhub.c
+@@ -23,12 +23,22 @@
+ #include <pybricks/hubs.h>
+ #include <pybricks/messaging/messaging.h>
+ #include <pybricks/parameters.h>
++#if PYBRICKS_HUB_KINEBRICK
++#include <pybricks/tools/pb_type_matrix.h>
++#endif
+ 
+ typedef struct _hubs_VirtualHub_obj_t {
+     mp_obj_base_t base;
+     mp_obj_t battery;
+     mp_obj_t buttons;
++    #if PYBRICKS_HUB_KINEBRICK
++    mp_obj_t display;
++    mp_obj_t imu;
++    #endif
+     mp_obj_t light;
++    #if PYBRICKS_HUB_KINEBRICK
++    mp_obj_t speaker;
++    #endif
+     mp_obj_t screen;
+     mp_obj_t system;
+     #if PYBRICKS_PY_MESSAGING_BLE_RADIO_OLD
+@@ -38,7 +48,7 @@ typedef struct _hubs_VirtualHub_obj_t {
+ 
+ static mp_obj_t button_pressed(mp_obj_t parent_obj) {
+     pbio_button_flags_t flags = pbdrv_button_get_pressed();
+-    mp_obj_t pressed[5];
++    mp_obj_t pressed[10];
+     size_t num = 0;
+     if (flags & PBIO_BUTTON_LEFT) {
+         pressed[num++] = pb_type_button_new(MP_QSTR_LEFT);
+@@ -58,6 +68,18 @@ static mp_obj_t button_pressed(mp_obj_t parent_obj) {
+     if (flags & PBIO_BUTTON_LEFT_UP) {
+         pressed[num++] = pb_type_button_new(MP_QSTR_LEFT_UP);
+     }
++    #if PYBRICKS_HUB_KINEBRICK
++    // Kinebrick Studio: every button the app's hub has, the Prime hub's Bluetooth button included.
++    if (flags & PBIO_BUTTON_LEFT_DOWN) {
++        pressed[num++] = pb_type_button_new(MP_QSTR_LEFT_DOWN);
++    }
++    if (flags & PBIO_BUTTON_RIGHT_DOWN) {
++        pressed[num++] = pb_type_button_new(MP_QSTR_RIGHT_DOWN);
++    }
++    if (flags & PBIO_BUTTON_RIGHT_UP) {
++        pressed[num++] = pb_type_button_new(MP_QSTR_BLUETOOTH);
++    }
++    #endif
+     return mp_obj_new_set(num, pressed);
+ }
+ 
+@@ -71,8 +93,10 @@ static mp_obj_t hubs_VirtualHub_make_new(const mp_obj_type_t *type, size_t n_arg
+         #endif
+         );
+ 
++    #if !PYBRICKS_HUB_KINEBRICK
+     (void)top_side_in;
+     (void)front_side_in;
++    #endif
+ 
+ 
+ 
+@@ -84,8 +108,16 @@ static mp_obj_t hubs_VirtualHub_make_new(const mp_obj_type_t *type, size_t n_arg
+     #endif
+ 
+     self->buttons = pb_type_Keypad_obj_new(MP_OBJ_FROM_PTR(self), button_pressed);
++    #if PYBRICKS_HUB_KINEBRICK
++    // Kinebrick Studio: as a Prime hub, through the link (drv/kinebrick/link.c).
++    self->display = pb_type_LightMatrix_obj_new(pbsys_hub_light_matrix);
++    self->imu = pb_type_IMU_obj_new(MP_OBJ_FROM_PTR(self), top_side_in, front_side_in);
++    self->light = common_ColorLight_internal_obj_new(pbsys_status_light_main);
++    self->speaker = mp_call_function_0(MP_OBJ_FROM_PTR(&pb_type_Speaker));
++    #else
+     // FIXME: Implement lights.
+     // self->light = common_ColorLight_internal_obj_new(pbsys_status_light_main);
++    #endif
+     self->screen = pb_type_Image_display_obj_new();
+     self->system = MP_OBJ_FROM_PTR(&pb_type_System);
+     return MP_OBJ_FROM_PTR(self);
+@@ -97,7 +129,14 @@ static const pb_attr_dict_entry_t hubs_VirtualHub_attr_dict[] = {
+     PB_DEFINE_CONST_ATTR_RO(MP_QSTR_ble, hubs_VirtualHub_obj_t, ble),
+     #endif
+     PB_DEFINE_CONST_ATTR_RO(MP_QSTR_buttons, hubs_VirtualHub_obj_t, buttons),
++    #if PYBRICKS_HUB_KINEBRICK
++    PB_DEFINE_CONST_ATTR_RO(MP_QSTR_display, hubs_VirtualHub_obj_t, display),
++    PB_DEFINE_CONST_ATTR_RO(MP_QSTR_imu, hubs_VirtualHub_obj_t, imu),
++    PB_DEFINE_CONST_ATTR_RO(MP_QSTR_light, hubs_VirtualHub_obj_t, light),
++    PB_DEFINE_CONST_ATTR_RO(MP_QSTR_speaker, hubs_VirtualHub_obj_t, speaker),
++    #else
+     // PB_DEFINE_CONST_ATTR_RO(MP_QSTR_light, hubs_VirtualHub_obj_t, light),
++    #endif
+     PB_DEFINE_CONST_ATTR_RO(MP_QSTR_screen, hubs_VirtualHub_obj_t, screen),
+     PB_DEFINE_CONST_ATTR_RO(MP_QSTR_system, hubs_VirtualHub_obj_t, system),
+     PB_ATTR_DICT_SENTINEL
+diff --git a/pybricks/pupdevices/pb_type_pupdevices_light.c b/pybricks/pupdevices/pb_type_pupdevices_light.c
+index 516038d..2242b1b 100644
+--- a/pybricks/pupdevices/pb_type_pupdevices_light.c
++++ b/pybricks/pupdevices/pb_type_pupdevices_light.c
+@@ -35,7 +35,14 @@ static mp_obj_t pupdevices_Light_make_new(const mp_obj_type_t *type, size_t n_ar
+     pbio_port_id_t port_id = pb_type_enum_get_value(port_in, &pb_enum_type_Port);
+     pb_assert(pbio_port_get_port(port_id, &port));
+ 
++    #if PYBRICKS_HUB_KINEBRICK
++    // Kinebrick Studio: a light is on a plain motor port, as Motor and DCMotor find it.
++    if (pbio_port_set_mode(port, PBIO_PORT_MODE_QUADRATURE) != PBIO_SUCCESS) {
++        pb_device_set_lego_mode(port);
++    }
++    #else
+     pb_device_set_lego_mode(port);
++    #endif
+ 
+     // Get and initialize DC Motor
+     lego_device_type_id_t id = LEGO_DEVICE_TYPE_ID_LPF2_LIGHT;

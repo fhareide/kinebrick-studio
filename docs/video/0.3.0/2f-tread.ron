@@ -1,0 +1,20 @@
+// Chapter 2. Record at 3840x2160 and crop the view.
+(
+    title: "Tread",
+    summary: "A tread runs round its wheels.",
+    model: "examples/wip/Tread.ldr",
+    camera: "0.75;0.55;0.9",
+    simulate: true,
+    steps: [
+        (
+            title: "Play",
+            text: "A tread runs round its wheels.",
+            actions: ["play", "camera-to:1.15;0.4;0.45;6", "wait:6.5"],
+        ),
+        (
+            title: "Orbit",
+            text: "The camera turns round it while it runs.",
+            actions: ["orbit:90;8;smooth", "wait:8.5"],
+        ),
+    ],
+)

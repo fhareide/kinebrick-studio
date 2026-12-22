@@ -1,0 +1,52 @@
+0 Linear actuator: the orange input at its back turns a screw that moves the piston. In Build press D and drag the orange input round to push the blue rocker out or pull it in; the rocker itself will not move the actuator.
+0 Name: Linear actuator.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK VERSION 1 library=2026-09
+0 !KINEBRICK ID p1 of=32278.dat at=0,0,0
+1 4 0.0000 0.0000 0.0000 -0 0 1 1 0 0 0 1 0 32278.dat
+1 1 46.783065 -58.526135 20 0.975436 0 -0.220282 -0.220282 0 -0.975436 0 1 0 32524.dat
+0 !KINEBRICK SPRING BEGIN id=s1
+0 !KINEBRICK SPRING part=92693c01-f1 colour=71 a=0,0,0 b=0,0,120 pin=1,0,0 min=120 max=180 rest=120 screw=92695 lead=3.037974683544304
+0 !KINEBRICK SPRING piece=92693c01 colour=16 at=0,0,0 follows=a
+0 !KINEBRICK SPRING piece=92695 colour=25 at=0,0,30 follows=a
+0 !KINEBRICK SPRING piece=92696 colour=72 at=0,0,120 follows=b
+0 !KINEBRICK SPRING end=p5 at=30,0,0 axis=1,0,0
+0 !KINEBRICK SPRING end=p3 at=0,0,0 axis=1,0,0
+0 !KINEBRICK GENERATED BEGIN hash=39400495aabbc8a7
+1 71 -60 0 40 0 -0.705557 0.708654 0 -0.708654 -0.705557 1 0 0 92693c01.dat
+1 25 -38.74 -21.167 40 0 -0.705557 0.708654 0 -0.708654 -0.705557 1 0 0 92695.dat
+1 72 37.972 -97.544 40 0 -0.705557 0.708654 0 -0.708654 -0.705557 1 0 0 92696.dat
+0 !KINEBRICK GENERATED END
+0 !KINEBRICK SPRING END
+0 !KINEBRICK ID p5 of=32002.dat at=-60,0,10
+1 19 -60 0 10 0 0 -1 0 1 0 1 0 0 32002.dat
+1 19 -60 0 70 0 0 1 0 1 0 -1 0 0 32002.dat
+1 4 0 0 80 0 0 1 1 0 0 0 1 0 32278.dat
+0 !KINEBRICK ID p3 of=32556b.dat at=37.972,-97.544,40
+1 19 37.972 -97.544 40 0 0 -1 0 1 0 1 0 0 32556b.dat
+1 1 46.7832 -58.526542 60 -0.975436 0 -0.22028 0.22028 0 -0.975436 0 -1 0 32524.dat
+1 71 60 -0.000382 70 0 0 -1 0 1 0 1 0 0 3673.dat
+1 71 60 0 10 0 0 1 0 1 0 -1 0 0 3673.dat
+1 4 -120 0 20 0 0 1 1 0 0 0 1 0 32523.dat
+1 4 -120 0 40 0 0 1 1 0 0 0 1 0 32523.dat
+1 4 -120 0 60 0 0 1 1 0 0 0 1 0 32523.dat
+1 1 -140 0 20 0 0 -1 0 1 0 1 0 0 6558.dat
+1 0 -140 0 70 0 0 -1 0 1 0 1 0 0 2780.dat
+1 1 -100 0 20 0 0 -1 0 1 0 1 0 0 6558.dat
+1 0 -100 0 70 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 -120 0 10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 1 -120 0 60 0 0 -1 0 1 0 1 0 0 6558.dat
+1 4 120 0 20 0 0 1 1 0 0 0 1 0 32523.dat
+1 4 120 0 40 0 0 1 1 0 0 0 1 0 32523.dat
+1 4 120 0 60 0 0 1 1 0 0 0 1 0 32523.dat
+1 1 100 0 20 0 0 -1 0 1 0 1 0 0 6558.dat
+1 0 100 0 70 0 0 -1 0 1 0 1 0 0 2780.dat
+1 1 140 0 20 0 0 -1 0 1 0 1 0 0 6558.dat
+1 0 140 0 70 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 120 0 10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 1 120 0 60 0 0 -1 0 1 0 1 0 0 6558.dat
+0 !KINEBRICK TIMELINE length=10 loop=1 use=timeline
+0 !KINEBRICK TRACK part=s1.1 rate=4 keys=0:30,5:-30
+0 !KINEBRICK GROUND p1

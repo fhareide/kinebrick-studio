@@ -1,0 +1,7 @@
+// Minifig Soccer Ball: the same size as the basketball (35.5 LDU, 14.2 mm across).
+(
+    schema: 1,
+    provenance: Some("from-description"),
+    ball: Some((mass_g: 1.5)),
+    notes: Some("Mass from S08 (about 1.5 g); to verify by weighing."),
+)

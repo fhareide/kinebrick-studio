@@ -1,0 +1,8 @@
+0 A 60-tooth turntable driven by a 24T gear (behind, turned half a tooth) and a worm (in front)
+0 Name: turntable-60-gears.ldr
+0 Author: Kinebrick Studio test models
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+1 71 0 0 0 1 0 0 0 1 0 0 0 1 18939.dat
+1 0 0 0 0 1 0 0 0 1 0 0 0 1 18938.dat
+1 71 0 2.5 -105 0.991445 -0.130526 0 0 0 1 -0.130526 -0.991445 0 3648b.dat
+1 71 0 2.5 85 0 0 1 0 1 0 -1 0 0 4716.dat

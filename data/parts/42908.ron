@@ -1,0 +1,15 @@
+// Electric RC Race Buggy Motor
+(
+    schema: 1,
+    provenance: Some("from-description"),
+    notes: Some("Output position from the resolved axle connector. rpm is the no-load speed at 9 V from data/motors.ron, used only for ideal drivers until the real motor model (S07, P6). Only the outer output (x = -40) is driven; the inner one (x = 0) turns 23:17 faster."),
+    features: [
+        Motor((
+            id: "motor",
+            model: "9v_5292",
+            outputs: [(-40, 0, 40)],
+            rpm: 1240,
+            rotor: Some("991.dat"),
+        )),
+    ],
+)

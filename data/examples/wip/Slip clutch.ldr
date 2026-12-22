@@ -1,0 +1,20 @@
+0 Slip clutch: the timeline turns the axle with the 24-tooth clutch gear (dark grey centre), and the gear beside it can only turn a quarter turn either way (a limit). At the limit the clutch gear slips on its axle instead of stalling, and grips again on the way back. Switch to Simulate and play. Lock the clutch in the Mechanism pane to see it jam instead.
+0 Name: Slip clutch.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK VERSION 1 library=2026-09
+0 !KINEBRICK ID p1 of=32524.dat at=0,0,0
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 32524.dat
+1 14 0 20 0 1 0 0 0 1 0 0 0 1 32524.dat
+1 0 0 10 -60 0 -1 0 1 0 0 0 0 1 2780.dat
+1 0 0 10 60 0 -1 0 1 0 0 0 0 1 2780.dat
+0 !KINEBRICK ID p4 of=3705.dat at=0,-10,-20
+1 71 0 -10 -20 0 -1 0 1 0 0 0 0 1 3705.dat
+1 72 0 -30 -20 1 0 0 0 0 1 0 -1 0 76019.dat
+0 !KINEBRICK ID p5 of=3705.dat at=0,-10,40
+1 71 0 -10 40 0 -1 0 1 0 0 0 0 1 3705.dat
+1 14 0 -30 40 1 0 0 0 0 1 0 -1 0 3648b.dat
+0 !KINEBRICK LIMIT a=p1 b=p5 min=-90 max=90
+0 !KINEBRICK TIMELINE length=10 loop=1
+0 !KINEBRICK TRACK part=p4 keys=0:10,5:10,5.01:-10,10:-10

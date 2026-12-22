@@ -1,0 +1,15 @@
+// Technic Wedge Belt Wheel - Reinforced
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Round groove: bottom r 27.49 at z 0, r 28.75 at z ±2.1, rims r 30 from z ±2.5 to ±4.38 (measured from the triangles of s/4185bs01, as 4185a)."),
+    features: [
+        Pulley((
+            id: "pulley",
+            groove_radius: 27.5,
+            center: (0, 0, 0),
+            axis: (0, 0, 1),
+            width: 5,
+        )),
+    ],
+)

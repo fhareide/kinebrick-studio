@@ -1,0 +1,21 @@
+// Wheel Rim  8 x 11.2 with Centre Groove
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("Axis along Z, faces at z = ±10, outer radius 14 (11.2 mm), a centre groove at z = -1..1 that the ridge of a 50951 tyre sits in. The seat (group rim11_8, ours: LDCad has no tyre data for this rim) runs the whole width, so a tyre holds whichever way round it is fitted. The pin hole is LDCad's, kept here because the seat lies on its line."),
+    connectors: [
+        (
+            id: "hole",
+            pos: (0, 0, 10),
+            axis: (0, 0, -1),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 8, length: 2), (kind: Round, radius: 6, length: 16), (kind: Round, radius: 8, length: 2)]),
+        ),
+        (
+            id: "seat",
+            pos: (0, 0, 10),
+            axis: (0, 0, -1),
+            group: Some("rim11_8"),
+            shape: Cyl(gender: Male, sections: [(kind: Axle, radius: 14, length: 20)]),
+        ),
+    ],
+)

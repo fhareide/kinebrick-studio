@@ -1,0 +1,31 @@
+0 Gear Up
+0 Name: gear_up.ldr
+0 Author: Kinebrick
+0 !KINEBRICK LEVEL name="Gear Up" balls=2 time=12
+0 !KINEBRICK BALLSOURCE at=20,-220,0 count=3 rate=1 spread=6
+0 !KINEBRICK BALLSINK at=-55,-12,0 size=100,24,100
+0 !KINEBRICK RULE parts=3705.dat:1,4519.dat:1,3647.dat:1,3648b.dat:1,6632.dat:1 motors=0
+0 // The motor is beside the trough, out of reach of the balls, and too fast. Carry its turning over
+0 // with gears (8 teeth driving 24, a third the speed) to an axle through the trough wall, and put a
+0 // paddle on that axle.
+0 !KINEBRICK LOCKED BEGIN
+1 71 0 0 0 1 0 0 0 1 0 0 0 1 3811.dat
+0 // The trough: a floor two bricks high from x 0 to 80, walls three bricks high; the near wall's top
+0 // brick has holes.
+1 72 40 -24 -20 1 0 0 0 1 0 0 0 1 3001.dat
+1 72 40 -24 20 1 0 0 0 1 0 0 0 1 3001.dat
+1 72 40 -48 -20 1 0 0 0 1 0 0 0 1 3001.dat
+1 72 40 -48 20 1 0 0 0 1 0 0 0 1 3001.dat
+1 15 40 -72 -30 1 0 0 0 1 0 0 0 1 3008.dat
+1 15 40 -96 -30 1 0 0 0 1 0 0 0 1 3008.dat
+1 15 40 -120 -30 1 0 0 0 1 0 0 0 1 3008.dat
+1 15 40 -72 30 1 0 0 0 1 0 0 0 1 3008.dat
+1 15 40 -96 30 1 0 0 0 1 0 0 0 1 3008.dat
+1 15 40 -120 30 1 0 0 0 1 0 0 0 1 3702.dat
+0 // The motor on its pillar beside the trough's end, its output facing the trough.
+1 72 80 -24 120 0 0 1 0 1 0 -1 0 0 3001.dat
+1 72 80 -48 120 0 0 1 0 1 0 -1 0 0 3001.dat
+1 72 80 -72 120 0 0 1 0 1 0 -1 0 0 3001.dat
+1 72 80 -80 120 0 0 1 0 1 0 -1 0 0 3020.dat
+1 7 80 -110 60 1 0 0 0 1 0 0 0 1 58120.dat
+0 !KINEBRICK LOCKED END

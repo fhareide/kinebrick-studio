@@ -1,0 +1,13 @@
+0 ~Powered Up Cable Segment (Kinebrick Studio donor)
+0 Name: kb-pupcable-seg.dat
+0 Author: Kinebrick Studio
+0 !LDRAW_ORG Unofficial_Part
+0 BFC CERTIFY CCW
+0 // One LDU of the flat six-wire Powered Up (PF 2.0) ribbon along +Y, scaled along Y to any
+0 // length: six wires side by side across Z, 18.9 wide and 4.2 thick, as the plug's stub.
+1 16 0 0 -7.35 2.08 0 0 0 1 0 0 0 1.47 4-4cyli.dat
+1 16 0 0 -4.41 2.08 0 0 0 1 0 0 0 1.47 4-4cyli.dat
+1 16 0 0 -1.47 2.08 0 0 0 1 0 0 0 1.47 4-4cyli.dat
+1 16 0 0 1.47 2.08 0 0 0 1 0 0 0 1.47 4-4cyli.dat
+1 16 0 0 4.41 2.08 0 0 0 1 0 0 0 1.47 4-4cyli.dat
+1 16 0 0 7.35 2.08 0 0 0 1 0 0 0 1.47 4-4cyli.dat

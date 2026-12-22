@@ -1,0 +1,19 @@
+// Technic Gear  4 Knob
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("Four rounded knobs (tips at radius 30, z = -7..7, one on +X; the hub between them reaches out to about radius 10; measured with `cargo xtask radial 32072.dat z 28`). Two knob wheels mesh 1:1, side by side 40 LDU apart or crossed at a right angle. The pitch radius is nominal: halfway out along a knob."),
+    features: [
+        Gear((
+            id: "gear",
+            teeth: 4,
+            kind: Knob,
+            center: (0, 0, 0),
+            axis: (0, 0, 1),
+            pitch_radius: 20,
+            face_width: 14,
+            tooth_phase_deg: 0,
+            ref_dir: Some((1, 0, 0)),
+        )),
+    ],
+)

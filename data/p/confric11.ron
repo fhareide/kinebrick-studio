@@ -1,0 +1,12 @@
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Friction pin half: collar at y=0, shaft towards -Y."),
+    connectors: [
+        (
+            id: "pin",
+            axis: (0, -1, 0),
+            shape: Cyl(gender: Male, sections: [(kind: Round, radius: 6, length: 20)], friction: true),
+        ),
+    ],
+)

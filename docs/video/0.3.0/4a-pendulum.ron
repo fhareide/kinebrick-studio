@@ -1,0 +1,20 @@
+// Chapter 4, Physics. 4K, cropped.
+(
+    title: "Pendulum",
+    summary: "Gravity: the pendulum swings and slows.",
+    model: "examples/Pendulum.ldr",
+    camera: "0.75;0.45;0.9",
+    simulate: true,
+    steps: [
+        (
+            title: "Play",
+            text: "Gravity: the pendulum swings and slows.",
+            actions: ["play", "camera-to:1.1;0.35;0.7;6", "wait:6.5"],
+        ),
+        (
+            title: "Orbit",
+            text: "The camera turns round it while it runs.",
+            actions: ["orbit:60;8;smooth", "wait:8.5"],
+        ),
+    ],
+)

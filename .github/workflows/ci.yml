@@ -1,0 +1,92 @@
+name: CI
+
+# Pull requests are checked on Linux, with every download's licences collected. The rest runs by hand
+# (Actions tab, or `gh workflow run ci -f windows=true`), to save Actions minutes: in a private
+# repository Windows minutes bill at 2x and macOS at 10x. Release calls it on Linux before building a tag.
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      linux: { description: "Check on Linux", type: boolean, default: true }
+      windows: { description: "Check on Windows (2x minutes)", type: boolean, default: false }
+      macos: { description: "Check on macOS (10x minutes)", type: boolean, default: false }
+      library: { description: "Check against the full LDraw library (Linux)", type: boolean, default: false }
+  workflow_call:
+    inputs:
+      linux: { type: boolean, default: true }
+      windows: { type: boolean, default: false }
+      macos: { type: boolean, default: false }
+      library: { type: boolean, default: false }
+
+# Pull requests from forks run this too: it only reads the code, and has no secrets.
+permissions:
+  contents: read
+
+# A new push to a pull request stops the checks of the one before.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+        exclude:
+          - os: ${{ !inputs.windows && 'windows-latest' || 'none' }}
+          - os: ${{ !inputs.macos && 'macos-latest' || 'none' }}
+          - os: ${{ github.event_name != 'pull_request' && !inputs.linux && 'ubuntu-latest' || 'none' }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+      - name: Linux window-system headers
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libudev-dev
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      - name: Licences of what we ship
+        run: cargo xtask notices
+      - name: wasm32 check (the engine)
+        run: |
+          cargo check -p kb_math -p kb_ldraw --target wasm32-unknown-unknown
+          cargo check -p kb_mesh --no-default-features --target wasm32-unknown-unknown
+          cargo check -p kb_partdata -p kb_connect -p kb_mech --target wasm32-unknown-unknown
+          cargo check -p kb_collide -p kb_physics -p kb_electric -p kb_editor -p kb_sim -p kb_engine --target wasm32-unknown-unknown
+
+  library:
+    # Parses and round-trips the whole official LDraw library (P0 acceptance).
+    if: inputs.library
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Cache month
+        id: month
+        run: echo "month=$(date +%Y-%m)" >> "$GITHUB_OUTPUT"
+      - name: Cache LDraw library (refreshed monthly)
+        id: ldraw
+        uses: actions/cache@v6
+        with:
+          path: ldraw-complete.zip
+          key: ldraw-complete-${{ steps.month.outputs.month }}
+      - name: Download LDraw library
+        if: steps.ldraw.outputs.cache-hit != 'true'
+        run: curl -fsSL -o ldraw-complete.zip https://library.ldraw.org/library/updates/complete.zip
+      - run: cargo xtask library-check --root ldraw-complete.zip
+      - run: cargo xtask index-bench --root ldraw-complete.zip
+      - name: Golden connectivity tests against the real library
+        run: cargo test -p kb_connect -p kb_mech --test golden
+        env:
+          LDRAWDIR: ${{ github.workspace }}/ldraw-complete.zip
+      - run: cargo xtask validate-data --root ldraw-complete.zip

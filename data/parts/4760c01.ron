@@ -1,0 +1,18 @@
+// Electric 9V Battery Box (2847)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Sockets from the 2 x 6 electric studs on top (x +-10, z -70..30): the pose of a 6625c01 plug seated on each 2 x 2 of them. A 9V plug fits any of the four ways."),
+    features: [
+        Electric((
+            id: "power",
+            sockets: [
+                (system: NineV, at: (0, -16, -60), rows: (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+                (system: NineV, at: (0, -16, -40), rows: (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+                (system: NineV, at: (0, -16, -20), rows: (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+                (system: NineV, at: (0, -16, 0), rows: (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+                (system: NineV, at: (0, -16, 20), rows: (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+            ],
+        )),
+    ],
+)

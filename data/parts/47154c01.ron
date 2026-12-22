@@ -1,0 +1,15 @@
+// Electric Technic Motor 9V Geared
+(
+    schema: 1,
+    provenance: Some("from-description"),
+    notes: Some("Output position from the resolved axle connector. rpm is the no-load speed at 9 V from data/motors.ron, used only for ideal drivers until the real motor model (S07, P6)."),
+    features: [
+        Motor((
+            id: "motor",
+            model: "9v_47154",
+            outputs: [(0, 58, -30)],
+            rpm: 460,
+            rotor: Some("47157.dat"),
+        )),
+    ],
+)

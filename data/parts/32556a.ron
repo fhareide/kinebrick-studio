@@ -1,0 +1,14 @@
+// Technic Pin Long without Friction with Single Slot
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("The 2025 redesign draws the middle third (x = -10..10) with plain cylinders and connectslit4, not a connect primitive: only the two connect2 ends (x = -30..-10, 10..30) are pins. This fills the middle so the shaft is one 60 LDU pin."),
+    connectors: [
+        (
+            id: "pin_middle",
+            pos: (-10, 0, 0),
+            axis: (1, 0, 0),
+            shape: Cyl(gender: Male, sections: [(kind: Round, radius: 6, length: 20)], friction: false),
+        ),
+    ],
+)

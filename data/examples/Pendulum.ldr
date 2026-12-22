@@ -1,0 +1,26 @@
+0 Pendulum: a beam on a pin, let go level, swings down and to and fro until its pin's friction stops it. Switch to Simulate and play.
+0 Name: Pendulum.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK VERSION 1 library=2026-09
+0 !KINEBRICK ID p1 of=32278.dat at=0,0,0
+1 71 0 0 0 0 0 1 1 0 0 0 1 0 32278.dat
+1 71 0 0 10 0 0 -1 0 1 0 1 0 0 3673.dat
+0 !KINEBRICK ID p2 of=32524.dat at=60,0,20
+1 1 60 0 20 0 0 1 1 0 0 0 1 0 32524.dat
+1 71 140 80 -20 -1 0 0 0 0 -1 0 -1 0 32526.dat
+1 71 -140 80 -20 1 0 0 0 0 -1 0 1 0 32526.dat
+1 71 140 140 -40 -1 0 0 0 0 1 0 1 0 32525.dat
+1 71 -140 140 -40 -1 0 0 0 0 1 0 1 0 32525.dat
+1 0 140 0 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 120 0 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 -140 0 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 -120 0 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 140 60 -30 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 140 80 -30 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 -140 60 -30 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 -140 80 -30 0 0 -1 0 1 0 1 0 0 2780.dat
+0 !KINEBRICK GROUND p1
+0 !KINEBRICK GRAVITY on
+0 !KINEBRICK WEIGHT part=p2 always

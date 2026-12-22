@@ -1,0 +1,59 @@
+0 Sprung car on the floor: a car with no fixed frame, each axle on an arm that a shock absorber holds down. It stands on a floor. The shocks are built a little short, so when it plays they push the car up: it sways and settles where the springs carry its weight. The timeline then drives its rear axle forward, stops it and drives it back, and the car rocks on its springs each time. Switch to Simulate and play.
+0 Name: Sprung car on the floor.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK ID p1
+1 72 0 0 0 0 0 1 1 0 0 0 1 0 32278.dat
+1 71 -140 0 20 0 0 -1 0 1 0 1 0 0 32556.dat
+1 4 -220 0 50 0 0 1 -1 0 0 0 -1 0 32526.dat
+0 !KINEBRICK ID a1
+1 71 -40 0 10 0 0 -1 0 1 0 1 0 0 3673.dat
+0 !KINEBRICK ID b1
+1 71 -140 -40 30 0 0 -1 0 1 0 1 0 0 3673.dat
+0 !KINEBRICK ID d1
+1 0 -220 0 0 0 0 -1 0 1 0 1 0 0 3707.dat
+1 15 -220 0 -60 1 0 0 0 1 0 0 0 1 55982.dat
+1 0 -220 0 -65 1 0 0 0 1 0 0 0 1 30648.dat
+1 15 -220 0 60 -1 0 0 0 1 0 0 0 -1 55982.dat
+1 0 -220 0 65 -1 0 0 0 1 0 0 0 -1 30648.dat
+1 71 140 0 20 0 0 -1 0 1 0 1 0 0 32556.dat
+1 4 220 0 30 0 0 -1 -1 0 0 0 1 0 32526.dat
+0 !KINEBRICK ID a2
+1 71 40 0 10 0 0 -1 0 1 0 1 0 0 3673.dat
+0 !KINEBRICK ID b2
+1 71 140 -40 30 0 0 -1 0 1 0 1 0 0 3673.dat
+1 0 220 0 0 0 0 -1 0 1 0 1 0 0 3707.dat
+1 15 220 0 -60 1 0 0 0 1 0 0 0 1 55982.dat
+1 0 220 0 -65 1 0 0 0 1 0 0 0 1 30648.dat
+1 15 220 0 60 -1 0 0 0 1 0 0 0 -1 55982.dat
+1 0 220 0 65 -1 0 0 0 1 0 0 0 -1 30648.dat
+0 !KINEBRICK SPRING BEGIN id=s1
+0 !KINEBRICK SPRING part=41838 colour=71 a=0,0,0 b=0,110,0 pin=0,0,1 min=90 max=110 rest=110
+0 !KINEBRICK SPRING piece=4255 colour=16 at=0,0,0 follows=a
+0 !KINEBRICK SPRING piece=4254 colour=0 at=0,110,0 follows=b
+0 !KINEBRICK SPRING piece=41837 colour=494 at=0,56,0 follows=stretch length=44
+0 !KINEBRICK SPRING end=a1 at=10,0,0 axis=1,0,0
+0 !KINEBRICK SPRING end=b1 at=-10,0,0 axis=1,0,0
+0 !KINEBRICK GENERATED BEGIN hash=b9b212b127441f80
+1 71 -40 0 20 -0.371391 -0.928477 0 0.928477 -0.371391 0 0 0 1 4255.dat
+1 0 -140 -40 20 -0.371391 -0.928477 0 0.928477 -0.371391 0 0 0 1 4254.dat
+1 494 -91.995 -20.798 20 -0.371391 -0.880012 0 0.928477 -0.352005 0 0 0 1 41837.dat
+0 !KINEBRICK GENERATED END
+0 !KINEBRICK SPRING END
+0 !KINEBRICK SPRING BEGIN id=s2
+0 !KINEBRICK SPRING part=41838 colour=71 a=0,0,0 b=0,110,0 pin=0,0,1 min=90 max=110 rest=110
+0 !KINEBRICK SPRING piece=4255 colour=16 at=0,0,0 follows=a
+0 !KINEBRICK SPRING piece=4254 colour=0 at=0,110,0 follows=b
+0 !KINEBRICK SPRING piece=41837 colour=494 at=0,56,0 follows=stretch length=44
+0 !KINEBRICK SPRING end=a2 at=10,0,0 axis=1,0,0
+0 !KINEBRICK SPRING end=b2 at=-10,0,0 axis=1,0,0
+0 !KINEBRICK GENERATED BEGIN hash=b0a6fbcc419cc3eb
+1 71 40 0 20 -0.371391 0.928477 0 -0.928477 -0.371391 0 0 0 1 4255.dat
+1 0 140 -40 20 -0.371391 0.928477 0 -0.928477 -0.371391 0 0 0 1 4254.dat
+1 494 91.995 -20.798 20 -0.371391 0.880012 0 -0.928477 -0.352005 0 0 0 1 41837.dat
+0 !KINEBRICK GENERATED END
+0 !KINEBRICK SPRING END
+0 !KINEBRICK FLOOR
+0 !KINEBRICK TIMELINE length=7 loop=1
+0 !KINEBRICK TRACK part=d1 keys=0:0,1:40,3:0,4:-40,6:0

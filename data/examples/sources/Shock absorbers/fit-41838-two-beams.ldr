@@ -1,0 +1,14 @@
+0 A 6.5L shock on a pin between two beams of pins. K takes the pin in line (100 LDU); its grip any pin in the stroke, such as the one 53 degrees off line (the shock is the last part).
+0 Name: fit-41838-two-beams.ldr
+0 Author: Kinebrick Studio examples
+1 72 0 0 0 0 0 1 1 0 0 0 1 0 32278.dat
+1 72 0 -80 0 0 0 1 1 0 0 0 1 0 32278.dat
+1 1 0 0 10 0 0 -1 0 1 0 1 0 0 3673.dat
+1 1 80 0 10 0 0 -1 0 1 0 1 0 0 3673.dat
+1 1 100 0 10 0 0 -1 0 1 0 1 0 0 3673.dat
+1 1 120 0 10 0 0 -1 0 1 0 1 0 0 3673.dat
+1 1 0 -80 10 0 0 -1 0 1 0 1 0 0 3673.dat
+1 1 40 -80 10 0 0 -1 0 1 0 1 0 0 3673.dat
+1 1 60 -80 10 0 0 -1 0 1 0 1 0 0 3673.dat
+1 1 80 -80 10 0 0 -1 0 1 0 1 0 0 3673.dat
+1 71 0 0 20 0 1 0 -1 0 0 0 0 1 41838.dat

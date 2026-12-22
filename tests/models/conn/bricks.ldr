@@ -1,0 +1,8 @@
+0 2x4 brick on a 2x4 brick, a tile on a 2x4 plate (all rigid by studs)
+0 Name: bricks.ldr
+0 Author: Kinebrick Studio test models
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 14 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 1 100 0 0 1 0 0 0 1 0 0 0 1 3020.dat
+1 15 100 -8 0 1 0 0 0 1 0 0 0 1 87079.dat

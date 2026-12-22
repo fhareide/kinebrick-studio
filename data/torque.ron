@@ -1,0 +1,61 @@
+// Static torque readout (plan: docs/plans/static-torque.md): mesh efficiencies, part torque
+// limits and friction-joint drag. Torque in N·cm on the shaft carrying the part.
+//
+// Every value names a key in `sources`; `estimate` marks a number with no measurement behind it
+// (the source then gives the reasoning or the range it was picked from). Replace estimates with
+// measurements as they come (S06, P6).
+(
+    schema: 1,
+    sources: {
+        "roymech": "Roymech, Gear Efficiency table, https://roymech.org/Useful_Tables/Drive/Gear_Efficiency.html (read 2026-10-25): spur 98-99 %, worm 20-98 % by ratio and lead angle, efficiencies multiply along a train",
+        "munafo": "Robert Munafo, LUGNET robotics, 1999, https://news.lugnet.com/robotics/?n=6863 (read 2026-10-25): the 24T clutch gear never slips below 2.5 N·cm and always slips above 5; the range is stamped on the gear",
+        "estimate": "Estimate for LEGO's moulded plastic, loose fits and axles rubbing in their holes; no LEGO measurement found (a Eurobricks thread, topic 188359, measures gearbox efficiency with Powered Up but its numbers were not read)",
+    },
+    efficiency: (
+        spur: (eta: 0.95, source: "estimate", note: Some("Below Roymech's 98-99 % for cut metal gears")),
+        bevel: (eta: 0.90, source: "estimate"),
+        // Driven by the worm. Driven from the wheel a LEGO worm self-locks (reported, not passed).
+        worm: (eta: 0.40, source: "roymech", note: Some("Single start, low lead angle: Roymech's range is 20-98 %; a self-locking worm is under 50 %")),
+        ujoint: (eta: 0.97, source: "estimate"),
+        // A `Ratio` override: a belt or rubber band.
+        ratio: (eta: 0.85, source: "estimate"),
+        // A chain or tread loop, between its wheels.
+        chain: (eta: 0.85, source: "estimate"),
+    ),
+    limits: [
+        (
+            name: "24T clutch gear",
+            parts: ["60c01", "76019", "76244"],
+            kind: Slip,
+            low_ncm: 2.5,
+            high_ncm: 5.0,
+            source: "munafo",
+        ),
+        // GBC modules run 8T gears on a PF Medium motor (11 N·cm stall) as a matter of course;
+        // broken 8T teeth are reported with XL and Buggy motors (about 40 N·cm and up).
+        (
+            name: "8T gear",
+            parts: ["3647", "10928"],
+            kind: Break,
+            low_ncm: 15.0,
+            high_ncm: 40.0,
+            source: "estimate",
+        ),
+        // The old thin 12T bevel skips on a frame that flexes, and wears.
+        (
+            name: "12T bevel gear",
+            parts: ["6589"],
+            kind: Skip,
+            low_ncm: 6.0,
+            high_ncm: 15.0,
+            source: "estimate",
+        ),
+    ],
+    // Drag of one turning joint on a friction pin or axle.
+    friction_joint_ncm: (value: 0.5, source: "estimate"),
+    // Any other turning joint (an axle in its holes): S06 §3's constant part of bushing friction.
+    bushing_ncm: Some((value: 0.02, source: "estimate")),
+    // A shock absorber's spring (S06 §7, plan p6-dynamics §2.7): one rate for every shock until
+    // they are measured; a hard 9.5L shock is said to need about 1 kg to close its 12 mm stroke.
+    shock: Some((k_n_per_mm: 0.5, c_ns_per_m: 1.0, source: "estimate")),
+)

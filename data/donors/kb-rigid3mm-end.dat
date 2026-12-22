@@ -1,0 +1,10 @@
+0 ~Hose Rigid 3mm D. End (Kinebrick Studio donor)
+0 Name: kb-rigid3mm-end.dat
+0 Author: Kinebrick Studio
+0 !LDRAW_ORG Unofficial_Part
+0 BFC CERTIFY CCW
+0 // The cut end at the origin, facing -Y (the tube runs along +Y): the ring between bore and
+0 // outside, and their edges.
+1 16 0 0 0 2 0 0 0 1 0 0 0 2 4-4ring1.dat
+1 24 0 0 0 4 0 0 0 1 0 0 0 4 4-4edge.dat
+1 24 0 0 0 2 0 0 0 1 0 0 0 2 4-4edge.dat

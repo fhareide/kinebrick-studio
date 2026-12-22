@@ -1,0 +1,14 @@
+// ~Technic Shock Absorber  6.5L Piston Rod
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("The rod below the pin hole: a cross axle (axlehol8) from y = -15 to -60, then the piston to the end at y = -80. It slides in the cylinder 4255's rod slot. The pin hole at y = 0 comes from the shadow library."),
+    connectors: [
+        (
+            id: "rod",
+            pos: (0, -15, 0),
+            axis: (0, -1, 0),
+            shape: Cyl(gender: Male, sections: [(kind: Axle, radius: 6, length: 65)]),
+        ),
+    ],
+)

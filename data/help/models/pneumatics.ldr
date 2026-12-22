@@ -1,0 +1,62 @@
+0 FILE pneumatics.ldr
+0 Pneumatics tutorial: a crank works a hand pump, with a tank, a valve and a cylinder that lifts an arm, all on pins and ready for their tubes (Help › Tutorials › Pneumatics).
+0 Name: pneumatics.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK VERSION 1 library=2026-09
+1 72 140 0 0 0 0 1 1 0 0 0 1 0 32278.dat
+0 !KINEBRICK ID p2 of=32556a.dat at=80,0,20
+1 4 80 0 20 0 0 -1 0 1 0 1 0 0 32556a.dat
+0 !KINEBRICK ID d1 of=4519.dat at=240,0,0
+1 0 240 0 0 0 0 -1 0 1 0 1 0 0 4519.dat
+1 71 240 0 20 1 0 0 0 0 -1 0 1 0 41677.dat
+0 !KINEBRICK ID p1 of=3749.dat at=240,-20,35
+1 1 240 -20 35 0 0 1 0 1 0 -1 0 0 3749.dat
+0 !KINEBRICK SPRING BEGIN id=s1
+0 !KINEBRICK SPRING part=2797c01-f1 colour=72 a=0,0,0 b=0,-200,0 pin=1,0,0 min=140 max=200 rest=200
+0 !KINEBRICK SPRING piece=2797c03 colour=16 at=0,0,0 follows=a
+0 !KINEBRICK SPRING piece=2799c01 colour=0 at=0,-200,0 follows=b
+0 !KINEBRICK SPRING piece=70450b colour=494 at=0,-187,0 follows=stretch length=79
+0 !KINEBRICK SPRING end=p2 at=20,0,0 axis=1,0,0
+0 !KINEBRICK SPRING end=p1 at=-5,0,0 axis=-1,0,0
+0 !KINEBRICK GENERATED BEGIN hash=dfb8a9b318902061
+1 72 80 0 40 0 -0.992278 -0.124035 0 0.124035 -0.992278 1 0 0 2797c03.dat
+1 0 240 -20 40 0 -0.992278 -0.124035 0 0.124035 -0.992278 1 0 0 2799c01.dat
+1 494 227.1 -18.388 40 0 -0.505498 -0.124035 0 0.063187 -0.992278 1 0 0 70450b.dat
+0 !KINEBRICK GENERATED END
+0 !KINEBRICK SPRING END
+0 !KINEBRICK ID t1 of=75974.dat at=160,60,20
+1 71 160 60 20 1 0 0 0 1 0 0 0 1 75974.dat
+0 !KINEBRICK ID v1 of=u9417c01.dat at=160,0,-20
+1 72 160 0 -20 0 -1 0 0 0 -1 1 0 0 u9417c01.dat
+0 !KINEBRICK ID l1 of=u9419.dat at=160,0,-20
+1 0 160 0 -20 0 0 -1 0 -1 0 -1 0 0 u9419.dat
+0 !KINEBRICK ID pa of=32556a.dat at=0,0,-25
+1 4 0 0 -25 0 0 -1 0 1 0 1 0 0 32556a.dat
+1 0 60 0 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 4 18.0952 -68.1468 -20 0.851835 0 -0.52381 -0.52381 0 -0.851835 0 1 0 40490.dat
+0 !KINEBRICK ID pp of=32556a.dat at=-13.333,-119.257,-35
+1 4 -13.3333 -119.2570 -35 0 0 -1 0 1 0 1 0 0 32556a.dat
+0 !KINEBRICK SPRING BEGIN id=s2
+0 !KINEBRICK SPRING part=2793c01-f1 colour=72 a=0,0,0 b=0,-188,0 pin=1,0,0 min=120 max=188 rest=188
+0 !KINEBRICK SPRING piece=2793c03 colour=16 at=0,0,0 follows=a
+0 !KINEBRICK SPRING piece=2796c01 colour=0 at=0,-188,0 follows=b
+0 !KINEBRICK SPRING end=pa at=-25,0,0 axis=-1,0,0
+0 !KINEBRICK SPRING end=pp at=-15,0,0 axis=-1,0,0
+0 !KINEBRICK GENERATED BEGIN hash=307b549f5d760f17
+1 72 0 0 -50 0 0.111111 0.993808 0 0.993808 -0.111111 -1 0 0 2793c03.dat
+1 0 -13.333 -119.257 -50 0 0.111111 0.993808 0 0.993808 -0.111111 -1 0 0 2796c01.dat
+0 !KINEBRICK GENERATED END
+0 !KINEBRICK SPRING END
+0 !KINEBRICK TIMELINE length=16 loop=1
+0 !KINEBRICK TRACK part=d1 keys=0:20,0.5:-20,1.5:20,2.5:-20,3.5:20,4.5:-20,5.5:20,6.5:-20,7.5:20,8.5:-20,9.5:20,10.5:-20,11.5:20,12.5:-20,13.5:20,14.5:-20,15.5:20
+0 !KINEBRICK TRACK part=l1 keys=0:0,10:-8,13:8
+1 0 120 0 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 200 0 -10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 50 20 20 -1 0 0 0 -1 0 0 0 1 32291.dat
+1 0 40 0 10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 60 0 10 0 0 -1 0 1 0 1 0 0 2780.dat
+1 0 60 20 20 1 0 0 0 1 0 0 0 1 3704.dat
+1 72 75 20 20 0 1 0 0 0 1 1 0 0 6632.dat
+1 0 80 60 20 1 0 0 0 1 0 0 0 1 3704.dat

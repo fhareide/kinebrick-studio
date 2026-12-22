@@ -1,0 +1,27 @@
+[package]
+name = "kb_mesh"
+description = "Bakes LDraw parts into GPU-ready meshes and flattens models into part instances"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["parallel"]
+parallel = ["dep:rayon", "kb_ldraw/parallel"]
+
+[dependencies]
+kb_ldraw = { workspace = true, default-features = false }
+kb_math.workspace = true
+glam.workspace = true
+serde.workspace = true
+postcard.workspace = true
+smol_str.workspace = true
+bytemuck.workspace = true
+rayon = { workspace = true, optional = true }
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

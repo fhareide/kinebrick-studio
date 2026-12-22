@@ -1,0 +1,20 @@
+// Chapter 4. 4K, cropped.
+(
+    title: "On the floor",
+    summary: "A car on the floor: the rear axle drives, the front axle steers.",
+    model: "cart.ldr",
+    camera: "0.9;0.6;1.7",
+    simulate: true,
+    steps: [
+        (
+            title: "Play",
+            text: "A car on the floor: the rear axle drives, the front axle steers.",
+            actions: ["play", "camera-to:1.2;0.45;1.3;6", "wait:6.5"],
+        ),
+        (
+            title: "Orbit",
+            text: "The camera turns round it while it runs.",
+            actions: ["orbit:60;8;smooth", "wait:8.5"],
+        ),
+    ],
+)

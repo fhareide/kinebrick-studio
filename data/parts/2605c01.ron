@@ -1,0 +1,24 @@
+// Brick  1 x  2 x  2.333 Shock Absorber (Complete)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("End A is the brick 2605's stud at (10, 0, 10): its studs, along the slide, go into what is above it (it is put on, not dragged). End B is the bushing 2606's hole across Z at y = 42. The bushing slides up 16 LDU to y = 26 (the !HELP lines: 34 halfway), the holes 27.86 to 43.17 apart. The spring 70864 is 30 LDU from y = 4 to under the bushing: stretched (its !HELP lines scale it the same way)."),
+    features: [
+        Telescope((
+            id: "shock",
+            a: (10, 0, 10),
+            b: (0, 42, 10),
+            pin: (0, 1, 0),
+            pin_b: Some((0, 0, 1)),
+            slide: Some((0, 1, 0)),
+            min: 27.85677655436824,
+            max: 43.174066289845804,
+            rest: 43.174066289845804,
+            pieces: [
+                (part: "70864", colour: 494, at: (0, 4, 10), follows: Stretch(length: 30)),
+                (part: "2606", colour: 15, at: (0, 42, 10), follows: B),
+                (part: "2605", colour: 16, at: (0, 0, 0), follows: A),
+            ],
+        )),
+    ],
+)

@@ -1,0 +1,36 @@
+// Technic Pneumatic Cylinder  2 x  2 x  5 with 1 Port (Extended)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("End A is the body's pin hole across X at y = 0; end B the rod's at y = -192, 72 LDU in at 127c01-f1. It slides free within its stroke. Bore and rod radii from the body's inner cylinder (estimates for the seals); ports from the air holes in its nipples (validate-data checks them). One port: air pushes the rod out; the load brings it back."),
+    features: [
+        Telescope((
+            id: "shock",
+            a: (0, 0, 0),
+            b: (0, -192, 0),
+            pin: (1, 0, 0),
+            min: 120,
+            max: 192,
+            rest: 192,
+            pieces: [
+                (part: "337", colour: 0, at: (0, -192, 0), follows: B),
+                (part: "128", colour: 16, at: (0, -105, 0), follows: A),
+                (part: "127", colour: 16, at: (0, -96, 0), follows: A),
+                (part: "4701", colour: 16, at: (0, -14, 0), follows: A),
+            ],
+            formed: [
+                (part: "127c01-f1", slide: -72),
+            ],
+            springs: Some(false),
+        )),
+        Air((
+            id: "air",
+            kind: Cylinder,
+            ports: [
+                (id: "extend", at: (0, 0, -35), dir: (0, 0, -1)),
+            ],
+            bore: Some(19),
+            rod: Some(8),
+        )),
+    ],
+)

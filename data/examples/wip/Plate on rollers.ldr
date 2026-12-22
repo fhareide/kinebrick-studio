@@ -1,0 +1,24 @@
+0 Plate on rollers: a plate joined to nothing lies on four tyres. It is set to rest on what is under it, so it has weight: it comes down onto the tyres, and the timeline turns one axle to and fro, which carries it along and back while the other axle rolls under it. Nothing holds it but its weight and the rubber.
+0 Name: Plate on rollers.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK ID p1
+1 71 0 0 -20 0 0 1 1 0 0 0 1 0 40490.dat
+0 !KINEBRICK ID d1
+1 0 -60 0 0 0 0 -1 0 1 0 1 0 0 3707.dat
+1 15 -60 0 -60 1 0 0 0 1 0 0 0 1 55982.dat
+1 0 -60 0 -65 1 0 0 0 1 0 0 0 1 30648.dat
+1 15 -60 0 60 -1 0 0 0 1 0 0 0 -1 55982.dat
+1 0 -60 0 65 -1 0 0 0 1 0 0 0 -1 30648.dat
+1 0 60 0 0 0 0 -1 0 1 0 1 0 0 3707.dat
+1 15 60 0 -60 1 0 0 0 1 0 0 0 1 55982.dat
+1 0 60 0 -65 1 0 0 0 1 0 0 0 1 30648.dat
+1 15 60 0 60 -1 0 0 0 1 0 0 0 -1 55982.dat
+1 0 60 0 65 -1 0 0 0 1 0 0 0 -1 30648.dat
+0 !KINEBRICK ID r1
+1 4 0 -42 0 1 0 0 0 1 0 0 0 1 3028.dat
+0 !KINEBRICK GROUND p1
+0 !KINEBRICK REST r1
+0 !KINEBRICK TIMELINE length=8 loop=1
+0 !KINEBRICK TRACK part=d1 keys=0:6,2:-6,6:6

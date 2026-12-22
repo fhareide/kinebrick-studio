@@ -1,0 +1,15 @@
+0 Stairway
+0 Name: stairway.ldr
+0 Author: Kinebrick
+0 !KINEBRICK LEVEL name="Stairway" balls=3 time=10
+0 !KINEBRICK BALLSOURCE at=-250,-200,0 count=3 rate=1 spread=10
+0 !KINEBRICK BALLSINK at=180,-12,0 size=180,24,180
+0 !KINEBRICK RULE parts=4515.dat:3,3001.dat:4,3008.dat:2 motors=0
+0 // Balls drop on the tower and the goal box is across the baseplate. Build a way down: slope
+0 // bricks, raised on bricks where they need to be.
+0 !KINEBRICK LOCKED BEGIN
+1 71 0 0 0 1 0 0 0 1 0 0 0 1 3811.dat
+1 72 -240 -24 0 0 0 -1 0 1 0 1 0 0 3001.dat
+1 72 -240 -48 0 0 0 -1 0 1 0 1 0 0 3001.dat
+1 72 -240 -72 0 0 0 -1 0 1 0 1 0 0 3001.dat
+0 !KINEBRICK LOCKED END

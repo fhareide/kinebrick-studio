@@ -1,0 +1,7 @@
+0 Two stacked 7L beams joined by one pin (hinge)
+0 Name: beams_one_pin.ldr
+0 Author: Kinebrick Studio test models
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 32524.dat
+1 14 0 20 0 1 0 0 0 1 0 0 0 1 32524.dat
+1 1 0 10 0 0 -1 0 1 0 0 0 0 1 2780.dat

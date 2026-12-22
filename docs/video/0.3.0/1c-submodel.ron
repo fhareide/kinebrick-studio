@@ -1,0 +1,27 @@
+// Chapter 1. Record at 2560x1440.
+(
+    title: "Submodels",
+    summary: "Parts become a submodel that moves as one, and are released again.",
+    model: "submodels.mpd",
+    camera: "0.75;0.5;0.8",
+    steps: [
+        (
+            title: "Make a submodel",
+            text: "Select the parts and make them a submodel.",
+            caption: "Ctrl+G  Make submodel",
+            actions: ["select:0", "wait:0.6", "select:1", "wait:1.0", "ask-submodel", "wait:1.6", "make-submodel:gear-base", "wait:1.0"],
+        ),
+        (
+            title: "It moves as one",
+            text: "Moved, the submodel goes as one piece.",
+            caption: "G  It moves as one",
+            actions: ["g", "taxis:1", "ttype:-16", "tkeep", "wait:1.8"],
+        ),
+        (
+            title: "Release it",
+            text: "Released, its parts are loose parts again, where they stood.",
+            caption: "Ctrl+U  Release submodel",
+            actions: ["release-submodel", "wait:1.5", "none", "select:0", "wait:1.8"],
+        ),
+    ],
+)

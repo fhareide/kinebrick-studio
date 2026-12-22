@@ -1,0 +1,25 @@
+// Technic Shock Absorber 10L Damped (Extended)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Pin holes 180 LDU apart extended, 120 compressed (76320-f2: the rod 32183c02 60 LDU in). The spring 22020 is 86 LDU from y = 84 extended, 26 compressed (22020-f2): stretched from the extended one. validate-data checks the pieces against both variants' lines."),
+    features: [
+        Telescope((
+            id: "shock",
+            a: (0, 0, 0),
+            b: (0, 180, 0),
+            pin: (0, 0, 1),
+            min: 120,
+            max: 180,
+            rest: 180,
+            pieces: [
+                (part: "32181c05", colour: 16, at: (0, 0, 0), follows: A),
+                (part: "32183c02", colour: 0, at: (0, 180, 0), follows: B),
+                (part: "22020-f1", colour: 494, at: (0, 84, 0), follows: Stretch(length: 86)),
+            ],
+            formed: [
+                (part: "76320-f2", slide: -60),
+            ],
+        )),
+    ],
+)

@@ -1,0 +1,15 @@
+// Electric Powered Up Hub (88009)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Ports from the 23807 port inserts in the LDraw part: the pose of a 23816c01 plug pushed in, along its +Z. Keyed: one way only."),
+    features: [
+        Electric((
+            id: "power",
+            sockets: [
+                (system: Pf2, at: (20, 10, -80), rows: (1, 0, 0, 0, 1, 0, 0, 0, 1), turns: 1),
+                (system: Pf2, at: (-20, 10, -80), rows: (1, 0, 0, 0, 1, 0, 0, 0, 1), turns: 1),
+            ],
+        )),
+    ],
+)

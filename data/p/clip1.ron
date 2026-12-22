@@ -1,0 +1,14 @@
+// Vertical Clip for Flags
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("C-clip around a 4 LDU bar along Y, y = -4..4 (2-4cylo drawn inverted). Grips a bar; the part can turn about it."),
+    connectors: [
+        (
+            id: "clip",
+            pos: (0, -4, 0),
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 4, length: 8)]),
+        ),
+    ],
+)

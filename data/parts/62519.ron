@@ -1,0 +1,12 @@
+// Technic Universal Joint 3L Centre
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Cross centre at the origin (its 3326b); it rides with the universal-joint end it sits in."),
+    features: [
+        UJointCross((
+            id: "cross",
+            center: (0, 0, 0),
+        )),
+    ],
+)

@@ -1,0 +1,7 @@
+# Models for `cargo xtask sim-bench` (one path per line; `#` starts a comment): a small linkage
+# model, a mid-size one with many gear trains, and the stress model. They live outside the
+# repository, in the folders the environment variable KB_MODELS lists; a missing one is
+# skipped. Any other relative path is from the workspace root.
+$KB_MODELS/Akiyuki/Hockey Stick Lift/A18021_HockeyStickLift_fix5.ldr
+$KB_MODELS/Akiyuki/Catch And Spin/CatchAndSpin.ldr
+$KB_MODELS/GBC-Tower/GBC-Tower-II.ldr

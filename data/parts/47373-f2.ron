@@ -1,0 +1,30 @@
+// Technic Shock Absorber 11L/9L (in Extended Position, Pre-Tensioned)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Pre-tensioned 47373: the knob 48915 turned a quarter and 13 LDU up, the spring at its stage 48918c01 (83 LDU from y = 81; 48918c03 in 47373-f4, compressed). Pin holes 204 LDU apart extended, 170 compressed (47373-f4). The spring is stretched from c01. validate-data checks the pieces against both variants' lines."),
+    features: [
+        Telescope((
+            id: "shock",
+            a: (0, 0, 0),
+            b: (0, 204, 0),
+            pin: (0, 0, 1),
+            min: 170,
+            max: 204,
+            rest: 204,
+            pieces: [
+                (part: "48912", colour: 16, at: (0, 0, 0), follows: A),
+                (part: "48914", colour: 8, at: (0, 39, 0), follows: A),
+                (part: "48915", colour: 16, at: (0, 13, 0), turn: Some((0, 0, -1, 0, 1, 0, 1, 0, 0)), follows: A),
+                (part: "48918c01", colour: 494, at: (0, 81, 0), turn: Some((0, 0, -1, 0, 1, 0, 1, 0, 0)), follows: Stretch(length: 83)),
+                (part: "u9013", colour: 494, at: (-20.325, 45.5, -8.419), turn: Some((0, 0.739104, 0.306147, 0.8, 0, 0, 0, 0.306147, -0.739104)), follows: A),
+                (part: "u9013", colour: 494, at: (20.325, 45.5, 8.419), turn: Some((0, -0.739104, -0.306147, 0.8, 0, 0, 0, -0.306147, 0.739104)), follows: A),
+                (part: "48913", colour: 16, at: (0, 204, 0), follows: B),
+                (part: "48917", colour: 494, at: (0, 84, 0), follows: B),
+            ],
+            formed: [
+                (part: "47373-f4", slide: -34),
+            ],
+        )),
+    ],
+)

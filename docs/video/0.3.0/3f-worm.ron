@@ -1,0 +1,20 @@
+// Chapter 3, Mechanisms montage. Record at 3840x2160 and crop the view.
+(
+    title: "Worm drive",
+    summary: "The worm turns its wheel, the right way round, seen through the gearbox in X-ray.",
+    model: "examples/wip/Worm drive.ldr",
+    camera: "0.75;0.55;0.9",
+    simulate: true,
+    steps: [
+        (
+            title: "Play",
+            text: "The worm turns its wheel, the right way round.",
+            actions: ["xray", "play", "camera-to:1.15;0.4;0.7;6", "wait:6.5"],
+        ),
+        (
+            title: "Orbit",
+            text: "The camera turns round it while it runs.",
+            actions: ["orbit:75;8;smooth", "wait:8.5"],
+        ),
+    ],
+)

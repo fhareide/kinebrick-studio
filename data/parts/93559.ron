@@ -1,0 +1,13 @@
+// Minifig Hockey Stick with  1.1 L Bar
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("The round 4 LDU shaft runs from the origin along -Y to about y = -80 (the grip segments, then 93559s01), where the blade starts. 78 keeps clear of the flare."),
+    connectors: [
+        (
+            id: "bar",
+            axis: (0, -1, 0),
+            shape: Cyl(gender: Male, sections: [(kind: Round, radius: 4, length: 78)]),
+        ),
+    ],
+)

@@ -1,0 +1,24 @@
+// Technic Steering Link  6L Type 1
+// A ball socket at each end (2739as01 at z = 0 and z = 100): each takes an 8 LDU tow ball
+// (2736, 6628). LDCad's shadow library has no file for it. The rod between them has an axle's
+// cross-section and is drawn with an axle-hole primitive: it is no hole, so what the primitives
+// give is cleared.
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    clear: All,
+    connectors: [
+        (
+            id: "socket-a",
+            pos: (0, 0, 0),
+            axis: (0, 1, 0),
+            shape: Ball(gender: Female, radius: 8),
+        ),
+        (
+            id: "socket-b",
+            pos: (0, 0, 100),
+            axis: (0, 1, 0),
+            shape: Ball(gender: Female, radius: 8),
+        ),
+    ],
+)

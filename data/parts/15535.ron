@@ -1,0 +1,14 @@
+// Tile  2 x  2 Round with Hole
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Central round hole through the tile (4-4ring1/ring2 r6 at the top). It still sits on studs."),
+    takes_studs: Some(true),
+    connectors: [
+        (
+            id: "hole",
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 6, length: 8)]),
+        ),
+    ],
+)

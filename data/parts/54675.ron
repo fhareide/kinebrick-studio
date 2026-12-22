@@ -1,0 +1,19 @@
+// Electric Powered Up Large Angular Motor (SPIKE Prime Large)
+(
+    schema: 1,
+    provenance: Some("from-description"),
+    notes: Some("Cable exit where the coiled cable (u9218c01) starts in the LDraw ...c01 part, in the bare device's frame; its length to the plug is an estimate (no official figure): 625 LDU (25 cm). Output position from the resolved axle connector. rpm is the no-load speed at 9 V from data/motors.ron, used only for ideal drivers until the real motor model (S07, P6)."),
+    features: [
+        Motor((
+            id: "motor",
+            model: "spike_l",
+            outputs: [(0, -40, 0), (0, 20, 0)],
+            rpm: 213,
+            rotor: Some("u9363.dat"),
+        )),
+        Electric((
+            id: "power",
+            cable: Some((system: Pf2, at: (0, 14, 142), dir: (0, 0, 1), up: (0, 1, 0), length: 625)),
+        )),
+    ],
+)

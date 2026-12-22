@@ -1,0 +1,14 @@
+// Train Track 6 Studs Wide Curved
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Curved track, 22.5° of a circle of radius 40 studs (800 LDU) about (0, 0, -800): its ends at x = ±800·sin 11.25°, z = -800·(1 - cos 11.25°). Sixteen make a circle. Its centre line is the path a vehicle on the track follows."),
+    features: [
+        Track((
+            id: "track",
+            from: (-156.0722, 0, -15.3718),
+            to: (156.0722, 0, -15.3718),
+            centre: Some((0, 0, -800)),
+        )),
+    ],
+)

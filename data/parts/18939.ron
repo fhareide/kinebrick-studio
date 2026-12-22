@@ -1,0 +1,14 @@
+// Technic Turntable 60 Tooth Bottom
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("The top's skirt turns in its ring bearing (inner radius 37, y = -4..10) about the centre."),
+    connectors: [
+        (
+            id: "bearing",
+            pos: (0, -4, 0),
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 37, length: 14)]),
+        ),
+    ],
+)

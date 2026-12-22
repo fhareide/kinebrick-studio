@@ -1,0 +1,12 @@
+// Electric Power Functions Train Motor (88002)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Cable exit from the device's 58124s03 stub in the LDraw part: where its wire leaves it, which way, and the ribbon's thin side. Its length to the plug is an estimate (no official figure): 540 LDU for PF (27 studs, measured on an XL motor), 625 for Powered Up (25 cm)."),
+    features: [
+        Electric((
+            id: "power",
+            cable: Some((system: Pf, at: (0, 5.5, 60), dir: (0, 0, 1), up: (0, 1, 0), length: 540)),
+        )),
+    ],
+)

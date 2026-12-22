@@ -1,0 +1,13 @@
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Axle hole perimeter, unit length along +Y; parts scale Y to the hole length. Inside axlehole/axl2hole the duplicate merges with theirs."),
+    connectors: [
+        (
+            id: "axlehole",
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Axle, radius: 6, length: 1)]),
+            scale: AxisOnly,
+        ),
+    ],
+)

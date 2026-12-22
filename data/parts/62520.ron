@@ -1,0 +1,14 @@
+// Technic Universal Joint 3L End
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Cross centre at the origin; the shaft (axle hole z = 10..30) points away along +Z; the fork prongs at x = ±6.4..9 hold the cross pin along X."),
+    features: [
+        UJoint((
+            id: "ujoint",
+            center: (0, 0, 0),
+            axis: (0, 0, 1),
+            yoke: Some((1, 0, 0)),
+        )),
+    ],
+)

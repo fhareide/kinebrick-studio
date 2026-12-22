@@ -1,0 +1,15 @@
+// Tyre  6/ 30 x 11
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("Axis along Z, faces at z = ±8, outer radius 19. The bore is radius 14 with a radius-12 ridge at z = -1..1 that sits in the centre groove of a 42610 rim. The bore (group rim11_8) is symmetric about z = 0, so the tyre holds on its rim whichever way round it is fitted."),
+    connectors: [
+        (
+            id: "bore",
+            pos: (0, 0, 8),
+            axis: (0, 0, -1),
+            group: Some("rim11_8"),
+            shape: Cyl(gender: Female, sections: [(kind: Axle, radius: 14, length: 16)]),
+        ),
+    ],
+)

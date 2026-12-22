@@ -1,0 +1,15 @@
+// Chapter 2. Record at 2560x1440.
+(
+    title: "Cables",
+    summary: "A cable wires a motor to its battery box.",
+    model: "cable.ldr",
+    camera: "0.6;0.6;0.7",
+    steps: [
+        (
+            title: "Cable",
+            text: "Select both and add a cable; it finds the plugs.",
+            caption: "Select both, then Cable",
+            actions: ["select:0", "select:1", "wait:0.8", "cable", "wait:2.2", "curvekeep", "wait:1.5"],
+        ),
+    ],
+)

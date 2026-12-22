@@ -1,0 +1,36 @@
+// Technic Bush with Two Flanges
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("The flange at z = 7..10 (bush.dat's) has four grooves at 45°, where studs one stud diagonally from the axis fit: stood on a studded top between four studs, it is wedged fast. The grooves (z = 6..10, stud-sized) take studs only all four together. The other flange is smooth."),
+    connectors: [
+        (
+            id: "groove1",
+            pos: (10, 10, 10),
+            axis: (0, 0, -1),
+            group: Some("stud-groove"),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 6, length: 4)]),
+        ),
+        (
+            id: "groove2",
+            pos: (-10, 10, 10),
+            axis: (0, 0, -1),
+            group: Some("stud-groove"),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 6, length: 4)]),
+        ),
+        (
+            id: "groove3",
+            pos: (-10, -10, 10),
+            axis: (0, 0, -1),
+            group: Some("stud-groove"),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 6, length: 4)]),
+        ),
+        (
+            id: "groove4",
+            pos: (10, -10, 10),
+            axis: (0, 0, -1),
+            group: Some("stud-groove"),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 6, length: 4)]),
+        ),
+    ],
+)

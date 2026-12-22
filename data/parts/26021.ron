@@ -1,0 +1,7 @@
+// Train Base 4 x 5 Roller Coaster
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    takes_studs: Some(false),
+    notes: Some("Takes no studs: its bounding box takes in the wheels' well and the track under it, and a car on its track would be locked to the rail."),
+)

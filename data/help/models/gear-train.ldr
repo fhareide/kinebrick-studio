@@ -1,0 +1,13 @@
+0 A motor and two bare axles in a beam, for the gear train tutorial
+0 Name: gear-train.ldr
+0 Author: Kinebrick Studio tutorials
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK ID p1
+1 4 0.0000 0.0000 0.0000 -0 0 1 1 0 0 0 1 0 32278.dat
+1 0 0.0000 0.0000 -20.0000 0 0 -1 0 1 0 1 0 0 3705.dat
+1 0 40.0000 0.0000 -10.0000 0 0 -1 0 1 0 1 0 0 4519.dat
+0 !KINEBRICK ID p2
+1 71 0.0000 -58.0000 -80.0000 -1 0 0 0 1 0 0 0 -1 47154c01.dat
+0 !KINEBRICK GROUND p1
+0 !KINEBRICK GROUND p2

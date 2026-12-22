@@ -1,0 +1,17 @@
+// Technic Pneumatic T-Piece - Type 2
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Its three nipples join; ports from their air holes (validate-data checks them)."),
+    features: [
+        Air((
+            id: "air",
+            kind: Junction,
+            ports: [
+                (id: "p1", at: (0, 0, 19), dir: (0, 0, 1)),
+                (id: "p2", at: (0, 19, 0), dir: (0, 1, 0)),
+                (id: "p3", at: (0, 0, -19), dir: (0, 0, -1)),
+            ],
+        )),
+    ],
+)

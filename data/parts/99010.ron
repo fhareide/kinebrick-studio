@@ -1,0 +1,27 @@
+// Technic Turntable 28 Tooth Top
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("Its bore (radius 27, y = 6..10) turns on the base's ring about the centre. The 28 teeth (tips at radius 36.8, straight for y = -3..4 and bevelled below to y = 10, one on +Z) mesh like a 28T double bevel. The two pin holes on top come from the shadow library."),
+    connectors: [
+        (
+            id: "bore",
+            pos: (0, 6, 0),
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 27, length: 4)]),
+        ),
+    ],
+    features: [
+        Gear((
+            id: "gear",
+            teeth: 28,
+            kind: DoubleBevel,
+            center: (0, 3.5, 0),
+            axis: (0, 1, 0),
+            pitch_radius: 35,
+            face_width: 13,
+            tooth_phase_deg: 0,
+            ref_dir: Some((0, 0, 1)),
+        )),
+    ],
+)

@@ -1,0 +1,16 @@
+0 Worm drive: a worm turns a 24-tooth gear one tooth per turn, and the gear can never turn the worm back (it holds whatever it lifts). Switch to Simulate and play: the timeline turns the worm. Then drag the gear in drive mode (D): it will not turn the worm.
+0 Name: Worm drive.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK VERSION 1 library=2026-09
+0 !KINEBRICK ID p3 of=4716.dat at=0,0,0
+1 71 0 0 0 1 0 0 0 1 0 0 0 1 4716.dat
+1 71 40 0 0 1 0 0 0 0 1 0 -1 0 3648b.dat
+1 0 0 0 -20 0 0 -1 0 1 0 1 0 0 3706.dat
+1 0 40 0 0 0 -1 0 1 0 0 0 0 1 3705.dat
+0 !KINEBRICK TIMELINE length=10 loop=1
+0 !KINEBRICK TRACK part=p3 keys=0:120
+0 !KINEBRICK ID p1 of=6588.dat at=18,0,0
+1 71 18 0 0 0 -1 0 0 0 -1 1 0 0 6588.dat
+0 !KINEBRICK GROUND p1

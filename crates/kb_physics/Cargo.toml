@@ -1,0 +1,21 @@
+[package]
+name = "kb_physics"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Physics world: GBC balls moved by the kinematic mechanism (S08, P7a)."
+
+[features]
+# Rapier's cross-platform determinism (plan engine-split E3); slower, so Studio goes without.
+deterministic = ["rapier3d-f64/enhanced-determinism"]
+
+[dependencies]
+glam.workspace = true
+serde.workspace = true
+ron.workspace = true
+# Rigid bodies and contact (Apache-2.0). The f64 build shares parry3d-f64 with kb_collide.
+rapier3d-f64 = "0.36.1"
+
+[lints]
+workspace = true

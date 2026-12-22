@@ -1,0 +1,14 @@
+// Technic Turntable 28 Tooth Bottom
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("The top's bore turns on its ring (radius 27, y = 7..10) about the centre. The centre is open."),
+    connectors: [
+        (
+            id: "ring",
+            pos: (0, 7, 0),
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Male, sections: [(kind: Round, radius: 27, length: 3)]),
+        ),
+    ],
+)

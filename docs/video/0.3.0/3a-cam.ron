@@ -1,0 +1,20 @@
+// Chapter 3, Mechanisms montage. Record at 3840x2160 and crop the view.
+(
+    title: "Cam",
+    summary: "A cam lifts its follower, which rests on the lobe by its weight.",
+    model: "examples/Cam.ldr",
+    camera: "0.75;0.55;0.9",
+    simulate: true,
+    steps: [
+        (
+            title: "Play",
+            text: "A cam lifts its follower, which rests on the lobe by its weight.",
+            actions: ["play", "camera-to:1.15;0.4;0.7;6", "wait:6.5"],
+        ),
+        (
+            title: "Orbit",
+            text: "The camera turns round it while it runs.",
+            actions: ["orbit:75;8;smooth", "wait:8.5"],
+        ),
+    ],
+)

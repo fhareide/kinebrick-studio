@@ -1,0 +1,321 @@
+name: Release
+
+# Releases are built in the public fhareide/kinebrick-studio-releases repo, which has free Actions
+# minutes and storage: pushing a `v*` tag here starts it through `tools/hooks/pre-push`. This
+# workflow only runs by hand (it uses this repo's minutes), to get the packages as artifacts.
+on:
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+permissions:
+  contents: write
+
+jobs:
+  # fmt, clippy and tests on Linux; nothing is built for release unless they pass.
+  checks:
+    uses: ./.github/workflows/ci.yml
+    with:
+      linux: true
+
+  # The programs that run programmable hubs' Pybricks programs (`kinebrick-hub`, `mpy-cross`;
+  # tools/hub/build.sh) for Linux, and the files their build generates, which the Windows build
+  # compiles again.
+  hub-linux:
+    needs: checks
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      # Pybricks' build tools (its pyproject's `build` group): images and fonts become C.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get install -y libcairo2 > /dev/null
+          python -m pip install --quiet cairosvg freetype-py gitpython pillow
+      - name: Build the hub programs
+        run: bash tools/hub/build.sh linux dist/hub dist/hub-generated.tar.gz
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hub-linux
+          path: dist/hub/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: hub-generated
+          path: dist/hub-generated.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+
+  # The photoreal renderer (tools/cycles: Cycles and Blender's libraries), shipped as `render/`
+  # beside the app. It is cached by the hash of tools/cycles, so it is built again only when that
+  # changes. The GPU kernels need the CUDA toolkit and the HIP SDK, whose licences the repository
+  # owner accepts by setting the variables KB_CUDA_KERNELS / KB_HIP_KERNELS to `true`; without them
+  # the renderer runs on the CPU (and Metal, which needs no kernels built).
+  renderer:
+    needs: checks
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows-x86_64
+          # Apple silicon only: Cycles 5 has no libraries for Intel Macs.
+          - os: macos-latest
+            name: macos-arm64
+          - os: ubuntu-22.04
+            name: linux-x86_64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    env:
+      CUDA_KERNELS: ${{ vars.KB_CUDA_KERNELS == 'true' && matrix.name != 'macos-arm64' }}
+      HIP_KERNELS: ${{ vars.KB_HIP_KERNELS == 'true' && matrix.name == 'linux-x86_64' }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: cache
+        uses: actions/cache@v6
+        with:
+          path: dist/render
+          key: render-${{ matrix.name }}-${{ hashFiles('tools/cycles/**') }}-cuda${{ env.CUDA_KERNELS }}-hip${{ env.HIP_KERNELS }}
+      - name: Build tools
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          case "$RUNNER_OS" in
+            Linux) sudo apt-get update -qq && sudo apt-get install -y -qq ninja-build git-lfs > /dev/null ;;
+            macOS) brew install --quiet ninja git-lfs ;;
+            Windows) choco install ninja -y --no-progress > /dev/null ;;
+          esac
+          git lfs install --skip-repo
+      # Blender's libraries for this platform: the folders a lean build needs (about 1.8 GB; too
+      # big to cache for three platforms).
+      - name: Fetch Cycles and its libraries
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: python tools/cycles/fetch.py "$RUNNER_TEMP/cycles-build"
+      - uses: Jimver/cuda-toolkit@v0.2.36
+        if: steps.cache.outputs.cache-hit != 'true' && env.CUDA_KERNELS == 'true'
+        with:
+          cuda: "12.9.1"
+          method: network
+          sub-packages: ${{ runner.os == 'Windows' && '["nvcc", "cudart", "visual_studio_integration"]' || '["nvcc", "cudart"]' }}
+      - name: HIP SDK (Linux)
+        if: steps.cache.outputs.cache-hit != 'true' && env.HIP_KERNELS == 'true'
+        run: |
+          # ROCm's apt repository (https://rocm.docs.amd.com/projects/install-on-linux).
+          sudo mkdir -p /etc/apt/keyrings
+          wget -qO- https://repo.radeon.com/rocm/rocm.gpg.key | gpg --dearmor | sudo tee /etc/apt/keyrings/rocm.gpg > /dev/null
+          echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/rocm.gpg] https://repo.radeon.com/rocm/apt/6.4 jammy main" | sudo tee /etc/apt/sources.list.d/rocm.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq hip-dev rocm-llvm-dev > /dev/null
+          echo "HIP_ROOT_DIR=/opt/rocm" >> "$GITHUB_ENV"
+      - name: Build the renderer
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          src="$RUNNER_TEMP/cycles-build"
+          gpu="-DKB_CUDA_BINARIES=$([[ $CUDA_KERNELS == true ]] && echo ON || echo OFF) -DKB_HIP_BINARIES=$([[ $HIP_KERNELS == true ]] && echo ON || echo OFF)"
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            KB_CMAKE_ARGS="$gpu" cmd //c "tools\\cycles\\build-windows.bat $(cygpath -w "$src/cycles") $(cygpath -w "$src/build") $(cygpath -w "$PWD/dist/render")"
+          else
+            cmake -S tools/cycles -B "$src/build" -G Ninja -DCMAKE_BUILD_TYPE=Release -DCYCLES_DIR="$src/cycles" \
+              -DCMAKE_INSTALL_PREFIX="$PWD/dist/render" $gpu
+            cmake --build "$src/build"
+            cmake --install "$src/build" > /dev/null
+          fi
+          du -sh dist/render
+      - name: Try it
+        run: |
+          exe=dist/render/kinebrick-render; [[ "$RUNNER_OS" == Windows ]] && exe="$exe.exe"
+          "$exe" --list-devices
+          # A tar keeps the libraries' symlinks (Linux, macOS), which artifacts do not.
+          tar -C dist -cf dist/render.tar render
+      - uses: actions/upload-artifact@v7
+        with:
+          name: render-${{ matrix.name }}
+          path: dist/render.tar
+          if-no-files-found: error
+          retention-days: 7
+
+  build:
+    needs: [checks, hub-linux, renderer]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: windows-x86_64
+          # Universal binary (Apple silicon + Intel), packaged as an .app in a .dmg.
+          - os: macos-latest
+            name: macos-universal
+          # The oldest supported Ubuntu runner, so the binary runs on older glibc versions too.
+          - os: ubuntu-22.04
+            name: linux-x86_64
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: release-${{ matrix.name }}
+      - name: Linux window-system headers
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libudev-dev
+
+      - name: Version
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then v="${GITHUB_REF_NAME#v}"; else v="$(git rev-parse --short HEAD)"; fi
+          echo "VERSION=$v" >> "$GITHUB_ENV"
+          echo "PKG=kinebrick-studio-$v-${{ matrix.name }}" >> "$GITHUB_ENV"
+
+      - name: Build
+        run: |
+          if [[ "$RUNNER_OS" == macOS ]]; then
+            cargo build --release --locked -p kb_app --target aarch64-apple-darwin
+            cargo build --release --locked -p kb_app --target x86_64-apple-darwin
+          else
+            cargo build --release --locked -p kb_app
+          fi
+
+      - name: Third-party licences
+        run: cargo run --locked -p xtask -- notices dist/THIRD-PARTY-LICENSES.txt
+
+      # The hub programs beside the app (dist/hub): Linux's from the hub-linux job; Windows
+      # compiles that build's generated files with LLVM's clang; macOS builds its own.
+      - uses: actions/download-artifact@v8
+        if: runner.os != 'macOS'
+        with:
+          name: ${{ runner.os == 'Windows' && 'hub-generated' || 'hub-linux' }}
+          path: ${{ runner.os == 'Windows' && 'dist/hub-generated' || 'dist/hub' }}
+      # Pybricks' build tools (its pyproject's `build` group): images and fonts become C.
+      - uses: actions/setup-python@v7
+        if: runner.os == 'macOS'
+        with:
+          python-version: "3.12"
+      - run: |
+          # Apple's make (3.81) does not see the submodule Pybricks' Makefile clones mid-build.
+          brew install --quiet cairo make
+          echo "$(brew --prefix)/opt/make/libexec/gnubin" >> "$GITHUB_PATH"
+          python -m pip install --quiet cairosvg freetype-py gitpython pillow
+          echo "DYLD_FALLBACK_LIBRARY_PATH=$(brew --prefix)/lib" >> "$GITHUB_ENV"
+        if: runner.os == 'macOS'
+      - uses: microsoft/setup-msbuild@v3
+        if: runner.os == 'Windows'
+      - name: Hub programs
+        run: |
+          case "$RUNNER_OS" in
+            Windows)
+              [[ -x "/c/Program Files/LLVM/bin/clang.exe" ]] || choco install llvm -y --no-progress > /dev/null
+              bash tools/hub/build.sh windows dist/hub dist/hub-generated/hub-generated.tar.gz ;;
+            macOS) bash tools/hub/build.sh macos dist/hub ;;
+            # Artifacts lose the executable bit.
+            Linux) chmod +x dist/hub/kinebrick-hub dist/hub/mpy-cross ;;
+          esac
+
+      # The renderer, as `render/` beside the app (macOS: the Apple silicon build).
+      - uses: actions/download-artifact@v8
+        with:
+          name: render-${{ runner.os == 'macOS' && 'macos-arm64' || matrix.name }}
+          path: dist
+      - run: tar -C dist -xf dist/render.tar && rm dist/render.tar
+
+      # Every package holds the executable and the hub programs beside it, the renderer in
+      # `render/`, `data/` (part metadata the app looks for beside it), the README and the licences.
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          mkdir -p "dist/$PKG"
+          cp target/release/kinebrick-studio.exe dist/hub/* "dist/$PKG/"
+          cp -r dist/render data README.md LICENSE-MIT LICENSE-APACHE dist/THIRD-PARTY-LICENSES.txt crates/kb_app/assets/fonts/*-LICENSE.txt "dist/$PKG/"
+          cd dist && 7z a -tzip "$PKG.zip" "$PKG" > /dev/null
+          echo "ASSET=dist/$PKG.zip" >> "$GITHUB_ENV"
+
+      # The per-user installer (packaging/windows), from the same folder as the portable zip.
+      - name: Installer (Windows)
+        if: runner.os == 'Windows'
+        run: |
+          choco install innosetup -y --no-progress > /dev/null
+          "/c/Program Files (x86)/Inno Setup 6/ISCC.exe" -Q "-DAppVersion=$VERSION" "-DSourceDir=$(cygpath -w "$PWD/dist/$PKG")" \
+            "-DOutputBase=$PKG-setup" packaging/windows/kinebrick-studio.iss
+          echo "INSTALLER=dist/$PKG-setup.exe" >> "$GITHUB_ENV"
+
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir -p "dist/$PKG"
+          cp target/release/kinebrick-studio dist/hub/* "dist/$PKG/"
+          cp -a dist/render "dist/$PKG/"
+          cp -r data README.md LICENSE-MIT LICENSE-APACHE dist/THIRD-PARTY-LICENSES.txt crates/kb_app/assets/fonts/*-LICENSE.txt "dist/$PKG/"
+          tar -C dist -czf "dist/$PKG.tar.gz" "$PKG"
+          echo "ASSET=dist/$PKG.tar.gz" >> "$GITHUB_ENV"
+
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          app="dist/Kinebrick Studio.app"
+          mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+          lipo -create -output "$app/Contents/MacOS/kinebrick-studio" \
+            target/aarch64-apple-darwin/release/kinebrick-studio target/x86_64-apple-darwin/release/kinebrick-studio
+          cp dist/hub/kinebrick-hub dist/hub/mpy-cross "$app/Contents/MacOS/"
+          cp -a dist/render "$app/Contents/MacOS/"
+          cp -r data README.md LICENSE-MIT LICENSE-APACHE dist/THIRD-PARTY-LICENSES.txt crates/kb_app/assets/fonts/*-LICENSE.txt dist/hub/PYBRICKS-LICENSE.txt "$app/Contents/Resources/"
+          cp crates/kb_app/assets/logo/kinebrick-studio.icns "$app/Contents/Resources/"
+          cat > "$app/Contents/Info.plist" <<EOF
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>Kinebrick Studio</string>
+            <key>CFBundleDisplayName</key><string>Kinebrick Studio</string>
+            <key>CFBundleIdentifier</key><string>io.github.fhareide.kinebrick-studio</string>
+            <key>CFBundleExecutable</key><string>kinebrick-studio</string>
+            <key>CFBundleIconFile</key><string>kinebrick-studio</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+            <key>CFBundleVersion</key><string>${VERSION}</string>
+            <key>LSMinimumSystemVersion</key><string>11.0</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          EOF
+          # Ad-hoc signature: not notarized, so the first launch needs right-click > Open. The
+          # hub programs are signed on their own first (the app starts them).
+          codesign --force --sign - "$app/Contents/MacOS/kinebrick-hub" "$app/Contents/MacOS/mpy-cross"
+          find "$app/Contents/MacOS/render" -name "*.dylib" -exec codesign --force --sign - {} +
+          codesign --force --sign - "$app/Contents/MacOS/render/kinebrick-render"
+          codesign --force --deep --sign - "$app"
+          hdiutil create -volname "Kinebrick Studio" -srcfolder "$app" -ov -format UDZO "dist/$PKG.dmg"
+          echo "ASSET=dist/$PKG.dmg" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ env.PKG }}
+          path: ${{ env.ASSET }}
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Windows'
+        with:
+          name: ${{ env.PKG }}-setup
+          path: ${{ env.INSTALLER }}
+          if-no-files-found: error
+          retention-days: 7
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "Kinebrick Studio $GITHUB_REF_NAME" --generate-notes

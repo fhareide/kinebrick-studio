@@ -1,0 +1,17 @@
+// Technic Pneumatic Airtank (Complete)
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Ports from the air holes in its end nipples (validate-data checks them). Volume about 14 ml (16 mm across, 70 mm long: an estimate)."),
+    features: [
+        Air((
+            id: "air",
+            kind: Tank,
+            ports: [
+                (id: "p1", at: (71.9, 29.9, 0), dir: (0.707107, 0.707107, 0)),
+                (id: "p2", at: (-71.9, 29.9, 0), dir: (-0.707107, 0.707107, 0)),
+            ],
+            volume: Some(220000),
+        )),
+    ],
+)

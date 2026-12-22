@@ -1,0 +1,25 @@
+0 A fitted 6.5L shock swinging an arm in Simulate. It is fitted 2 LDU short of rest: play, and its spring swings the arm until it is 110 LDU long.
+0 Name: simulate-41838-arm.ldr
+0 Author: Kinebrick Studio examples
+0 !KINEBRICK ID g1
+1 72 140 0 0 0 0 1 1 0 0 0 1 0 32278.dat
+0 !KINEBRICK ID p2
+1 1 0 0 10 0 0 -1 0 1 0 1 0 0 3673.dat
+1 4 100 0 20 0 0 -1 0 1 0 1 0 0 32556.dat
+1 14 100 -140 40 -1 0 0 0 0 1 0 1 0 32278.dat
+0 !KINEBRICK ID p1
+1 1 100 -40 30 0 0 -1 0 1 0 1 0 0 3673.dat
+0 !KINEBRICK SPRING BEGIN id=s1
+0 !KINEBRICK SPRING part=41838 colour=71 a=0,0,0 b=0,110,0 pin=0,0,1 min=90 max=110 rest=110
+0 !KINEBRICK SPRING piece=4255 colour=16 at=0,0,0 follows=a
+0 !KINEBRICK SPRING piece=4254 colour=0 at=0,110,0 follows=b
+0 !KINEBRICK SPRING piece=41837 colour=494 at=0,56,0 follows=stretch length=44
+0 !KINEBRICK SPRING end=p2 at=10,0,0 axis=1,0,0
+0 !KINEBRICK SPRING end=p1 at=-10,0,0 axis=1,0,0
+0 !KINEBRICK GENERATED BEGIN hash=b2737ae4481b295f
+1 71 0 0 20 -0.371391 0.928477 0 -0.928477 -0.371391 0 0 0 1 4255.dat
+1 0 100 -40 20 -0.371391 0.928477 0 -0.928477 -0.371391 0 0 0 1 4254.dat
+1 494 51.995 -20.798 20 -0.371391 0.880012 0 -0.928477 -0.352005 0 0 0 1 41837.dat
+0 !KINEBRICK GENERATED END
+0 !KINEBRICK SPRING END
+0 !KINEBRICK GROUND g1

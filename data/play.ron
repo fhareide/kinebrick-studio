@@ -1,0 +1,23 @@
+// Play in loop joints (plan: docs/plans/sim-engine.md, SE6): how far open a joint that closes a
+// loop may stay before the loop binds, in LDU (1 LDU = 0.4 mm), by the kind of joint. A loop that
+// stays open by no more than this runs and is reported as strained.
+//
+// Every value names a key in `sources`; `estimate` marks a number with no measurement behind it.
+// Replace estimates with measurements as they come. A model sets its own for one joint with
+// `0 !KINEBRICK PLAY a=… b=… ldu=…`.
+(
+    schema: 1,
+    sources: {
+        "estimate": "Estimate, not measured: a Technic pin hole is about 4.85 mm across and a pin or axle 4.75 to 4.8 mm, which leaves 0.05 to 0.1 mm (0.125 to 0.25 LDU); sliding fits and joints of several parts are taken as looser",
+    },
+    // A pin in a hole, or an axle held in place: it turns.
+    pin: (ldu: 0.125, source: "estimate"),
+    // An axle in a round hole: it turns and slides.
+    axle: (ldu: 0.25, source: "estimate"),
+    // A part guided along parallel axles: it slides.
+    slide: (ldu: 0.25, source: "estimate"),
+    // A universal joint's cross between its two forks.
+    ujoint: (ldu: 0.25, source: "estimate"),
+    // A roller in a channel (a scotch yoke).
+    channel: (ldu: 0.5, source: "estimate", note: Some("The channel is wider than its roller by design")),
+)

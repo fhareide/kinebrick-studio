@@ -1,0 +1,23 @@
+// Electric Technic Motor 9V (2838, fast, unreduced output)
+(
+    schema: 1,
+    provenance: Some("from-description"),
+    notes: Some("Output position from the resolved axle connector. rpm is the no-load speed at 9 V from data/motors.ron, used only for ideal drivers until the real motor model (S07, P6)."),
+    features: [
+        Motor((
+            id: "motor",
+            model: "9v_2838",
+            outputs: [(0, 26, -55)],
+            rpm: 4100,
+            rotor: Some("2839a.dat"),
+        )),
+        Electric((
+            id: "power",
+            sockets: [
+                (system: NineV, at: (0, 56, -20), rows: (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+                (system: NineV, at: (0, 56, 0), rows: (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+                (system: NineV, at: (0, 56, 20), rows: (1, 0, 0, 0, 1, 0, 0, 0, 1)),
+            ],
+        )),
+    ],
+)

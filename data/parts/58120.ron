@@ -1,0 +1,20 @@
+// Electric Power Functions Medium Motor
+(
+    schema: 1,
+    provenance: Some("from-description"),
+    notes: Some("Output position from the resolved axle connector. rpm is an approximate no-load speed at nominal voltage, used only for ideal drivers until the real motor model (S07, P6). The underside has anti-stud tubes (stud3 in 59143) but no studs of its own, so it takes studs explicitly: a motor pressed onto a plate is mounted by it."),
+    takes_studs: Some(true),
+    features: [
+        Motor((
+            id: "motor",
+            model: "pf_m",
+            outputs: [(0, 0, 10)],
+            rpm: 405,
+            rotor: Some("47157.dat"),
+        )),
+        Electric((
+            id: "power",
+            cable: Some((system: Pf, at: (0, -23, 118), dir: (0, -0.707107, 0.707107), up: (0, 0.707107, 0.707107), length: 540)),
+        )),
+    ],
+)

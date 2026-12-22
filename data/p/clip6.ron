@@ -1,0 +1,14 @@
+// Clip Horizontal with Rounded Sides
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Clip around a 4 LDU bar along X, x = 4..-4 at (y 2, z 0) (5-8cyli), like clip3."),
+    connectors: [
+        (
+            id: "clip",
+            pos: (4, 2, 0),
+            axis: (-1, 0, 0),
+            shape: Cyl(gender: Female, sections: [(kind: Round, radius: 4, length: 8)]),
+        ),
+    ],
+)

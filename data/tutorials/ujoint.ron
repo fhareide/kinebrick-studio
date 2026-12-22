@@ -1,0 +1,43 @@
+// Fit a universal joint between two axles and turn it. Format: data/tutorials/README.md.
+(
+    title: "Kinebrick Studio: universal joints",
+    summary: "Put a universal joint on an axle, fit it to a second axle at an angle and turn the first: the second turns with it, round the corner.",
+    model: "ujoint.ldr",
+    camera: "0.9;0.7;0.6",
+    thumbnail: 2,
+    steps: [
+        (
+            title: "Select the universal joint",
+            text: "The Palette's Universal joints category has only complete joints: the ends and the cross come in one piece. One is already on the end of the gear's axle; the second axle comes in 30° off, through its cross. {key:click} the joint to select it.",
+            caption: "Click the joint",
+            actions: ["select:3", "wait:3.0"],
+            expect: ["selected:3"],
+        ),
+        (
+            title: "Fit it",
+            text: "Press {key:fit_shock} (Fit U-joint on the context bar). The end on the gear's axle stays put; the free end bends about the cross onto the axle most in line with it, up to 45°. The joint becomes a U-joint helper: its pieces follow the axles from now on.",
+            caption: "{key:fit_shock}  Fit U-joint",
+            actions: ["fitujoint", "wait:5.0"],
+            expect: ["added:62520"],
+        ),
+        (
+            title: "Its grips",
+            text: "A fitted joint shows a grip on its free end. {key:drag} it, and the end snaps to the axles through the cross it can reach (they are ringed while you hold it); let go on one to put it there, or {key:esc} to put it back. With the free end on no axle, a ring round the cross bends the end by hand: drag the ring and the end swings after the pointer, up to 45°.",
+            caption: "Drag the end, or the ring",
+            actions: ["wait:6.0"],
+        ),
+        (
+            title: "Switch to Simulate",
+            text: "Click Simulate at the top. The two ends are coupled as a universal joint: what turns one turns the other.",
+            caption: "Simulate",
+            actions: ["ui:Simulate", "wait:6.0"],
+            expect: ["mode:simulate"],
+        ),
+        (
+            title: "Turn the gear",
+            text: "Select the gear and press {key:drive}, or drag the gear round. The second axle turns with it, round the 30° corner. A real universal joint turns the far side a little unevenly at an angle, and so does this one.",
+            caption: "{key:drive}  Drive",
+            actions: ["drive:2", "wait:8.0"],
+        ),
+    ],
+)

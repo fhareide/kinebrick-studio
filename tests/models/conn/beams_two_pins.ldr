@@ -1,0 +1,8 @@
+0 Two stacked 7L beams joined by two friction pins (rigid)
+0 Name: beams_two_pins.ldr
+0 Author: Kinebrick Studio test models
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 32524.dat
+1 14 0 20 0 1 0 0 0 1 0 0 0 1 32524.dat
+1 1 0 10 -60 0 -1 0 1 0 0 0 0 1 2780.dat
+1 1 0 10 60 0 -1 0 1 0 0 0 0 1 2780.dat

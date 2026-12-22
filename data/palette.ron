@@ -1,0 +1,103 @@
+// The part palette's categories (S12 §6, editor plan decision 5): a Technic-first tree of rule
+// filters over the LDraw library. Read by `kb_editor::palette`.
+//
+// A rule's fields must all match (empty ones are skipped):
+//   category: the header's !CATEGORY (or the description's first word) is one of these
+//   prefix:   the description starts with one of these
+//   all:      the description and keywords contain every one of these
+//   any:      ... at least one of these
+//   not:      ... none of these
+//   parts:    these files match whatever the rest says
+// Text is lowercase with sizes joined ("Technic Beam 5 x 0.5" reads "technic beam 5x0.5") and a
+// space at each end, so " pin " matches the word and "pin" any text holding it. A category with
+// children also lists its children's parts.
+(
+    hide: ["pattern", "sticker", "(formed", "(shortcut", "(needs work)", "(obsolete)",
+        // A universal joint's pieces: the complete joints go in whole and become U-joint helpers.
+        "universal joint 3l end", "universal joint 3l centre", "universal joint centre type", "universal joint 4l end"],
+    categories: [
+        (
+            name: "Beams",
+            rule: Some((prefix: ["Technic Beam", "Technic Liftarm"], not: ["gear rack", "pneumatic"])),
+            children: [
+                (name: "Straight", rule: Some((
+                    prefix: ["Technic Beam", "Technic Liftarm"],
+                    not: ["x0.5", "bent", "triangle", "shaped", "frame", "claw", "split", "offset", "double", "gear", " x ", "x1 ", "x2", "x3", "x4", "x5", "x7", "x9", "x11", "x13", "x15"],
+                ))),
+                (name: "Thin", rule: Some((prefix: ["Technic Beam", "Technic Liftarm"], all: ["x0.5"], not: ["bent", "triangle"]))),
+                (name: "Bent and angled", rule: Some((prefix: ["Technic Beam", "Technic Liftarm"], any: ["bent", "triangle", "angled"]))),
+                (name: "Frames and shapes", rule: Some((prefix: ["Technic Beam", "Technic Liftarm"], any: ["frame", "shaped", "split", "claw", "offset", "double", "x11", "x13", "x15", "x7", "x9", "x5", "x4", "x3", "x2", "x1 "], not: ["x0.5", "bent", "triangle", "gear rack"]))),
+            ],
+        ),
+        (name: "Pins", rule: Some((prefix: ["Technic Pin", "Technic Axle Pin", "Technic Bush"], not: ["connector", "joiner", "pneumatic"]))),
+        (
+            name: "Axles",
+            rule: Some((prefix: ["Technic Axle"], not: ["joiner", "connector", " pin", "hole", "towball", "hub"])),
+            children: [
+                (name: "Flexible", rule: Some((prefix: ["Technic Axle Flexible"]))),
+            ],
+        ),
+        (name: "Connectors", rule: Some((
+            prefix: ["Technic Axle Joiner", "Technic Axle Connector", "Technic Axle and Pin Connector", "Technic Pin Connector", "Technic Pin Joiner", "Technic Connector", "Technic Cross Block", "Technic Angle Connector", "Technic Axle Hole", "Technic Axle with Perpendicular"],
+        ))),
+        (
+            name: "Gears",
+            children: [
+                (name: "Spur", rule: Some((prefix: ["Technic Gear"], not: ["rack", "bevel", "worm", "housing", "box", "gearbox"]))),
+                (name: "Bevel", rule: Some((prefix: ["Technic Gear"], all: ["bevel"]))),
+                (name: "Worm", rule: Some((prefix: ["Technic Worm", "Technic Gear Worm"]))),
+                (name: "Racks", rule: Some((prefix: ["Technic Gear Rack", "Technic Rack"]))),
+            ],
+        ),
+        (
+            name: "Motion",
+            children: [
+                (name: "Turntables", rule: Some((prefix: ["Technic Turntable", "Turntable"]))),
+                (name: "Differentials", rule: Some((prefix: ["Technic Differential"]))),
+                (name: "Clutches and drive rings", rule: Some((prefix: ["Technic Clutch", "Technic Driving Ring", "Technic Transmission", "Technic Gearbox", "Technic Knob"]))),
+                (name: "Universal joints", rule: Some((prefix: ["Technic Universal Joint"], all: ["(complete)"]))),
+                (name: "Linear actuators", rule: Some((prefix: ["Technic Linear Actuator"]))),
+                (name: "Shock absorbers", rule: Some((prefix: ["Technic Shock Absorber"]))),
+            ],
+        ),
+        (
+            name: "Electric",
+            children: [
+                (name: "Motors", rule: Some((category: ["Electric"], any: ["motor"]))),
+                (name: "Batteries and hubs", rule: Some((category: ["Electric"], any: ["battery", " hub", "control+", "brick"], not: ["motor", "cable"]))),
+                (name: "Cables", rule: Some((category: ["Electric"], any: ["cable", "wire", "plug"]))),
+                (name: "Lights and sensors", rule: Some((category: ["Electric"], any: ["light", "sensor"], not: ["cable"]))),
+                (name: "Other", rule: Some((category: ["Electric"], not: ["motor", "battery", " hub", "cable", "wire", "plug", "light", "sensor"]))),
+            ],
+        ),
+        (
+            name: "Flex",
+            children: [
+                (name: "Chains and treads", rule: Some((prefix: ["Technic Chain", "Technic Tread", "Technic Link"], not: ["sprocket"]))),
+                (name: "Bands and strings", rule: Some((any: ["rubber band", " belt", " string"], not: ["minifig"]))),
+                (name: "Hoses and tubes", rule: Some((prefix: ["Technic Flex-System Hose", "Technic Pneumatic Tube", "Hose"]))),
+            ],
+        ),
+        (name: "Pneumatics", rule: Some((prefix: ["Technic Pneumatic"]))),
+        (name: "Panels", rule: Some((prefix: ["Technic Panel"]))),
+        (name: "Wheels and tyres", rule: Some((category: ["Wheel", "Tyre"], not: ["minifig"]))),
+        (
+            name: "GBC",
+            children: [
+                // The balls with GBC part data (data/parts).
+                (name: "Balls", rule: Some((parts: ["43702.dat", "72824.dat"]))),
+            ],
+        ),
+        (
+            name: "Bricks and plates",
+            children: [
+                (name: "Technic bricks", rule: Some((prefix: ["Technic Brick"]))),
+                (name: "Technic plates", rule: Some((prefix: ["Technic Plate"]))),
+                (name: "Bricks", rule: Some((category: ["Brick"]))),
+                (name: "Plates", rule: Some((category: ["Plate"]))),
+                (name: "Tiles", rule: Some((category: ["Tile"]))),
+                (name: "Slopes", rule: Some((category: ["Slope"]))),
+            ],
+        ),
+    ],
+)

@@ -1,0 +1,13 @@
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("Technic bush body: axle hole through along Z (z = -10..10)."),
+    connectors: [
+        (
+            id: "axlehole",
+            pos: (0, 0, -10),
+            axis: (0, 0, 1),
+            shape: Cyl(gender: Female, sections: [(kind: Axle, radius: 6, length: 20)]),
+        ),
+    ],
+)

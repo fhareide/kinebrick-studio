@@ -1,0 +1,19 @@
+// Technic Gear Ring Quarter 11 x 11 with 35 Teeth
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("A quarter of a 140-tooth ring with its teeth on the inside (toothr.dat: roots at radius 178, tips at 173, y = -10..10), centred on the part origin about Y. Four make a ring; a spur or double bevel gear inside meshes with it and turns the same way, as the 20T double bevels in Akiyuki's Five Tilted Rings do. The gear is the whole ring: a quarter alone also meshes where it has no teeth."),
+    features: [
+        Gear((
+            id: "gear",
+            teeth: 140,
+            kind: Internal,
+            center: (0, 0, 0),
+            axis: (0, 1, 0),
+            pitch_radius: 175,
+            face_width: 20,
+            tooth_phase_deg: 0,
+            ref_dir: Some((1, 0, 0)),
+        )),
+    ],
+)

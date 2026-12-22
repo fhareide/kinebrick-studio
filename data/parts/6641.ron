@@ -1,0 +1,15 @@
+// Technic Transmission Changeover Catch
+(
+    schema: 1,
+    provenance: Some("measured"),
+    notes: Some("Pivot axle hole at z = -20, handle axle at z = +6. The tongue at the far end (an X-axis cylinder r2, x -10..10, at z = -42) rides in a driving ring's groove, so turning the catch slides the ring."),
+    features: [
+        Roller((
+            id: "tongue",
+            center: (0, 0, -42),
+            axis: (1, 0, 0),
+            radius: 2,
+            length: 20,
+        )),
+    ],
+)

@@ -1,0 +1,13 @@
+// Bar  4L Lightsaber Blade
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("4 LDU bar along +Y, y = 0..80."),
+    connectors: [
+        (
+            id: "bar",
+            axis: (0, 1, 0),
+            shape: Cyl(gender: Male, sections: [(kind: Round, radius: 4, length: 80)]),
+        ),
+    ],
+)

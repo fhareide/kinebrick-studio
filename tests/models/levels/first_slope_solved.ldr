@@ -1,0 +1,17 @@
+0 First slope (solved)
+0 Name: first_slope_solved.ldr
+0 Author: Kinebrick
+0 !KINEBRICK LEVEL name="First slope" balls=3 time=6
+0 !KINEBRICK BALLSOURCE at=0,-170,0 count=3 rate=1 spread=20
+0 !KINEBRICK BALLSINK at=0,-15,-120 size=140,30,100
+0 !KINEBRICK RULE parts=4515.dat:1 motors=0
+0 // Balls dropped on the pillar roll off onto the baseplate. Put the 10 degree slope brick on top
+0 // of the pillar so they roll off its low end into the goal box (one solution:
+0 // 1 4 0 -96 0 1 0 0 0 1 0 0 0 1 4515.dat).
+0 !KINEBRICK LOCKED BEGIN
+1 71 0 0 0 1 0 0 0 1 0 0 0 1 3811.dat
+1 72 0 -24 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 72 0 -48 0 1 0 0 0 1 0 0 0 1 3001.dat
+1 72 0 -72 0 1 0 0 0 1 0 0 0 1 3001.dat
+0 !KINEBRICK LOCKED END
+1 4 0 -96 0 1 0 0 0 1 0 0 0 1 4515.dat

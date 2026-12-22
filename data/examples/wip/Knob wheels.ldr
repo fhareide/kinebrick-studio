@@ -1,0 +1,23 @@
+0 Knob wheels: three knob wheels turn each other 1:1. Two stand side by side, two studs apart, and turn opposite ways; the third is crossed at a right angle over the first. Switch to Simulate and play: the timeline turns the middle wheel. Or drag one in drive mode (D).
+0 Name: Knob wheels.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK VERSION 1 library=2026-09
+0 !KINEBRICK ID p1 of=32524.dat at=0,0,0
+1 4 0 0 0 1 0 0 0 1 0 0 0 1 32524.dat
+1 14 0 20 0 1 0 0 0 1 0 0 0 1 32524.dat
+1 0 0 10 0 0 -1 0 1 0 0 0 0 1 2780.dat
+1 0 0 10 40 0 -1 0 1 0 0 0 0 1 2780.dat
+1 71 0 -10 20 0 -1 0 1 0 0 0 0 1 3705.dat
+1 71 0 -10 60 0 -1 0 1 0 0 0 0 1 3705.dat
+0 !KINEBRICK ID p2 of=32072.dat at=0,-20,20
+1 14 0 -20 20 1 0 0 0 0 1 0 -1 0 32072.dat
+1 14 0 -20 60 0.707107 -0.707107 0 0 0 1 -0.707107 -0.707107 0 32072.dat
+1 14 0 -40 0 0.707107 -0.707107 0 0.707107 0.707107 0 0 0 1 32072.dat
+0 !KINEBRICK GROUND p1
+0 !KINEBRICK TIMELINE length=10 loop=1
+0 !KINEBRICK TRACK part=p2 keys=0:20
+1 71 0 -40 -40 0 0 -1 0 1 0 1 0 0 32073.dat
+1 0 0 -20 -60 1 0 0 0 1 0 0 0 1 55615.dat
+1 4 0 -40 -80 -1 0 0 0 0 1 0 1 0 32523.dat

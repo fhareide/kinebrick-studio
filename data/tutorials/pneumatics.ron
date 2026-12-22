@@ -1,0 +1,52 @@
+// Join a pump, a tank, a valve and a cylinder with tubes and run the air. Format:
+// data/tutorials/README.md.
+(
+    title: "Kinebrick Studio: pneumatics",
+    summary: "Join a hand pump, a tank, a valve and a cylinder with tubes, then play: a crank works the pump, the valve's lever switches, and the cylinder lifts an arm.",
+    model: "pneumatics.ldr",
+    camera: "0.5;0.6;0.7",
+    thumbnail: 5,
+    steps: [
+        (
+            title: "The parts",
+            text: "A crank works a hand pump; next to it are a tank, a valve and a cylinder that lifts the red arm. The pump and the cylinder are fitted between their pins (select one and press {key:fit_shock}), so their rods slide in Simulate. The valve is split into its box and its lever ({key:split_valve}), so the lever can switch it. All they need is tubes.",
+            caption: "Pump, tank, valve, cylinder",
+            actions: ["wait:6.0"],
+        ),
+        (
+            title: "Pump to tank",
+            text: "{key:click} the pump, {key:ctrl}+{key:click} the tank, and press {key:add_tube}. The tube runs between the nearest free nipples. {key:enter} keeps it.",
+            caption: "{key:add_tube}  Add tube",
+            actions: ["none", "select:5", "select:8", "wait:2.0", "tube", "wait:3.0", "curvekeep", "wait:2.0"],
+            expect: ["cmd:add_tube"],
+        ),
+        (
+            title: "Tank to valve",
+            text: "Select the tank and the valve and press {key:add_tube} again. A tube from a tank or a pump goes on the valve's middle nipple, its supply. {key:enter} keeps it.",
+            caption: "{key:add_tube}  Add tube",
+            actions: ["none", "select:8", "select:9", "wait:2.0", "tube", "wait:3.0", "curvekeep", "wait:2.0"],
+            expect: ["cmd:add_tube"],
+        ),
+        (
+            title: "Valve to cylinder, twice",
+            text: "Select the valve and the cylinder and add a tube; then do it once more. A tube from a valve to a cylinder goes on one of the valve's outer nipples, so the two tubes take one each and reach both ends of the cylinder: one side pushes the rod out, the other pulls it in. To move a tube's end to another nipple, select the tube and drag its end's grip.",
+            caption: "{key:add_tube}  Add tube, twice",
+            actions: ["none", "select:9", "select:15", "wait:2.0", "tube", "wait:2.0", "curvekeep", "wait:1.0", "none", "select:9", "select:15", "wait:1.0", "tube", "wait:2.0", "curvekeep", "wait:2.0"],
+            expect: ["cmd:add_tube"],
+        ),
+        (
+            title: "Switch to Simulate",
+            text: "Click Simulate at the top. Under Overlays, tick Air pressure: each pump, tank and cylinder shows its pressure while the model plays.",
+            caption: "Simulate",
+            actions: ["none", "ui:Simulate", "wait:5.0"],
+            expect: ["mode:simulate"],
+        ),
+        (
+            title: "Play",
+            text: "Press {key:play}. The crank works the pump and fills the tank; then the lever switches the valve and the cylinder lifts the arm, and lowers it when the lever goes back. Reset lets the air out. A pump without a crank runs by itself with Run as motor in its Selection pane, in strokes a minute.",
+            caption: "{key:play}  Play",
+            actions: ["play", "wait:16.0"],
+            expect: ["playing"],
+        ),
+    ],
+)

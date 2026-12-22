@@ -1,0 +1,16 @@
+// Technic Sprocket Wheel 25.4
+(
+    schema: 1,
+    provenance: Some("from-geometry"),
+    notes: Some("6 teeth (tips every 60° at r 32, z -6.5..6.5). One tread link per tooth: pins on r = 15 / sin 30° = 30, as the placed treads in the bench models show."),
+    features: [
+        Sprocket((
+            id: "sprocket",
+            family: "tread_5w",
+            links_per_rev: 6,
+            center: (0, 0, 0),
+            axis: (0, 0, 1),
+            width: 13,
+        )),
+    ],
+)

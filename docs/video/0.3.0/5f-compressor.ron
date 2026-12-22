@@ -1,0 +1,20 @@
+// Chapter 5. 4K, cropped.
+(
+    title: "Motor compressor",
+    summary: "A motor runs the compressor and fills the tank.",
+    model: "examples/wip/Motor compressor.ldr",
+    camera: "0.75;0.55;0.9",
+    simulate: true,
+    steps: [
+        (
+            title: "Play",
+            text: "A motor runs the compressor and fills the tank.",
+            actions: ["play", "camera-to:1.15;0.4;0.7;6", "wait:6.5"],
+        ),
+        (
+            title: "Orbit",
+            text: "The camera turns round it while it runs.",
+            actions: ["orbit:60;8;smooth", "wait:8.5"],
+        ),
+    ],
+)

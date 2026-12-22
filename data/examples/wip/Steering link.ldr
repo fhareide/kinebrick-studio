@@ -1,0 +1,18 @@
+0 Steering link: two arms on one beam, each with a tow ball, and a steering link whose sockets sit on the balls. Switch to Simulate and play: the red arm swings to and fro, and the link takes the yellow arm with it.
+0 Name: Steering link.ldr
+0 Author: Kinebrick Studio examples
+0 !LICENSE Licensed under CC BY 4.0 : see CAreadme.txt
+0 BFC CERTIFY CCW
+0 !KINEBRICK ID p1
+1 71 0 0 0 1 0 0 0 1 0 0 0 1 32524.dat
+0 !KINEBRICK ID d1
+1 0 0 15 -60 0 -1 0 1 0 0 0 0 1 3705.dat
+1 4 0 -15 -60 0 0 1 0 1 0 -1 0 0 6632.dat
+1 72 40 -20 -60 0 -1 0 1 0 0 0 0 1 2736.dat
+1 0 0 15 40 0 -1 0 1 0 0 0 0 1 3705.dat
+1 14 0 -15 40 0 0 1 0 1 0 -1 0 0 6632.dat
+1 72 40 -20 40 0 -1 0 1 0 0 0 0 1 2736.dat
+1 1 40 -32 -60 1 0 0 0 1 0 0 0 1 2739a.dat
+0 !KINEBRICK GROUND p1
+0 !KINEBRICK TIMELINE length=8 loop=1
+0 !KINEBRICK TRACK part=d1 keys=0:2,2:-2,6:2
