@@ -1,6 +1,6 @@
 # Plan: selectable palette sortings
 
-Status: **built** 2026-11-01 (see §8); BrickArchitect waits behind a feature flag (§5). From [issue #6](https://github.com/fhareide/kinebrick-studio-releases/issues/6):
+Status: **built** 2026-11-01 (see §8); BrickArchitect waits behind a feature flag (§5). From [issue #6](https://github.com/fhareide/kinebrick-studio/issues/6):
 support the Studio, BrickLink and BrickArchitect part categories in the palette.
 
 ## 0. What and why
