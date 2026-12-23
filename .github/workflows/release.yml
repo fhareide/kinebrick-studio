@@ -65,7 +65,7 @@ jobs:
           - os: windows-latest
             name: windows-x86_64
           # Apple silicon only: Cycles 5 has no libraries for Intel Macs.
-          - os: macos-latest
+          - os: macos-15 # by name: v0.7.9 never got a macos-latest machine
             name: macos-arm64
           - os: ubuntu-22.04
             name: linux-x86_64
@@ -78,6 +78,12 @@ jobs:
       HIP_KERNELS: ${{ vars.KB_HIP_KERNELS == 'true' && matrix.name == 'linux-x86_64' }}
     steps:
       - uses: actions/checkout@v7
+      # The newest macOS SDK the image has, so the build knows this year's Macs and macOS as well.
+      - name: Newest Xcode (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer xcrun --show-sdk-version
       - id: cache
         uses: actions/cache@v6
         with:
@@ -148,7 +154,7 @@ jobs:
           - os: windows-latest
             name: windows-x86_64
           # Universal binary (Apple silicon + Intel), packaged as an .app in a .dmg.
-          - os: macos-latest
+          - os: macos-15
             name: macos-universal
           # The oldest supported Ubuntu runner, so the binary runs on older glibc versions too.
           - os: ubuntu-22.04
@@ -159,6 +165,12 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+      # The newest macOS SDK the image has, so the build knows this year's Macs and macOS as well.
+      - name: Newest Xcode (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+          DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer xcrun --show-sdk-version
       - uses: dtolnay/rust-toolchain@stable
         with:
           targets: ${{ runner.os == 'macOS' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
