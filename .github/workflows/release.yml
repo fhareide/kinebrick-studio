@@ -62,7 +62,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: windows-latest
+          # Visual Studio 2022: the CUDA toolkit does not take the newer one windows-latest has.
+          - os: windows-2022
             name: windows-x86_64
           # Apple silicon only: Cycles 5 has no libraries for Intel Macs.
           - os: macos-15 # by name: v0.7.9 never got a macos-latest machine
