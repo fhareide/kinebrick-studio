@@ -117,8 +117,15 @@ jobs:
           sudo mkdir -p /etc/apt/keyrings
           wget -qO- https://repo.radeon.com/rocm/rocm.gpg.key | gpg --dearmor | sudo tee /etc/apt/keyrings/rocm.gpg > /dev/null
           echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/rocm.gpg] https://repo.radeon.com/rocm/apt/6.4 jammy main" | sudo tee /etc/apt/sources.list.d/rocm.list
-          sudo apt-get update -qq && sudo apt-get install -y -qq hip-dev rocm-llvm-dev > /dev/null
+          sudo apt-get update -qq && sudo apt-get install -y -qq hip-dev rocm-llvm-dev rocm-device-libs > /dev/null
           echo "HIP_ROOT_DIR=/opt/rocm" >> "$GITHUB_ENV"
+          # hipcc guesses the device libraries' folder wrong: say where they are, and try one small
+          # kernel now, not after a quarter of an hour of the Nvidia ones.
+          bitcode="$(dirname "$(find /opt/rocm/ -name ocml.bc | head -1)")"
+          export HIP_DEVICE_LIB_PATH="$bitcode"
+          echo "HIP_DEVICE_LIB_PATH=$bitcode" >> "$GITHUB_ENV"
+          printf '#include <hip/hip_runtime.h>\n#include <math.h>\nextern "C" __global__ void k(float *a) { *a = sinf(*a); }\n' > "$RUNNER_TEMP/try.cpp"
+          /opt/rocm/bin/hipcc --offload-arch=gfx1030 --genco "$RUNNER_TEMP/try.cpp" -o "$RUNNER_TEMP/try.fatbin"
       - name: Build the renderer
         if: steps.cache.outputs.cache-hit != 'true'
         run: |
