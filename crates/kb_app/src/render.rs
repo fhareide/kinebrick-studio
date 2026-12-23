@@ -383,6 +383,14 @@ fn cycles_args(prefs: &RenderPrefs, camera: &OrbitCamera, scene: &Path, out: &Pa
     a
 }
 
+/// The phase Cycles draws in, from the renderer's `[phase] render`.
+const RENDERING: &str = "Rendering:";
+/// Shown in its place while the GPU gets ready: Metal builds the kernels on a Mac's first render,
+/// which takes minutes at sample 0 and looks stuck. Later renders find them cached.
+const PREPARING: &str = "Preparing the renderer. The first render can take a few minutes…";
+/// Sample 0 for this long means the kernels are being built (a cached start is quicker).
+const PREPARING_AFTER: Duration = Duration::from_secs(5);
+
 pub(crate) enum Update {
     Phase(&'static str),
     /// Frames done, frames, sample, samples (of the frame being rendered).
@@ -399,6 +407,10 @@ pub struct RenderJob {
     cancel: Arc<AtomicBool>,
     child: Arc<Mutex<Option<Child>>>,
     pub phase: &'static str,
+    phase_since: Instant,
+    /// The first render builds GPU kernels: Metal's, or Blender's (the built-in renderer ships its
+    /// CUDA and HIP kernels ready, or draws on the CPU).
+    builds_kernels: bool,
     progress: (u32, u32, u32, u32),
     /// The last lines Blender printed (shown when it fails).
     pub log: Vec<String>,
@@ -443,6 +455,7 @@ impl RenderJob {
         let cancel = Arc::new(AtomicBool::new(false));
         let child = Arc::new(Mutex::new(None));
         let (c, ch, p, o) = (cancel.clone(), child.clone(), prefs.clone(), out.clone());
+        let builds_kernels = prefs.gpu && (cfg!(target_os = "macos") || cycles.is_blender());
         std::thread::spawn(move || {
             let r = run(job, &p, &camera, &cycles, ffmpeg.as_deref(), &o, &lib, &cache, &c, &ch, &tx);
             let _ = tx.send(Update::Done(r));
@@ -455,6 +468,8 @@ impl RenderJob {
             cancel,
             child,
             phase: "Preparing the model…",
+            phase_since: Instant::now(),
+            builds_kernels,
             progress: (0, 0, 0, 0),
             log: Vec::new(),
             started: Instant::now(),
@@ -489,6 +504,8 @@ impl RenderJob {
             cancel,
             child,
             phase: "Drawing:",
+            phase_since: Instant::now(),
+            builds_kernels: false,
             progress: (0, 0, 0, 0),
             log: Vec::new(),
             started: Instant::now(),
@@ -504,7 +521,7 @@ impl RenderJob {
     pub fn poll(&mut self) -> Option<egui::ColorImage> {
         while let Ok(u) = self.rx.try_recv() {
             match u {
-                Update::Phase(p) => self.phase = p,
+                Update::Phase(p) => (self.phase, self.phase_since) = (p, Instant::now()),
                 Update::Progress(a, b, c, d) => self.progress = (a, b, c, d),
                 Update::Log(l) => {
                     self.log.push(l);
@@ -543,6 +560,9 @@ impl RenderJob {
 
     pub fn progress_text(&self) -> String {
         let (done, frames, sample, samples) = self.progress;
+        if self.builds_kernels && self.running() && preparing(self.phase, self.phase_since.elapsed(), self.progress) {
+            return PREPARING.to_string();
+        }
         match (self.output, frames) {
             (_, 0) => self.phase.to_string(),
             (Output::Still, _) if samples > 0 => format!("{} sample {sample} of {samples}", self.phase),
@@ -557,6 +577,11 @@ impl RenderJob {
             let _ = c.kill();
         }
     }
+}
+
+/// Whether Cycles is still getting ready: long in its render phase without a sample of the first frame.
+fn preparing(phase: &str, waited: Duration, (done, _, sample, _): (u32, u32, u32, u32)) -> bool {
+    phase == RENDERING && done == 0 && sample == 0 && waited >= PREPARING_AFTER
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -645,7 +670,7 @@ fn run(
         } else if line.starts_with("[render] imported") {
             let _ = tx.send(Update::Phase("Setting up the scene…"));
         } else if line.starts_with("[phase] render") {
-            let _ = tx.send(Update::Phase("Rendering:"));
+            let _ = tx.send(Update::Phase(RENDERING));
         }
         let _ = tx.send(Update::Log(line));
     }
@@ -1242,6 +1267,17 @@ mod tests {
         let a = cycles_args(&v, &OrbitCamera::default(), Path::new("m.glb"), Path::new("o.mp4"), false);
         assert!(!a.iter().any(|x| x == "--transparent" || x == "--sequence"), "a video has no alpha: {a:?}");
         assert_eq!(first_frame(Path::new("out/arm.png")), Path::new("out/arm_0000.png"));
+    }
+
+    #[test]
+    fn a_long_wait_for_the_first_sample_says_the_renderer_is_getting_ready() {
+        let long = PREPARING_AFTER;
+        assert!(preparing(RENDERING, long, (0, 1, 0, 128)));
+        assert!(preparing(RENDERING, long, (0, 0, 0, 0)), "before the renderer's first progress line");
+        assert!(!preparing(RENDERING, Duration::from_secs(1), (0, 1, 0, 128)), "a cached start");
+        assert!(!preparing(RENDERING, long, (0, 1, 1, 128)), "drawing");
+        assert!(!preparing(RENDERING, long, (1, 60, 0, 128)), "between a video's frames");
+        assert!(!preparing("Setting up the scene…", long, (0, 0, 0, 0)));
     }
 
     #[test]

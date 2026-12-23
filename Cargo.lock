@@ -1803,7 +1803,7 @@ dependencies = [
 
 [[package]]
 name = "kb_app"
-version = "0.7.8"
+version = "0.7.9"
 dependencies = [
  "ab_glyph",
  "base64",
@@ -1852,7 +1852,7 @@ dependencies = [
 
 [[package]]
 name = "kb_collide"
-version = "0.7.8"
+version = "0.7.9"
 dependencies = [
  "glam 0.34.1",
  "parry3d-f64",
@@ -1861,7 +1861,7 @@ dependencies = [
 
 [[package]]
 name = "kb_connect"
-version = "0.7.8"
+version = "0.7.9"
 dependencies = [
  "glam 0.34.1",
  "kb_ldraw",
@@ -1875,14 +1875,14 @@ dependencies = [
 
 [[package]]
 name = "kb_console"
-version = "0.7.8"
+version = "0.7.9"
 dependencies = [
  "windows-sys 0.61.2",
 ]
 
 [[package]]
 name = "kb_editor"
-version = "0.7.8"
+version = "0.7.9"
 dependencies = [
  "glam 0.34.1",
  "kb_connect",
@@ -1900,7 +1900,7 @@ dependencies = [
 
 [[package]]
 name = "kb_electric"
-version = "0.7.8"
+version = "0.7.9"
 dependencies = [
  "glam 0.34.1",
  "kb_connect",
@@ -1910,7 +1910,7 @@ dependencies = [
 
 [[package]]
 name = "kb_engine"
-version = "0.7.8"
+version = "0.7.9"
 dependencies = [
  "glam 0.34.1",
  "kb_connect",
@@ -1927,11 +1927,11 @@ dependencies = [
 
 [[package]]
 name = "kb_hub"
-version = "0.7.8"
+version = "0.7.9"
 
 [[package]]
 name = "kb_ldraw"
-version = "0.7.8"
+version = "0.7.9"
 dependencies = [
  "fast-float2",
  "glam 0.34.1",
@@ -1948,7 +1948,7 @@ dependencies = [
 
 [[package]]
 name = "kb_math"
-version = "0.7.8"
+version = "0.7.9"
 dependencies = [
  "glam 0.34.1",
  "libm",
@@ -1958,7 +1958,7 @@ dependencies = [
 
 [[package]]
 name = "kb_mech"
-version = "0.7.8"
+version = "0.7.9"
 dependencies = [
  "glam 0.34.1",
  "kb_collide",
@@ -1972,7 +1972,7 @@ dependencies = [
 
 [[package]]
 name = "kb_mesh"
-version = "0.7.8"
+version = "0.7.9"
 dependencies = [
  "bytemuck",
  "glam 0.34.1",
@@ -1987,7 +1987,7 @@ dependencies = [
 
 [[package]]
 name = "kb_partdata"
-version = "0.7.8"
+version = "0.7.9"
 dependencies = [
  "glam 0.34.1",
  "kb_ldraw",
@@ -2000,7 +2000,7 @@ dependencies = [
 
 [[package]]
 name = "kb_physics"
-version = "0.7.8"
+version = "0.7.9"
 dependencies = [
  "glam 0.34.1",
  "rapier3d-f64",
@@ -2010,7 +2010,7 @@ dependencies = [
 
 [[package]]
 name = "kb_render"
-version = "0.7.8"
+version = "0.7.9"
 dependencies = [
  "bytemuck",
  "glam 0.34.1",
@@ -2022,7 +2022,7 @@ dependencies = [
 
 [[package]]
 name = "kb_sim"
-version = "0.7.8"
+version = "0.7.9"
 dependencies = [
  "bytemuck",
  "glam 0.34.1",
