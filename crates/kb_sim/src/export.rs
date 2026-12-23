@@ -32,7 +32,14 @@ const METRES_PER_LDU: f64 = 0.0004;
 pub fn export_gltf(lib: &Library, args: &RunArgs, anim: f64, fps: f64, out: &Path) -> Result<(), String> {
     let t0 = Instant::now();
     let (model, cache) = load_posed(lib, args)?;
-    let job = ExportJob::from_model(&model, anim, fps);
+    let mut job = ExportJob::from_model(&model, anim, fps);
+    if let Some(b) = args.balls {
+        // Moved by the timeline, unless `--drive` says what turns it.
+        if args.drive.is_none() {
+            job.pose_by_timeline(&model.timeline);
+        }
+        job.run_balls(BallRunSpec::new(&model, lib, &cache, &crate::load_store(), b).ok_or("the model cannot run balls")?);
+    }
     let glb = job.run(lib, &cache, &AtomicBool::new(false)).ok_or("cancelled")?;
     std::fs::write(out, &glb).map_err(|e| format!("{}: {e}", out.display()))?;
     println!(
@@ -60,6 +67,17 @@ pub fn load_posed(lib: &Library, args: &RunArgs) -> Result<(Model, MeshCache), S
     for (k, m) in done.into_inner().expect("poisoned") {
         model.on_mesh(k, Lod::Normal, &m);
     }
+    if let Some(b) = args.balls {
+        // What the balls run against.
+        let done = Mutex::new(Vec::new());
+        bake_all(lib, &cache, &model.loaded.scene, &model.loaded.keys.clone(), Lod::Low, &AtomicBool::new(false), &|k, m| {
+            done.lock().expect("poisoned").push((k, m))
+        });
+        for (k, m) in done.into_inner().expect("poisoned") {
+            model.on_mesh(k, Lod::Low, &m);
+        }
+        model.ball_physics = b.physics;
+    }
     model.conn = Some(build_connectivity(lib, &cache, &store, &model.loaded.scene));
     model.build_mechanism();
     // Pose the mechanism like `--screenshot` does: run the motors, or drive the busiest gear train
@@ -75,12 +93,48 @@ pub fn load_posed(lib: &Library, args: &RunArgs) -> Result<(Model, MeshCache), S
             Some(b) => usize::from(mech.set_driver(b, args.rpm * std::f64::consts::TAU / 60.0)),
             None => mech.run_motors(),
         };
-        for _ in 0..(args.sim_time * 240.0).round() as usize {
+        // A ball run steps it itself, the balls along with it.
+        let time = if args.balls.is_some() { 0.0 } else { args.sim_time };
+        for _ in 0..(time * 240.0).round() as usize {
             mech.step(1.0 / 240.0);
         }
-        println!("posed: {driven} driver(s) ({drive}) run for {:.2} s", args.sim_time);
+        println!("posed: {driven} driver(s) ({drive}) run for {time:.2} s");
     }
     Ok((model, cache))
+}
+
+/// The balls an export runs through the model ([`ExportJob::run_balls`]).
+#[derive(Debug)]
+pub struct BallRunSpec {
+    pub input: crate::ball_run::RunInput,
+    /// The ball part, drawn where the library lacks the printed balls ([`BALL_LOOKS`]).
+    pub part: kb_ldraw::PartName,
+    pub looped: bool,
+    pub feed: Option<crate::ball_run::Feed>,
+    /// Balls in all (`None`: as the setup pours).
+    pub count: Option<usize>,
+    /// Seconds run before the first frame (all of a still's run).
+    pub lead: f64,
+}
+
+impl BallRunSpec {
+    /// The run `b` asks for, on `model` as it stands. `None` without a mechanism, or where some
+    /// part's Low LOD mesh is not in yet.
+    pub fn new(model: &Model, lib: &Library, cache: &MeshCache, store: &kb_partdata::PartDataStore, b: crate::BallArgs) -> Option<Self> {
+        if !model.low.iter().all(Option::is_some) {
+            return None;
+        }
+        let (input, part, _) = model.ball_input(lib, cache, store)?;
+        Some(Self { input, part, looped: b.looped, feed: b.feed, count: b.count, lead: b.lead })
+    }
+}
+
+/// One ball through an export: the first frame it is in, and where it is in each frame from there
+/// until it is taken out.
+#[derive(Debug, Default)]
+struct BallTrack {
+    first: usize,
+    keys: Vec<([[f64; 3]; 3], [f64; 3])>,
 }
 
 /// Everything an export needs, copied out of a [`Model`] so it can run on a worker thread
@@ -103,6 +157,7 @@ pub struct ExportJob {
     curves: Vec<crate::flex_follow::LiveCurve>,
     shocks: Vec<crate::flex_follow::LiveShock>,
     springs: std::collections::HashMap<usize, glam::Mat4>,
+    balls: Option<BallRunSpec>,
 }
 
 /// Where a picture's parts stand.
@@ -128,7 +183,13 @@ impl ExportJob {
             curves: Vec::new(),
             shocks: Vec::new(),
             springs: Default::default(),
+            balls: None,
         }
+    }
+
+    /// Runs balls through the model in [`ExportJob::run`], where its input is saved or found.
+    pub fn run_balls(&mut self, balls: BallRunSpec) {
+        self.balls = Some(balls);
     }
 
     /// Has flexible parts and shock springs follow in [`ExportJob::play`] (`view` needs its piece
@@ -145,6 +206,13 @@ impl ExportJob {
         }
         self.anim = timeline.length;
         self.timeline = Some(timeline.clone());
+    }
+
+    /// Has a ball run's still turned by `timeline`, from the rest pose.
+    pub fn pose_by_timeline(&mut self, timeline: &crate::timeline::Timeline) {
+        let anim = self.anim;
+        self.play_timeline(timeline);
+        self.anim = anim;
     }
 
     /// The camera for frame `frame` from the timeline's camera track, `camera` giving the field
@@ -237,7 +305,46 @@ impl ExportJob {
         let frames = if self.anim > 0.0 { (self.anim * self.fps).round() as usize + 1 } else { 1 };
         let substeps = (240.0 / self.fps).ceil().max(1.0) as usize;
         let mut poses = Vec::with_capacity(frames);
-        if let Some(mech) = &mut self.mech {
+        let mut tracks: Vec<BallTrack> = Vec::new();
+        let mut looks = Vec::new();
+        if let Some(b) = self.balls.take() {
+            looks = ball_looks(lib, cache, &b);
+            let recording = crate::ball_run::Recording {
+                looped: b.looped,
+                feed: b.feed,
+                count: b.count,
+                timeline: self.timeline.clone(),
+                lead: b.lead,
+                frames,
+                fps: self.fps,
+            };
+            let prep = crate::ball_run::Prepared::start(b.input).recv().ok().and_then(Result::ok);
+            match prep.and_then(|p| p.saved.clone().or_else(|| p.det.setup.clone()).map(|s| (p, s))) {
+                Some((prep, setup)) => crate::ball_run::record(prep, setup, recording, cancel, |m| {
+                    let f = poses.len();
+                    poses.push(m.poses);
+                    for (id, at) in m.ids.into_iter().zip(m.balls) {
+                        // One dropped and taken out between two frames leaves its number unused.
+                        if tracks.len() <= id {
+                            tracks.resize_with(id + 1, BallTrack::default);
+                        }
+                        let t = &mut tracks[id];
+                        if t.keys.is_empty() {
+                            t.first = f;
+                        }
+                        t.keys.push(at);
+                    }
+                    true
+                }),
+                None => eprintln!("no input for balls was found in the model, so there are none"),
+            }
+            if cancel.load(Ordering::Relaxed) {
+                return None;
+            }
+        }
+        if poses.is_empty()
+            && let Some(mech) = &mut self.mech
+        {
             for f in 0..frames {
                 if f > 0 {
                     for _ in 0..substeps {
@@ -250,8 +357,25 @@ impl ExportJob {
                 poses.push(mech.poses.clone());
             }
         }
-        Some(build_glb(lib, &self, &meshes, &poses))
+        Some(build_glb(lib, &self, &meshes, &poses, (&looks, &tracks)))
     }
+}
+
+/// How a run's balls look, in turn ([`crate::balls::BALL_LOOKS`]): each mesh about the ball's
+/// middle, and its colour.
+fn ball_looks(lib: &Library, cache: &MeshCache, b: &BallRunSpec) -> Vec<(PartMesh, u32)> {
+    let settings = kb_mesh::BakeSettings { lod: Lod::High, ..Default::default() };
+    crate::balls::BALL_LOOKS
+        .iter()
+        .map(|&(name, colour)| {
+            let mesh = cache.get(lib, &kb_ldraw::PartName::new(name), &settings).or_else(|| cache.get(lib, &b.part, &settings));
+            let ball = match mesh {
+                Some(m) => crate::balls::fit_ball(&m, DVec3::ZERO, b.input.radius),
+                None => crate::model::sphere_mesh(DVec3::ZERO, b.input.radius),
+            };
+            (ball, colour)
+        })
+        .collect()
 }
 
 /// What a group of triangles is coloured by.
@@ -414,12 +538,27 @@ fn matrix_json(x: DAffine3) -> String {
     m.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(",")
 }
 
+/// A ball's pose from the run's: its rotation by rows, and its middle.
+fn ball_pose((r, p): &([[f64; 3]; 3], [f64; 3])) -> DAffine3 {
+    DAffine3::from_mat3_translation(glam::DMat3::from_cols_array_2d(r).transpose(), DVec3::from(*p))
+}
+
 /// Rotation (unit quaternion) and translation of a rigid pose.
 fn rigid(x: DAffine3) -> (DQuat, DVec3) {
     (DQuat::from_mat3(&x.matrix3).normalize(), x.translation)
 }
 
-fn build_glb(lib: &Library, job: &ExportJob, meshes: &[Option<Arc<PartMesh>>], poses: &[Vec<DAffine3>]) -> Vec<u8> {
+/// The size of a ball that is not in the model (yet, or any more): too small to see, but not
+/// nothing, which a renderer could not turn round.
+const GONE: f32 = 1e-4;
+
+fn build_glb(
+    lib: &Library,
+    job: &ExportJob,
+    meshes: &[Option<Arc<PartMesh>>],
+    poses: &[Vec<DAffine3>],
+    (looks, tracks): (&[(PartMesh, u32)], &[BallTrack]),
+) -> Vec<u8> {
     let (scene, fps) = (&job.scene, job.fps);
     let mut g = Glb::default();
     // (key, main colour) -> glTF mesh, built on first use.
@@ -457,10 +596,17 @@ fn build_glb(lib: &Library, job: &ExportJob, meshes: &[Option<Arc<PartMesh>>], p
         }
     }
 
+    let ball_mesh: Vec<usize> = if tracks.is_empty() {
+        Vec::new()
+    } else {
+        looks.iter().filter_map(|(mesh, colour)| push_mesh(&mut g, mesh, Paint::Code(*colour), "ball")).collect()
+    };
+
     // Moving bodies: a node per body, keyframed at `fps`.
     let mut channels = Vec::new();
     let mut samplers = Vec::new();
-    if !body_parts.is_empty() {
+    let still = poses.len() < 2;
+    if !body_parts.is_empty() || (!tracks.is_empty() && !still) {
         let times: Vec<f32> = (0..poses.len()).map(|f| (f as f64 / fps) as f32).collect();
         let input = g.push_floats(&times, "SCALAR", true);
         for (&b, parts) in &body_parts {
@@ -495,6 +641,43 @@ fn build_glb(lib: &Library, job: &ExportJob, meshes: &[Option<Arc<PartMesh>>], p
                 samplers.push(format!(r#"{{"input":{input},"output":{output},"interpolation":"LINEAR"}}"#));
                 channels.push(format!(r#"{{"sampler":{},"target":{{"node":{node},"path":"{path}"}}}}"#, samplers.len() - 1));
             }
+        }
+        // Each ball: a node that moves through every frame, and is hidden while it is not there.
+        for (k, t) in tracks.iter().enumerate().filter(|(_, t)| !t.keys.is_empty()) {
+            let Some(&m) = ball_mesh.get(k % ball_mesh.len().max(1)) else { continue };
+            let (mut rot, mut pos, mut scale) = (Vec::new(), Vec::new(), Vec::new());
+            let mut prev = DQuat::IDENTITY;
+            for f in 0..poses.len() {
+                let there = f >= t.first && f - t.first < t.keys.len();
+                let (mut q, p) = rigid(ball_pose(&t.keys[f.saturating_sub(t.first).min(t.keys.len() - 1)]));
+                if q.dot(prev) < 0.0 {
+                    q = -q;
+                }
+                prev = q;
+                rot.extend([q.x as f32, q.y as f32, q.z as f32, q.w as f32]);
+                pos.extend([p.x as f32, p.y as f32, p.z as f32]);
+                scale.extend([if there { 1.0 } else { GONE }; 3]);
+            }
+            nodes.push(format!(
+                r#"{{"name":"ball{k}","mesh":{m},"translation":[{},{},{}],"rotation":[{},{},{},{}],"scale":[{},{},{}]}}"#,
+                pos[0], pos[1], pos[2], rot[0], rot[1], rot[2], rot[3], scale[0], scale[1], scale[2]
+            ));
+            let node = nodes.len() - 1;
+            top.push(node);
+            for (path, data, kind, how) in
+                [("translation", pos, "VEC3", "LINEAR"), ("rotation", rot, "VEC4", "LINEAR"), ("scale", scale, "VEC3", "STEP")]
+            {
+                let output = g.push_floats(&data, kind, false);
+                samplers.push(format!(r#"{{"input":{input},"output":{output},"interpolation":"{how}"}}"#));
+                channels.push(format!(r#"{{"sampler":{},"target":{{"node":{node},"path":"{path}"}}}}"#, samplers.len() - 1));
+            }
+        }
+    }
+    if still {
+        for (k, t) in tracks.iter().enumerate() {
+            let (Some(at), Some(m)) = (t.keys.first(), ball_mesh.get(k % ball_mesh.len().max(1))) else { continue };
+            nodes.push(format!(r#"{{"name":"ball{k}","mesh":{m},"matrix":[{}]}}"#, matrix_json(ball_pose(at))));
+            top.push(nodes.len() - 1);
         }
     }
 
@@ -542,4 +725,67 @@ fn build_glb(lib: &Library, job: &ExportJob, meshes: &[Option<Arc<PartMesh>>], p
     out.extend_from_slice(b"BIN\0");
     out.extend_from_slice(&g.bin);
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// A ball run's export: a node for each ball, moved in every frame and hidden until it is
+    /// dropped. `cargo test -p kb_sim --release an_export_has -- --ignored`.
+    #[test]
+    #[ignore = "needs the LDraw library"]
+    fn an_export_has_the_balls_of_its_run() {
+        let lib = crate::paths::open_library(None).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let (path, out) = (dir.path().join("model.ldr"), dir.path().join("out.glb"));
+        let model =
+            std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/examples/Crank and rocker.ldr")).unwrap();
+        std::fs::write(&path, format!("{}\n0 !KINEBRICK BALLSOURCE at=0,-300,0 count=2\n", model.trim_end())).unwrap();
+        let export = |anim: f64, lead: f64, count: Option<usize>| {
+            let balls = Some(crate::BallArgs { lead, count, ..Default::default() });
+            export_gltf(&lib, &RunArgs { model: Some(path.clone()), balls, ..Default::default() }, anim, 10.0, &out).unwrap();
+            let glb = std::fs::read(&out).unwrap();
+            let n = u32::from_le_bytes(glb[12..16].try_into().unwrap()) as usize;
+            let json: serde_json::Value = serde_json::from_slice(&glb[20..20 + n]).unwrap();
+            let floats = |accessor: &serde_json::Value| -> Vec<f32> {
+                let a = &json["accessors"][accessor.as_u64().unwrap() as usize];
+                let v = &json["bufferViews"][a["bufferView"].as_u64().unwrap() as usize];
+                let at = 28 + n + (v["byteOffset"].as_u64().unwrap_or(0) + a["byteOffset"].as_u64().unwrap_or(0)) as usize;
+                let comps = if a["type"] == "VEC4" { 4 } else { 3 };
+                let count = a["count"].as_u64().unwrap() as usize * comps;
+                glb[at..at + count * 4].as_chunks::<4>().0.iter().map(|b| f32::from_le_bytes(*b)).collect()
+            };
+            let nodes = json["nodes"].as_array().unwrap();
+            let balls: Vec<usize> =
+                (0..nodes.len()).filter(|&i| nodes[i]["name"].as_str().is_some_and(|n| n.starts_with("ball"))).collect();
+            let anim = &json["animations"][0];
+            let of = |node: usize, path: &str| {
+                let c = anim["channels"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .find(|c| c["target"]["node"] == node && c["target"]["path"] == path)?;
+                let s = &anim["samplers"][c["sampler"].as_u64().unwrap() as usize];
+                Some((s["interpolation"].as_str().unwrap().to_string(), floats(&s["output"])))
+            };
+            balls.iter().map(|&b| (of(b, "scale"), of(b, "translation"))).collect::<Vec<_>>()
+        };
+        // A video: 2 s from the start, 21 pictures.
+        let moving = export(2.0, 0.0, None);
+        assert_eq!(moving.len(), 2);
+        let mut hidden = Vec::new();
+        for (scale, at) in &moving {
+            let (how, scale) = scale.as_ref().unwrap();
+            assert_eq!((how.as_str(), scale.len()), ("STEP", 63));
+            hidden.push(scale.iter().step_by(3).take_while(|s| **s < 0.5).count());
+            let y: Vec<f32> = at.as_ref().unwrap().1.iter().skip(1).step_by(3).copied().collect();
+            assert!(y.iter().any(|v| *v != y[0]), "it falls: {y:?}");
+        }
+        assert!(hidden[1] >= hidden[0] + 5, "the second comes in later: {hidden:?}");
+        assert_eq!(export(2.0, 0.0, Some(1)).len(), 1, "no more than asked for");
+        // A still has them where they are after half a second, with nothing to play.
+        let still = export(0.0, 0.5, None);
+        assert!(!still.is_empty() && still.iter().all(|b| b.0.is_none()), "{still:?}");
+    }
 }

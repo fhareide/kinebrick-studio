@@ -407,8 +407,12 @@ fn only(setup: &mut BallSetup, n: usize) {
 pub struct Recording {
     pub looped: bool,
     pub feed: Option<Feed>,
+    /// Balls in all (`None`: as the setup pours).
+    pub count: Option<usize>,
     /// Plays this from the rest pose; without it the mechanism carries on as it stands.
     pub timeline: Option<crate::timeline::Timeline>,
+    /// Seconds run before the first frame.
+    pub lead: f64,
     pub frames: usize,
     pub fps: f64,
 }
@@ -418,6 +422,9 @@ pub struct Recording {
 pub struct Moment {
     pub poses: Vec<DAffine3>,
     pub balls: Vec<([[f64; 3]; 3], [f64; 3])>,
+    /// Which ball each of `balls` is, numbered as they were dropped: a ball taken out changes the
+    /// others' places in the list, not their numbers.
+    pub ids: Vec<usize>,
     pub delivered: Vec<bool>,
     pub level: bool,
 }
@@ -426,6 +433,9 @@ pub struct Moment {
 /// long the steps take, so a video is the same every time. Stops when `send` refuses.
 pub fn record(prep: Prepared, mut setup: BallSetup, r: Recording, cancel: &AtomicBool, mut send: impl FnMut(Moment) -> bool) {
     arrange(&mut setup, &prep.std, r.looped, r.feed);
+    if let Some(n) = r.count {
+        only(&mut setup, n);
+    }
     let RunInput { mut mech, meshes, radius, mass_g, mut real, level, physics, .. } = prep.input;
     if r.timeline.is_some() {
         mech.reset();
@@ -435,8 +445,9 @@ pub fn record(prep: Prepared, mut setup: BallSetup, r: Recording, cancel: &Atomi
     world.add_table(prep.bottom);
     let mut feeder = Feeder::new(setup, r.looped);
     feeder.keep_delivered = level;
+    let mut numbers = std::collections::HashMap::new();
     for f in 0..r.frames {
-        let target = f as f64 / r.fps;
+        let target = r.lead + f as f64 / r.fps;
         while world.time < target {
             if let Some(tl) = &r.timeline {
                 let t = mech.t;
@@ -452,8 +463,21 @@ pub fn record(prep: Prepared, mut setup: BallSetup, r: Recording, cancel: &Atomi
             let report = world.step(&balls::poses(&mech));
             feeder.after_step(&mut world, &report);
             loads = report.loads;
+            // Numbered in every step, so in the order they were dropped.
+            for b in &world.balls {
+                let next = numbers.len();
+                numbers.entry(b.handle).or_insert(next);
+            }
+            if cancel.load(Ordering::Relaxed) {
+                return;
+            }
+        }
+        for b in &world.balls {
+            let next = numbers.len();
+            numbers.entry(b.handle).or_insert(next);
         }
         let moment = Moment {
+            ids: world.balls.iter().map(|b| numbers[&b.handle]).collect(),
             poses: mech.poses.clone(),
             balls: world.ball_poses().collect(),
             delivered: world.balls.iter().map(|b| feeder.is_delivered(b.handle)).collect(),

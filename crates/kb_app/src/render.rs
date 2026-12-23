@@ -137,7 +137,7 @@ pub struct RenderPrefs {
     pub passes: u32,
     /// FFmpeg, if not found by itself.
     pub ffmpeg: Option<PathBuf>,
-    /// Fast: a video runs balls through the mechanism, where the model takes them.
+    /// A video runs balls through the mechanism, where the model takes them.
     pub balls: bool,
     pub output: Output,
     pub camera: CameraView,
@@ -766,9 +766,15 @@ pub fn render_headless(lib: &Arc<Library>, args: &crate::Args, out: &Path) -> Re
     if prefs.output == Output::Video {
         (prefs.width, prefs.height) = (prefs.width & !1, prefs.height & !1);
     }
-    let cycles = find_cycles(&prefs).ok_or("Cycles not found: no built-in renderer and no Blender (install it, or set BLENDER)")?;
     let ffmpeg = crate::fast::find_ffmpeg(prefs.ffmpeg.as_deref());
-    let (view, cache) = crate::export::load_posed(lib, &args.run_args())?;
+    if args.fast {
+        return crate::headless::render_fast(lib, args, prefs, ffmpeg, out);
+    }
+    let cycles = find_cycles(&prefs).ok_or(
+        "Cycles not found: no built-in renderer and no Blender (install it, or set BLENDER; or --fast draws with the app's own renderer)",
+    )?;
+    let balls = args.render_balls(&prefs);
+    let (view, cache) = crate::export::load_posed(lib, &kb_sim::RunArgs { balls, ..args.run_args() })?;
     let mut camera = OrbitCamera::default();
     let (c, r) = view.bounds();
     camera.frame(c, r);
@@ -783,6 +789,16 @@ pub fn render_headless(lib: &Arc<Library>, args: &crate::Args, out: &Path) -> Re
     if moving && prefs.motion == Motion::Timeline {
         job.play_timeline(&view.timeline);
     }
+    if let Some(b) = balls {
+        if !moving && args.drive.is_none() {
+            job.pose_by_timeline(&view.timeline);
+        }
+        match kb_sim::export::BallRunSpec::new(&view, lib, &cache, &crate::load_store(), b) {
+            Some(spec) => job.run_balls(spec),
+            None if args.play_balls.is_some() => return Err("the model cannot run balls: it has no mechanism".into()),
+            None => {}
+        }
+    }
     println!(
         "render: {:?} {}x{}, {} samples, camera {:?}, {}",
         prefs.output,
@@ -792,10 +808,15 @@ pub fn render_headless(lib: &Arc<Library>, args: &crate::Args, out: &Path) -> Re
         prefs.camera,
         cycles.exe().display()
     );
-    let mut j = RenderJob::start(job, &prefs, camera, cycles, ffmpeg, out.to_path_buf(), lib.clone(), Arc::new(cache));
+    let j = RenderJob::start(job, &prefs, camera, cycles, ffmpeg, out.to_path_buf(), lib.clone(), Arc::new(cache));
+    see_through(j, out, |_| std::thread::sleep(Duration::from_millis(200)))
+}
+
+/// Prints how the job gets on until it ends, `wait`ing (or drawing) between looks.
+pub fn see_through(mut j: RenderJob, out: &Path, mut wait: impl FnMut(&mut RenderJob)) -> Result<(), String> {
     let mut last = String::new();
     while j.running() {
-        std::thread::sleep(Duration::from_millis(200));
+        wait(&mut j);
         j.poll();
         let text = format!("{} ({:.0}%)", j.progress_text(), j.fraction() * 100.0);
         if text != last {
@@ -950,11 +971,11 @@ pub fn window(
                     if let Some(len) = timeline {
                         p.seconds = len;
                     }
-                    if fast && model.has_mechanism {
+                    if model.has_mechanism {
                         ui.label("Balls");
                         ui.add_enabled_ui(p.motion != Motion::Still, |ui| {
                             ui.checkbox(&mut p.balls, "Run balls through it").on_hover_text(
-                                "Pours where you set under Simulate balls, from the start of the video, with its Loop and Batch choices and the ball settings",
+                                "Pours where you set under Simulate balls, from the start of the video, with its Loop, Batch and number of balls, and the ball settings",
                             );
                         });
                         ui.end_row();

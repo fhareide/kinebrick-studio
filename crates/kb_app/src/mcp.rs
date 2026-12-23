@@ -605,9 +605,12 @@ struct MotorArgs {
 
 #[derive(Debug, Deserialize, JsonSchema)]
 struct SimulateArgs {
-    /// Model seconds to play, 0.1 to 30.
+    /// Model seconds to play, 0.1 to 300.
     #[serde(default = "two_seconds")]
     seconds: f64,
+    /// Plays as fast as the model computes instead of at real speed. Left out: only runs longer
+    /// than 30 s do.
+    fast: Option<bool>,
     /// Pictures taken while it plays, evenly through the run, the last at its end (0 to 6).
     #[serde(default)]
     pictures: usize,
@@ -1501,7 +1504,9 @@ impl Server {
     /// looking along its `dir`, against the frame for a part that turns on it, a crank on a
     /// loop too, else against the part it is mounted on), `swing_degrees` for a part that went
     /// back and forth, `centre_travel` for one turning about no fixed line (a rod), each group's
-    /// state and the problems the run found, and puts every part back. Changes nothing in the model.
+    /// state and the problems the run found, and puts every part back. Changes nothing in the
+    /// model. A run may take 150 real seconds: a model that computes too slowly for that is
+    /// stopped there, and its report says how far it got.
     #[tool(annotations(title = "Play the open model", read_only_hint = false, destructive_hint = false, open_world_hint = false))]
     async fn simulate(&self, Parameters(a): Parameters<SimulateArgs>) -> CallToolResult {
         answer(self.run(a).await)
@@ -1755,8 +1760,9 @@ impl Server {
             ..Default::default()
         };
         let valves = a.valves.into_iter().map(|v| (v.part, v.position)).collect();
-        let mut v =
-            self.window(live::Op::Simulate { seconds: a.seconds, pictures: a.pictures, picture, valves, explain: a.explain }).await?;
+        let mut v = self
+            .window(live::Op::Simulate { seconds: a.seconds, fast: a.fast, pictures: a.pictures, picture, valves, explain: a.explain })
+            .await?;
         let pictures = v["pictures"].take();
         if let Some(o) = v.as_object_mut() {
             o.remove("pictures");

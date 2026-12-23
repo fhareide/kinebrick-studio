@@ -79,4 +79,18 @@ pub struct RunArgs {
     pub rpm: f64,
     /// Add the parts that cut into each other where they are built to the record.
     pub overlaps: bool,
+    /// Balls run through a posed or animated export.
+    pub balls: Option<BallArgs>,
+}
+
+/// A headless picture's ball run.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct BallArgs {
+    pub looped: bool,
+    pub feed: Option<ball_run::Feed>,
+    /// Balls in all (`None`: as the setup pours).
+    pub count: Option<usize>,
+    /// Seconds the balls have run when the first picture is taken.
+    pub lead: f64,
+    pub physics: kb_physics::BallPhysics,
 }

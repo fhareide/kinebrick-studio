@@ -328,6 +328,41 @@ fn agents_pick_one_of_two_windows() {
     }
 }
 
+/// A long run plays faster than real time, and follows what moves as closely as one at real
+/// speed: a rocker's swing is the same, and the pictures come at their times.
+#[test]
+#[ignore = "needs the LDraw library, a GPU and a desktop"]
+fn a_long_run_is_faster_than_real_time() {
+    let dir = tempfile::tempdir().expect("folder");
+    let (_window, mut c) = window_on(&example_in("", "Crank and rocker.ldr"), dir.path());
+    let swings = |r: &Value| -> Vec<(String, Value)> {
+        let moved = r["structuredContent"]["moved"].as_array().expect("moved");
+        moved.iter().filter(|m| m["swing_degrees"].is_array()).map(|m| (m["parts"].to_string(), m["swing_degrees"].clone())).collect()
+    };
+    let real = c.tool("simulate", json!({"seconds": 8}));
+    assert_ne!(real["isError"], true, "{real}");
+    let t = Instant::now();
+    let long = c.tool("simulate", json!({"seconds": 90, "pictures": 2}));
+    let took = t.elapsed().as_secs_f64();
+    assert_ne!(long["isError"], true, "{long}");
+    let ran = long["structuredContent"]["ran_seconds"].as_f64().expect("ran");
+    assert!((90.0..90.1).contains(&ran), "{ran}");
+    assert!(took < 45.0, "{took:.1} s for 90 s");
+    println!("90 s of the model in {took:.1} s");
+    let (a, b) = (swings(&real), swings(&long));
+    assert!(!a.is_empty(), "{real}");
+    for (parts, swing) in &a {
+        let (_, other) = b.iter().find(|x| &x.0 == parts).expect("the same parts swing");
+        for i in 0..2 {
+            assert!((swing[i].as_f64().expect("n") - other[i].as_f64().expect("n")).abs() < 1.5, "{parts}: {swing} {other}");
+        }
+    }
+    let texts = long["content"].to_string();
+    assert!(texts.contains("45"), "the first picture is at 45 s");
+    assert_eq!(c.tool("simulate", json!({"seconds": 301}))["isError"], true, "over the most");
+    c.close();
+}
+
 /// A second window beside [`window_on`]'s, with a client that must pick one.
 fn window_on_beside(model: &str, dir: &Path) -> (Window, Client) {
     let file = dir.join("live.json");

@@ -55,6 +55,7 @@ pub use place::grid_for;
 pub use replace::ReplacePlan;
 pub use transform::{Mode as TransformMode, Transform};
 
+use kb_sim::balls::{BALL_LOOKS, fit_ball};
 pub use kb_sim::model::{BallStart, COLLIDE_TITLE, Model, Pour, SaveJob, SnapChoice, colours_of, pack};
 use kb_sim::model::{editable, sphere_mesh};
 
@@ -298,31 +299,6 @@ pub fn ball_model(r: &[[f64; 3]; 3], p: &[f64; 3], center: glam::DVec3) -> glam:
     );
     let xf = glam::DAffine3::from_mat3_translation(rot, glam::DVec3::from(*p)) * glam::DAffine3::from_translation(-center);
     DMat4::from(xf).as_mat4()
-}
-
-/// How the balls of a run look, in turn: the part drawn, and its colour (Minifig Basketball with
-/// Black Spokes in orange, Minifig Soccer Ball with Black Pentagons in white).
-const BALL_LOOKS: [(&str, u32); 2] = [("43702p01.dat", 25), ("72824p01.dat", 15)];
-
-/// A ball part's mesh moved and scaled to a sphere of radius `r` (LDU) around `c`.
-fn fit_ball(mesh: &kb_mesh::PartMesh, c: glam::DVec3, r: f64) -> kb_mesh::PartMesh {
-    let (lo, hi) = (glam::Vec3::from(mesh.bounds_min), glam::Vec3::from(mesh.bounds_max));
-    let (from, half) = ((lo + hi) * 0.5, (hi - lo).max_element() * 0.5);
-    let scale = if half > 0.0 { r as f32 / half } else { 1.0 };
-    let to = c.as_vec3();
-    let at = |p: [f32; 3]| ((glam::Vec3::from(p) - from) * scale + to).to_array();
-    let mut m = mesh.clone();
-    for v in m.vertices.iter_mut().chain(m.edges.iter_mut()) {
-        v.pos = at(v.pos);
-    }
-    for v in &mut m.cond_edges {
-        (v.pos, v.other, v.ctrl_a, v.ctrl_b) = (at(v.pos), at(v.other), at(v.ctrl_a), at(v.ctrl_b));
-    }
-    let r = r as f32;
-    m.bounds_min = (to - glam::Vec3::splat(r)).to_array();
-    m.bounds_max = (to + glam::Vec3::splat(r)).to_array();
-    m.sphere = (to.to_array(), r);
-    m
 }
 
 /// A level's balls once frozen: orange in play, bright green once delivered.

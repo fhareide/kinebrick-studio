@@ -9,6 +9,12 @@
 //!              [--rendered-view [--rendered-edges]]          window: start in the Rendered view (with its edge lines)
 //!              [--edge-width <points>]                     window: part edges this wide in both views (not saved)
 //!              [--export-gltf out.glb [--drive motors --sim-time S] [--anim S [--fps F]]]   posed/animated model for offline rendering
+//!              [--export-gltf out.glb --play-balls steady|loop|batch|batch,loop [--anim S] [--sim-time S]]   with the balls of a run
+//!                                                            that has gone on for --sim-time (default 0 s, a still 8 s);
+//!                                                            --screenshot and --render take --play-balls too
+//!              [--render out.png|out.mp4 [--fast]]           the Render window's picture or video, headless, with the
+//!                                                            saved render settings; `--fast` draws it with the app's
+//!                                                            own renderer, not Cycles
 //!              [--screenshot out.png --drive motors [--reverse] [--drive-anyway] --sim-time S]   simulate first (`--reverse`: motors backwards; `--drive-anyway`: binding linkages move on a best fit)
 //!              [--placement-check] [--snap-all out.ldr]     list snap proposals; accept all and save a copy
 //!              [--diff other.ldr]                            list what changed from the model to `other`
@@ -335,7 +341,10 @@ pub struct Args {
     pub recover: Option<PathBuf>,
     /// Window: Build actions to run one per frame once the model is ready (a test hook).
     pub ui_actions: Vec<String>,
-    /// Window: start a ball run once the model is ready (`steady`, `loop`, `batch`, `batch,loop`).
+    /// `--render`: with the app's own renderer, not Cycles.
+    pub fast: bool,
+    /// Start a ball run once the model is ready (`steady`, `loop`, `batch`, `batch,loop`); headless,
+    /// the picture, video or export has its balls.
     pub play_balls: Option<String>,
     /// Window: record the help clip with this id (`data/help/clips.ron`), save it and exit.
     pub record_clip: Option<String>,
@@ -378,7 +387,29 @@ impl Args {
             drive: self.drive.clone(),
             rpm: self.rpm,
             overlaps: self.overlaps,
+            balls: self.play_balls.is_some().then(|| self.ball_args(self.anim <= 0.0)),
         }
+    }
+
+    /// The ball run `--play-balls` asks for. A still's has gone on for 8 s unless `--sim-time` says
+    /// how long; a video's starts with the first picture.
+    fn ball_args(&self, still: bool) -> kb_sim::BallArgs {
+        let mode = self.play_balls.as_deref().unwrap_or_default();
+        kb_sim::BallArgs {
+            looped: mode.contains("loop"),
+            feed: mode.contains("batch").then_some(ball_run::Feed::BATCH),
+            count: None,
+            lead: if self.sim_time > 0.0 || !still { self.sim_time } else { 8.0 },
+            physics: settings::Settings::load().balls,
+        }
+    }
+
+    /// The balls of a `--render`: `--play-balls`, or in a moving video the Render window's saved choice.
+    fn render_balls(&self, p: &render::RenderPrefs) -> Option<kb_sim::BallArgs> {
+        let moving = p.animated() && p.motion != render::Motion::Still;
+        // (`--drive` says how to pose it, without balls unless they are asked for.)
+        let wanted = self.play_balls.is_some() || (moving && p.balls && self.drive.is_none());
+        wanted.then(|| self.ball_args(!moving))
     }
 }
 
@@ -456,6 +487,7 @@ fn parse_args() -> Result<Args, String> {
             }
             "--open-render" => a.open_render = true,
             "--render" => a.render = Some(val("--render")?.into()),
+            "--fast" => a.fast = true,
             "--play-balls" => a.play_balls = Some(val("--play-balls")?),
             "--write-connections" => a.write_connections = Some(val("--write-connections")?.into()),
             "--select" => a.select = Some(val("--select")?),
@@ -5174,7 +5206,9 @@ impl App {
             let recording = ball_run::Recording {
                 looped: self.ball_ui.looped,
                 feed: self.ball_ui.feed,
+                count: self.ball_ui.count,
                 timeline,
+                lead: 0.0,
                 frames: p.frames() as usize,
                 fps: f64::from(p.fps),
             };
@@ -5185,6 +5219,18 @@ impl App {
             };
             self.render_job = Some(render::RenderJob::start_fast(job, &p, camera, base, self.ffmpeg.clone(), balls, lib.clone(), out));
         } else if let Some(cycles) = self.cycles.clone() {
+            if moving && p.balls && m.can_run_balls() {
+                let b = kb_sim::BallArgs {
+                    looped: self.ball_ui.looped,
+                    feed: self.ball_ui.feed,
+                    count: self.ball_ui.count,
+                    lead: 0.0,
+                    physics: m.model.ball_physics,
+                };
+                if let Some(spec) = export::BallRunSpec::new(&m.model, lib, &self.cache, &self.store, b) {
+                    job.run_balls(spec);
+                }
+            }
             self.render_job =
                 Some(render::RenderJob::start(job, &p, camera, cycles, self.ffmpeg.clone(), out, lib.clone(), self.cache.clone()));
         }

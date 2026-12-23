@@ -61,6 +61,11 @@ pub struct Model {
     /// Playing on the worker: where it plays back (model seconds), the frame shown there and
     /// when the head last moved. It moves with the clock while what is computed lasts.
     play_head: f64,
+    /// Playing on the worker for an agent's long run: the play head keeps up with what is
+    /// computed instead of the clock, no further than this model time.
+    pub rush: Option<f64>,
+    /// The frames a rushed play head has passed over since they were last taken.
+    pub rushed: Vec<(f64, Vec<f64>)>,
     shown_at: Option<f64>,
     head_clock: Option<Instant>,
     /// Playing on the worker: the play head waits for more to be computed ([`PLAY_STRETCH`]).
@@ -615,7 +620,12 @@ impl Model {
         // until it can play on for a stretch at real speed.
         let now = Instant::now();
         if let Some(c) = run.computed() {
-            if !self.play_waiting
+            if let Some(until) = self.rush {
+                let from = self.play_head;
+                self.play_head = c.last.min(until).min(from + crate::play_run::RUSH_JUMP).max(from);
+                self.rushed.extend(run.frames_between(from, self.play_head));
+                self.play_waiting = false;
+            } else if !self.play_waiting
                 && let Some(last) = self.head_clock
             {
                 self.play_head += now.duration_since(last).as_secs_f64();
@@ -701,6 +711,8 @@ impl Model {
             speed: 1.0,
             step_budget: BUDGET,
             play_head: 0.0,
+            rush: None,
+            rushed: Vec::new(),
             shown_at: None,
             head_clock: None,
             play_waiting: false,

@@ -15,6 +15,31 @@ pub const BALL_PART: &str = "43702.dat";
 /// Its mass without part data (S08 §2: 1.5 g, to verify by weighing).
 pub const BALL_MASS_G: f64 = 1.5;
 
+/// How the balls of a run look, in turn: the part drawn, and its colour (Minifig Basketball with
+/// Black Spokes in orange, Minifig Soccer Ball with Black Pentagons in white).
+pub const BALL_LOOKS: [(&str, u32); 2] = [("43702p01.dat", 25), ("72824p01.dat", 15)];
+
+/// A ball part's mesh moved and scaled to a sphere of radius `r` (LDU) around `c`.
+pub fn fit_ball(mesh: &kb_mesh::PartMesh, c: glam::DVec3, r: f64) -> kb_mesh::PartMesh {
+    let (lo, hi) = (glam::Vec3::from(mesh.bounds_min), glam::Vec3::from(mesh.bounds_max));
+    let (from, half) = ((lo + hi) * 0.5, (hi - lo).max_element() * 0.5);
+    let scale = if half > 0.0 { r as f32 / half } else { 1.0 };
+    let to = c.as_vec3();
+    let at = |p: [f32; 3]| ((glam::Vec3::from(p) - from) * scale + to).to_array();
+    let mut m = mesh.clone();
+    for v in m.vertices.iter_mut().chain(m.edges.iter_mut()) {
+        v.pos = at(v.pos);
+    }
+    for v in &mut m.cond_edges {
+        (v.pos, v.other, v.ctrl_a, v.ctrl_b) = (at(v.pos), at(v.other), at(v.ctrl_a), at(v.ctrl_b));
+    }
+    let r = r as f32;
+    m.bounds_min = (to - glam::Vec3::splat(r)).to_array();
+    m.bounds_max = (to + glam::Vec3::splat(r)).to_array();
+    m.sphere = (to.to_array(), r);
+    m
+}
+
 /// The ball part to drop and its mass (g): the basketball if it has data, else the first ball
 /// part in the data.
 pub fn ball_part(store: &PartDataStore) -> (PartName, f64) {

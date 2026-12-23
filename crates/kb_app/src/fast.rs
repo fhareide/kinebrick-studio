@@ -200,15 +200,15 @@ pub struct BallClip {
 }
 
 impl BallClip {
-    /// The moment's balls, in the colours they have on screen.
-    fn instances(&self, m: &Moment) -> Vec<Instance> {
+    /// The moment's balls, each keeping its colours while others are taken out.
+    pub fn instances(&self, m: &Moment) -> Vec<Instance> {
         let n = m.balls.len().min(self.cap);
         m.balls[..n]
             .iter()
             .enumerate()
             .map(|(k, (r, p))| {
                 let delivered = m.delivered.get(k).copied().unwrap_or(false);
-                let (slot, color, edge) = self.kinds[k % self.kinds.len()];
+                let (slot, color, edge) = self.kinds[m.ids.get(k).copied().unwrap_or(k) % self.kinds.len()];
                 let (color, edge) = if m.level && delivered { self.delivered } else { (color, edge) };
                 let model = crate::view::ball_model(r, p, self.center);
                 Instance { slot, model, color, edge, pick: 0, flags: 0 }
@@ -246,6 +246,11 @@ pub struct FastDraw {
 }
 
 impl FastDraw {
+    /// Pictures drawn so far.
+    pub fn drawn(&self) -> u32 {
+        self.drawn
+    }
+
     /// Draws the next picture if one is ready. False once there is nothing left to draw.
     pub fn step(&mut self, r: &mut Renderer, device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat) -> bool {
         let picture = match self.pictures.try_recv() {

@@ -20,11 +20,12 @@ struct Channel {
 
 struct Data {
   cgltf_data *gltf = nullptr;
-  // Per node: its animation channels (translation, rotation).
+  // Per node: its animation channels (translation, rotation, scale).
   std::vector<std::vector<Channel>> channels;
 };
 
-// The sampler's value at `t` (clamped), linear between keys; rotations normalised.
+// The sampler's value at `t` (clamped), linear between keys, or held until the next one (STEP);
+// rotations normalised.
 void sample(const cgltf_animation_sampler *s, double t, int comps, float *out)
 {
   const cgltf_accessor *in = s->input, *val = s->output;
@@ -47,6 +48,12 @@ void sample(const cgltf_animation_sampler *s, double t, int comps, float *out)
   }
   cgltf_accessor_read_float(in, i + 1, &t1, 1);
   cgltf_accessor_read_float(val, i + 1, b, comps);
+  if (s->interpolation == cgltf_interpolation_type_step) {
+    // A picture's time is worked out apart from its key's: as good as there is there.
+    const float *held = t >= t1 - 1e-4 ? b : a;
+    std::copy(held, held + comps, out);
+    return;
+  }
   const float f = t1 > t0 ? float((t - t0) / (t1 - t0)) : 0.0f;
   float len = 0;
   for (int k = 0; k < comps; k++) {
@@ -136,6 +143,9 @@ std::vector<Mat4> Model::world(double seconds) const
       }
       else if (c.path == cgltf_animation_path_type_rotation) {
         sample(c.sampler, seconds, 4, q);
+      }
+      else if (c.path == cgltf_animation_path_type_scale) {
+        sample(c.sampler, seconds, 3, s);
       }
     }
     local[i] = trs(t, q, s);

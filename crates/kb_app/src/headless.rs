@@ -94,8 +94,8 @@ fn step_logged(mech: &mut kb_mech::Mechanism, secs: f64) {
     }
 }
 
-pub fn screenshot(lib: &std::sync::Arc<Library>, args: &Args, out: &Path) -> Result<(), String> {
-    let model = args.model.as_deref().ok_or("--screenshot needs a model file")?;
+/// A GPU to draw with, no window.
+fn gpu() -> Result<(wgpu::Device, wgpu::Queue), String> {
     let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
     let adapter =
         pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
@@ -103,28 +103,195 @@ pub fn screenshot(lib: &std::sync::Arc<Library>, args: &Args, out: &Path) -> Res
             ..Default::default()
         }))
         .map_err(|e| format!("no GPU adapter: {e}"))?;
-    let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).map_err(|e| e.to_string())?;
-    let format = wgpu::TextureFormat::Rgba8Unorm;
-    let mut renderer = Renderer::new(&device, &queue, format);
+    pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).map_err(|e| e.to_string())
+}
 
+/// `args.model` with its meshes at every detail, without its connections.
+fn open_view(
+    lib: &std::sync::Arc<Library>,
+    args: &Args,
+    renderer: &mut Renderer,
+    store: &kb_partdata::PartDataStore,
+    cache: &std::sync::Arc<MeshCache>,
+) -> Result<ModelView, String> {
+    let model = args.model.as_deref().ok_or("needs a model file")?;
     let t0 = Instant::now();
-    let store = std::sync::Arc::new(crate::load_store());
-    let loaded = load_scene(lib, &store, model)?;
-    let cache = std::sync::Arc::new(MeshCache::new(Some(&cache_dir())));
-    let mut view = ModelView::new(loaded, &mut renderer, lib, t0);
+    let loaded = load_scene(lib, store, model)?;
+    let mut view = ModelView::new(loaded, renderer, lib, t0);
     view.model.flex = store.flex().cloned().map(std::sync::Arc::new);
     let cancel = AtomicBool::new(false);
     for lod in BAKE_ORDER {
         let t = Instant::now();
         let done = Mutex::new(Vec::new());
-        bake_all(lib, &cache, &view.model.loaded.scene, &view.model.loaded.keys.clone(), lod, &cancel, &|k, m| {
+        bake_all(lib, cache, &view.model.loaded.scene, &view.model.loaded.keys.clone(), lod, &cancel, &|k, m| {
             done.lock().expect("poisoned").push((k, m))
         });
         for (k, m) in done.into_inner().expect("poisoned") {
-            view.on_mesh(&mut renderer, k, lod, &m);
+            view.on_mesh(renderer, k, lod, &m);
         }
         view.model.lod_times.push((lod, t.elapsed().as_secs_f64() * 1e3));
     }
+    Ok(view)
+}
+
+/// `--drive`, before a ball run: what turns, without a step. True when it was given (else the
+/// timeline moves the model).
+fn set_drive(view: &mut ModelView, args: &Args) -> bool {
+    let Some(drive) = args.drive.as_deref() else { return false };
+    let named = drive.parse::<usize>().ok().and_then(|i| view.model.body_of_instance(i));
+    if let Some(mech) = &mut view.model.mech {
+        match if drive == "auto" { mech.test_drive_body() } else { named } {
+            Some(b) => {
+                mech.set_driver(b, args.rpm * std::f64::consts::TAU / 60.0);
+            }
+            None => {
+                mech.run_motors();
+            }
+        }
+    }
+    true
+}
+
+/// `--screenshot --play-balls`: puts the model and its balls where they are once a run has gone on
+/// for `--sim-time`.
+fn place_balls(
+    view: &mut ModelView,
+    renderer: &mut Renderer,
+    lib: &std::sync::Arc<Library>,
+    args: &Args,
+    cache: &MeshCache,
+    store: &kb_partdata::PartDataStore,
+) -> Result<(), String> {
+    let b = args.ball_args(true);
+    view.model.ball_physics = b.physics;
+    // (`--drive` has already run the model for `--sim-time`: the balls' run is their own.)
+    if let Some(mech) = &mut view.model.mech {
+        mech.reset();
+    }
+    let timeline = (!set_drive(view, args)).then(|| view.model.timeline.clone());
+    view.model.ensure_piece_meshes(lib);
+    let mut job = crate::export::ExportJob::from_model(&view.model, 0.0, 30.0);
+    job.follow_flex(&view.model);
+    let mut list = view.renderer_instances();
+    let clip = view.ball_clip(renderer, lib, cache, store).ok_or("the model cannot run balls: it has no mechanism")?;
+    let recording =
+        crate::ball_run::Recording { looped: b.looped, feed: b.feed, count: b.count, timeline, lead: b.lead, frames: 1, fps: 30.0 };
+    let prep = crate::ball_run::Prepared::start(clip.input.clone()).recv().map_err(|e| e.to_string())??;
+    let Some(setup) = prep.saved.clone().or_else(|| prep.det.setup.clone()) else {
+        println!("balls: no input was found in the model, so there are none");
+        return Ok(());
+    };
+    crate::ball_run::record(prep, setup, recording, &AtomicBool::new(false), |m| {
+        let posed = job.posed_at(&m.poses, lib);
+        for (i, model) in list.iter_mut().zip(&posed.models) {
+            i.model = *model;
+        }
+        for (i, mesh) in posed.shapes {
+            if let Some(mesh) = mesh {
+                list[i].slot = renderer.create_slot();
+                renderer.set_dynamic(list[i].slot, &mesh);
+            }
+        }
+        println!("balls: {} after {:.1} s", m.balls.len(), b.lead);
+        list.extend(clip.instances(&m));
+        true
+    });
+    renderer.set_instances(&list);
+    Ok(())
+}
+
+/// `--render … --fast`: the Render window's Fast engine without the window.
+pub fn render_fast(
+    lib: &std::sync::Arc<Library>,
+    args: &Args,
+    mut prefs: crate::render::RenderPrefs,
+    ffmpeg: Option<std::path::PathBuf>,
+    out: &Path,
+) -> Result<(), String> {
+    use crate::render::{Engine, Motion, RenderJob};
+    prefs.engine = Engine::Fast;
+    let (device, queue) = gpu()?;
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut renderer = Renderer::new(&device, &queue, format);
+    let store = crate::load_store();
+    let cache = std::sync::Arc::new(MeshCache::new(Some(&cache_dir())));
+    let mut view = open_view(lib, args, &mut renderer, &store, &cache)?;
+    view.model.conn = Some(build_connectivity(lib, &cache, &store, &view.model.loaded.scene));
+    view.model.build_mechanism();
+    let balls = args.render_balls(&prefs);
+    let driven = set_drive(&mut view, args);
+    if driven
+        && balls.is_none()
+        && let Some(mech) = &mut view.model.mech
+    {
+        for _ in 0..(args.sim_time * 240.0).round() as usize {
+            mech.step(1.0 / 240.0);
+        }
+    }
+
+    let mut cam = OrbitCamera::default();
+    let (c, r) = view.model.bounds();
+    cam.frame(c, r);
+    cam.distance *= args.zoom;
+    cam.yaw = args.yaw.unwrap_or(cam.yaw);
+    cam.pitch = args.pitch.unwrap_or(cam.pitch);
+    if let Some((yaw, pitch)) = prefs.camera.yaw_pitch() {
+        (cam.yaw, cam.pitch) = (yaw, pitch);
+    }
+    let moving = prefs.animated() && prefs.motion != Motion::Still;
+    let by_timeline = moving && prefs.motion == Motion::Timeline;
+    if by_timeline {
+        prefs.seconds = view.model.timeline.length;
+    }
+    let mut job = crate::export::ExportJob::from_model(&view.model, if moving { prefs.seconds } else { 0.0 }, f64::from(prefs.fps));
+    if by_timeline {
+        job.play_timeline(&view.model.timeline);
+    }
+    view.model.ensure_piece_meshes(lib);
+    job.follow_flex(&view.model);
+    let base = view.renderer_instances();
+    let balls = balls.and_then(|b| {
+        view.model.ball_physics = b.physics;
+        let timeline = (by_timeline || !(moving || driven)).then(|| view.model.timeline.clone());
+        let frames = if prefs.animated() { prefs.frames() as usize } else { 1 };
+        let fps = f64::from(prefs.fps);
+        let recording = crate::ball_run::Recording { looped: b.looped, feed: b.feed, count: b.count, timeline, lead: b.lead, frames, fps };
+        view.ball_clip(&mut renderer, lib, &cache, &store).map(|clip| (clip, recording))
+    });
+    if balls.is_none() && args.play_balls.is_some() {
+        return Err("the model cannot run balls: it has no mechanism".into());
+    }
+    let world = crate::settings::Settings::load().world;
+    renderer.set_world(crate::rendered::world(&world));
+    renderer.set_finishes(crate::rendered::finishes(lib));
+    println!("render: {:?} {}x{}, fast, {} passes", prefs.output, prefs.width, prefs.height, prefs.passes);
+    let job = RenderJob::start_fast(job, &prefs, cam, base, ffmpeg, balls, lib.clone(), out.to_path_buf());
+    crate::render::see_through(job, out, |j| {
+        let drawing = j.fast.take();
+        match drawing {
+            Some(mut draw) => {
+                let before = draw.drawn();
+                if draw.step(&mut renderer, &device, &queue, format) {
+                    // Nothing to draw yet: the next picture is being worked out.
+                    if draw.drawn() == before {
+                        std::thread::sleep(std::time::Duration::from_millis(2));
+                    }
+                    j.fast = Some(draw);
+                }
+            }
+            None => std::thread::sleep(std::time::Duration::from_millis(20)),
+        }
+    })
+}
+
+pub fn screenshot(lib: &std::sync::Arc<Library>, args: &Args, out: &Path) -> Result<(), String> {
+    let (device, queue) = gpu()?;
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut renderer = Renderer::new(&device, &queue, format);
+    let t0 = Instant::now();
+    let store = std::sync::Arc::new(crate::load_store());
+    let cache = std::sync::Arc::new(MeshCache::new(Some(&cache_dir())));
+    let mut view = open_view(lib, args, &mut renderer, &store, &cache)?;
     if let Some(script) = &args.edit_script {
         crate::edit_script::run_in_view(&mut view, &mut renderer, lib, &cache, &store, script)?;
     }
@@ -1794,6 +1961,9 @@ pub fn screenshot(lib: &std::sync::Arc<Library>, args: &Args, out: &Path) -> Res
             c.graph.racks.len(),
             view.model.conn_ms
         );
+    }
+    if args.play_balls.is_some() {
+        place_balls(&mut view, &mut renderer, lib, args, &cache, &store)?;
     }
     let load_ms = t0.elapsed().as_secs_f64() * 1e3;
 

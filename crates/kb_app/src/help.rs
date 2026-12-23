@@ -22,7 +22,18 @@ const HOVER_GAP: f64 = 0.25;
 /// The card's width (points) and its clip's height.
 const CARD_W: f32 = 340.0;
 /// The longest line of page text (points).
-const TEXT_W: f32 = 660.0;
+const TEXT_W: f32 = 620.0;
+/// The manual's page: the room round it, its text and line height, and the gaps before a section,
+/// under its heading, between blocks and between list items.
+const PAGE_PAD: f32 = 40.0;
+const PAGE_TEXT: f32 = 14.0;
+const PAGE_LINE: f32 = 22.0;
+const GAP_SECTION: f32 = 32.0;
+const GAP_HEADING: f32 = 10.0;
+const GAP_BLOCK: f32 = 14.0;
+const GAP_ITEM: f32 = 10.0;
+/// The manual's page list.
+const NAV_W: f32 = 212.0;
 /// Keys listed on a card (the page has them all).
 const CARD_KEYS: usize = 4;
 /// Clips kept decoded at once.
@@ -405,34 +416,53 @@ pub fn manual(ctx: &egui::Context) {
         .open(&mut open)
         // Over the view's floating bars (the tool strip, the context bar).
         .order(egui::Order::Foreground)
-        .default_size([920.0, 640.0])
+        .default_size(egui::vec2(960.0, 700.0).min(ctx.content_rect().size() - egui::vec2(48.0, 96.0)))
         .min_size([560.0, 360.0])
         .collapsible(false)
         .show(ctx, |ui| {
+            // The list stands on a darker ground, out to the window's edges.
+            let pad = 12.0;
+            let all = ui.available_rect_before_wrap();
+            let ground = egui::Rect::from_min_max(all.min - egui::vec2(pad, pad), egui::pos2(all.left() + NAV_W + pad, all.bottom() + pad));
+            let painter = ui.painter().with_clip_rect(ground.expand(1.0));
+            painter.rect_filled(ground, egui::CornerRadius { sw: 8, ..Default::default() }, theme::P.nav);
+            painter.vline(ground.right(), ground.y_range(), egui::Stroke::new(1.0, theme::P.border_weak));
             ui.horizontal_top(|ui| {
+                ui.spacing_mut().item_spacing.x = 0.0;
                 ui.vertical(|ui| {
-                    ui.set_width(200.0);
+                    ui.set_width(NAV_W);
                     crate::kit::search(ui, &mut query, "Search the manual");
-                    ui.add_space(6.0);
-                    egui::ScrollArea::vertical().id_salt("help nav").auto_shrink([false, false]).show(ui, |ui| {
-                        nav(ui, b, &query, &current, &mut go);
+                    ui.add_space(10.0);
+                    // Framed in the ground's colour, which the list fades into where it is cut off.
+                    egui::Frame::new().fill(theme::P.nav).show(ui, |ui| {
+                        egui::ScrollArea::vertical().id_salt("help nav").auto_shrink([false, false]).show(ui, |ui| {
+                            nav(ui, b, &query, &current, &mut go);
+                        });
                     });
                 });
-                ui.separator();
+                ui.add_space(pad + 1.0);
                 let mut area = egui::ScrollArea::vertical().id_salt("help page").auto_shrink([false, false]);
                 if rescroll {
                     area = area.vertical_scroll_offset(0.0);
                 }
                 area.show(ui, |ui| {
-                    ui.vertical(|ui| {
-                        ui.set_max_width(680.0);
-                        if current == SHORTCUTS {
-                            shortcuts_page(ui, &keys);
-                        } else if let Some(t) = b.topic(&current) {
-                            page(ui, b, t, &keys, &mut go);
-                        } else {
-                            ui.weak("The manual's pages (data/help/help.ron) were not found.");
-                        }
+                    // Less room beside the text in a narrow window.
+                    let side = if ui.available_width() < 480.0 { 20.0 } else { PAGE_PAD };
+                    ui.horizontal_top(|ui| {
+                        ui.add_space(side);
+                        ui.vertical(|ui| {
+                            ui.set_max_width((ui.available_width() - side).min(TEXT_W));
+                            ui.spacing_mut().item_spacing.y = 0.0;
+                            ui.add_space(16.0);
+                            if current == SHORTCUTS {
+                                shortcuts_page(ui, &keys);
+                            } else if let Some(t) = b.topic(&current) {
+                                page(ui, b, t, &keys, &mut go);
+                            } else {
+                                ui.weak("The manual's pages (data/help/help.ron) were not found.");
+                            }
+                            ui.add_space(PAGE_PAD);
+                        });
                     });
                 });
             });
@@ -451,45 +481,93 @@ fn nav(ui: &mut egui::Ui, b: &Book, query: &str, current: &str, go: &mut Option<
     let hit = |t: &Topic| {
         q.is_empty() || t.title.to_lowercase().contains(&q) || t.summary.to_lowercase().contains(&q) || t.body.to_lowercase().contains(&q)
     };
+    ui.spacing_mut().item_spacing.y = 2.0;
     for section in &b.sections {
         let topics: Vec<&Topic> = b.topics.iter().filter(|t| &t.section == section && hit(t)).collect();
         let extra = section == "Reference" && (q.is_empty() || "keyboard shortcuts".contains(&q));
         if topics.is_empty() && !extra {
             continue;
         }
-        ui.add_space(4.0);
-        ui.label(egui::RichText::new(section.to_uppercase()).small().strong().color(theme::P.text_weak));
+        ui.add_space(8.0);
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 22.0), egui::Sense::hover());
+        let font = egui::FontId::new(theme::size::SMALL, theme::strong());
+        ui.painter().text(rect.left_center() + egui::vec2(NAV_IN, 0.0), egui::Align2::LEFT_CENTER, section, font, theme::P.text_weak);
         for t in topics {
-            if ui.selectable_label(t.id == current, &t.title).clicked() {
+            if nav_row(ui, &t.title, t.id == current) {
                 *go = Some(t.id.clone());
             }
         }
-        if extra && ui.selectable_label(current == SHORTCUTS, "Keyboard shortcuts").clicked() {
+        if extra && nav_row(ui, "Keyboard shortcuts", current == SHORTCUTS) {
             *go = Some(SHORTCUTS.to_string());
         }
+        ui.add_space(8.0);
     }
 }
 
-fn page(ui: &mut egui::Ui, b: &Book, t: &Topic, keys: &[KeyRow], go: &mut Option<String>) {
-    ui.label(egui::RichText::new(format!("{} ›", t.section)).small().color(theme::P.text_weak));
+/// The page list's text, in from its rows' edges.
+const NAV_IN: f32 = 10.0;
+
+/// A row of the page list, as wide as the list. True when clicked.
+fn nav_row(ui: &mut egui::Ui, title: &str, current: bool) -> bool {
+    let (rect, r) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 30.0), egui::Sense::click());
+    r.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, current, title));
+    if ui.is_rect_visible(rect) {
+        let lit = r.hovered() || r.has_focus();
+        let fill = if current { Some(theme::P.accent_bg) } else { lit.then_some(theme::P.raised) };
+        if let Some(fill) = fill {
+            ui.painter().rect_filled(rect, 5.0, fill);
+        }
+        let colour = if current { theme::P.accent } else { theme::P.text };
+        let font = egui::FontId::proportional(theme::size::BODY);
+        let painter = ui.painter().with_clip_rect(rect.shrink2(egui::vec2(4.0, 0.0)).intersect(ui.clip_rect()));
+        painter.text(rect.left_center() + egui::vec2(NAV_IN, 0.0), egui::Align2::LEFT_CENTER, title, font, colour);
+    }
+    r.clicked()
+}
+
+/// Wrapped text of one look, `line` points a line.
+fn text(ui: &mut egui::Ui, text: &str, font: egui::FontId, line: f32, color: egui::Color32) {
+    let format = egui::TextFormat { font_id: font, color, line_height: Some(line), valign: egui::Align::Center, ..Default::default() };
+    let mut job = egui::text::LayoutJob::single_section(text.to_owned(), format);
+    job.wrap.max_width = ui.available_width().min(TEXT_W);
+    let text = ui.fonts_mut(|f| f.layout_job(job));
+    ui.label(text);
+}
+
+/// A page's top: its section, its title with its key, and what it is about.
+fn page_top(ui: &mut egui::Ui, section: &str, title: &str, key: Option<&str>, summary: &str) {
+    text(ui, section, egui::FontId::proportional(12.0), 16.0, theme::P.text_weak);
+    ui.add_space(8.0);
     ui.horizontal(|ui| {
-        ui.label(egui::RichText::new(&t.title).size(24.0).family(theme::strong()).color(theme::P.text));
-        if let Some(k) = t.cmd.as_deref().and_then(|c| keys.iter().find(|k| k.0 == c)).filter(|k| !k.3.is_empty()) {
-            key_chip(ui, &k.3);
+        ui.spacing_mut().item_spacing.x = 12.0;
+        ui.label(egui::RichText::new(title).size(26.0).family(theme::strong()).color(theme::P.text));
+        if let Some(k) = key {
+            key_chip(ui, k);
         }
     });
-    ui.label(egui::RichText::new(&t.summary).size(15.0).color(theme::P.text));
     ui.add_space(8.0);
+    text(ui, summary, egui::FontId::proportional(15.5), 25.0, theme::P.icon);
+}
+
+/// Keys and what they do, in two columns.
+fn key_grid(ui: &mut egui::Ui, id: impl std::hash::Hash + std::fmt::Debug, rows: impl Fn(&mut egui::Ui)) {
+    egui::Grid::new(id).num_columns(2).spacing([20.0, 10.0]).show(ui, |ui| rows(ui));
+}
+
+fn page(ui: &mut egui::Ui, b: &Book, t: &Topic, keys: &[KeyRow], go: &mut Option<String>) {
+    let key = t.cmd.as_deref().and_then(|c| keys.iter().find(|k| k.0 == c)).map(|k| k.3.as_str()).filter(|k| !k.is_empty());
+    page_top(ui, &t.section, &t.title, key, &t.summary);
     if let Some(c) = &t.clip {
-        clip(ui, c, ui.available_width().min(640.0));
-        ui.add_space(8.0);
+        ui.add_space(24.0);
+        clip(ui, c, ui.available_width());
     }
     if let Some(n) = &t.needs {
-        note(ui, "Before you start", n, theme::P.accent_bg, theme::P.accent);
+        ui.add_space(24.0);
+        note(ui, "Before you start", n, theme::P.accent_bg, theme::P.accent_dim, theme::P.accent);
     }
     if !t.keys.is_empty() {
         heading(ui, "Keys while it runs");
-        egui::Grid::new(("help keys", &t.id)).num_columns(2).spacing([14.0, 6.0]).show(ui, |ui| {
+        key_grid(ui, ("help keys", &t.id), |ui| {
             for (k, what) in &t.keys {
                 key_chip(ui, k);
                 ui.label(what);
@@ -500,47 +578,57 @@ fn page(ui: &mut egui::Ui, b: &Book, t: &Topic, keys: &[KeyRow], go: &mut Option
     body(ui, &t.body);
     let related: Vec<&Topic> = t.related.iter().filter_map(|r| b.topic(r)).collect();
     if !related.is_empty() {
-        heading(ui, "Related");
+        ui.add_space(GAP_SECTION);
+        let (rule, _) = ui.allocate_exact_size(egui::vec2(ui.available_width(), 1.0), egui::Sense::hover());
+        ui.painter().rect_filled(rule, 0.0, theme::P.border_weak);
+        ui.add_space(20.0);
+        text(ui, "Related", egui::FontId::new(theme::size::BODY, theme::strong()), 18.0, theme::P.text_weak);
+        ui.add_space(12.0);
         ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = egui::vec2(8.0, 8.0);
             for r in related {
-                if ui.button(&r.title).on_hover_text(&r.summary).clicked() {
+                if ui.add(crate::kit::Btn::secondary(&r.title)).on_hover_text(&r.summary).clicked() {
                     *go = Some(r.id.clone());
                 }
             }
         });
     }
-    ui.add_space(24.0);
 }
 
-fn heading(ui: &mut egui::Ui, text: &str) {
-    ui.add_space(12.0);
-    ui.label(egui::RichText::new(text).size(17.0).family(theme::strong()).color(theme::P.text));
-    ui.add_space(2.0);
+fn heading(ui: &mut egui::Ui, title: &str) {
+    ui.add_space(GAP_SECTION);
+    text(ui, title, egui::FontId::new(17.0, theme::strong()), 24.0, theme::P.text);
+    ui.add_space(GAP_HEADING);
 }
 
-fn note(ui: &mut egui::Ui, title: &str, text: &str, fill: egui::Color32, accent: egui::Color32) {
-    ui.add_space(6.0);
-    egui::Frame::new().fill(fill).corner_radius(6.0).inner_margin(10.0).show(ui, |ui| {
+fn note(ui: &mut egui::Ui, title: &str, body: &str, fill: egui::Color32, line: egui::Color32, accent: egui::Color32) {
+    let frame = egui::Frame::new().fill(fill).stroke(egui::Stroke::new(1.0, line)).corner_radius(6.0);
+    frame.inner_margin(egui::Margin::symmetric(16, 14)).show(ui, |ui| {
         ui.set_width(ui.available_width());
-        ui.label(egui::RichText::new(title).strong().color(accent));
-        inline(ui, text);
+        text(ui, title, egui::FontId::new(theme::size::BODY, theme::strong()), 20.0, accent);
+        ui.add_space(4.0);
+        inline(ui, body);
     });
 }
 
 /// A block of code (a program, a model line) as written, its indents kept.
 fn code_block(ui: &mut egui::Ui, block: &str) {
     let code: Vec<&str> = block.lines().filter(|l| !l.trim_start().starts_with("```")).collect();
-    egui::Frame::new().fill(theme::P.raised).corner_radius(6.0).inner_margin(8.0).show(ui, |ui| {
+    egui::Frame::new().fill(theme::P.raised).corner_radius(6.0).inner_margin(egui::Margin::symmetric(16, 14)).show(ui, |ui| {
         ui.set_width(ui.available_width().min(TEXT_W));
-        ui.label(egui::RichText::new(code.join("\n")).monospace().color(theme::P.text));
+        text(ui, &code.join("\n"), egui::FontId::monospace(12.5), 20.0, theme::P.text);
     });
-    ui.add_space(6.0);
 }
 
 /// The page text: headings, steps, bullets, notes, code blocks (```) and paragraphs.
 fn body(ui: &mut egui::Ui, text: &str) {
+    let mut headed = false;
     for block in text.split("\n\n").map(str::trim).filter(|b| !b.is_empty()) {
         // A heading takes its own line; what follows it is a block of its own.
+        // (Right under a heading, the heading's own gap is enough.)
+        if !block.starts_with("## ") && !std::mem::take(&mut headed) {
+            ui.add_space(GAP_BLOCK);
+        }
         let block = match block.strip_prefix("## ") {
             Some(rest) => {
                 let (h, rest) = rest.split_once('\n').unwrap_or((rest, ""));
@@ -550,6 +638,7 @@ fn body(ui: &mut egui::Ui, text: &str) {
             None => block,
         };
         if block.is_empty() {
+            headed = true;
             continue;
         }
         if block.starts_with("```") {
@@ -559,26 +648,37 @@ fn body(ui: &mut egui::Ui, text: &str) {
         let lines: Vec<&str> = block.lines().map(str::trim).collect();
         if block.starts_with("> ") {
             let n = lines.iter().map(|l| l.trim_start_matches('>').trim()).collect::<Vec<_>>().join(" ");
-            note(ui, "Note", &n, theme::P.warn_bg, theme::P.warn);
+            note(ui, "Note", &n, theme::P.warn_bg, theme::P.warn_line, theme::P.warn);
         } else if lines[0].starts_with("- ") {
-            for l in items(&lines, |l| l.strip_prefix("- ")) {
-                ui.horizontal_top(|ui| {
-                    ui.label(egui::RichText::new("•").color(theme::P.accent));
-                    inline(ui, &l);
+            for (n, l) in items(&lines, |l| l.strip_prefix("- ")).iter().enumerate() {
+                item(ui, n, l, 17.0, |ui, rect| {
+                    ui.painter().circle_filled(egui::pos2(rect.left() + 3.0, rect.center().y), 2.5, theme::P.accent);
                 });
             }
         } else if step_text(lines[0]).is_some() {
-            for (n, l) in items(&lines, step_text).into_iter().enumerate() {
-                ui.horizontal_top(|ui| {
-                    ui.label(egui::RichText::new(format!("{}.", n + 1)).strong().color(theme::P.accent));
-                    inline(ui, &l);
+            for (n, l) in items(&lines, step_text).iter().enumerate() {
+                item(ui, n, l, 26.0, |ui, rect| {
+                    let font = egui::FontId::new(PAGE_TEXT, theme::strong());
+                    ui.painter().text(rect.left_center(), egui::Align2::LEFT_CENTER, format!("{}.", n + 1), font, theme::P.accent);
                 });
             }
         } else {
             inline(ui, &lines.join(" "));
         }
-        ui.add_space(6.0);
     }
+}
+
+/// List item `n`: its mark on the first line, its text `indent` in from it.
+fn item(ui: &mut egui::Ui, n: usize, text: &str, indent: f32, mark: impl FnOnce(&egui::Ui, egui::Rect)) {
+    if n > 0 {
+        ui.add_space(GAP_ITEM);
+    }
+    ui.horizontal_top(|ui| {
+        ui.spacing_mut().item_spacing.x = 0.0;
+        let (rect, _) = ui.allocate_exact_size(egui::vec2(indent, PAGE_LINE), egui::Sense::hover());
+        mark(ui, rect);
+        inline(ui, text);
+    });
 }
 
 /// `1. text` → `text`.
@@ -607,13 +707,16 @@ fn items<'a>(lines: &[&'a str], start: impl Fn(&'a str) -> Option<&'a str>) -> V
 
 /// Wrapped text with `**bold**` and `` `keys` ``.
 fn inline(ui: &mut egui::Ui, text: &str) {
-    let style = ui.style();
-    let body = egui::TextStyle::Body.resolve(style);
-    let mono = egui::FontId::monospace(body.size - 1.0);
     let mut job = egui::text::LayoutJob::default();
-    let plain = egui::TextFormat { font_id: body.clone(), color: theme::P.text, ..Default::default() };
-    let bold = egui::TextFormat { font_id: egui::FontId::new(body.size, theme::strong()), color: theme::P.text, ..Default::default() };
-    let code = egui::TextFormat { font_id: mono, color: theme::P.text, background: theme::P.raised, ..Default::default() };
+    let plain = egui::TextFormat {
+        font_id: egui::FontId::proportional(PAGE_TEXT),
+        color: theme::P.text,
+        line_height: Some(PAGE_LINE),
+        valign: egui::Align::Center,
+        ..Default::default()
+    };
+    let bold = egui::TextFormat { font_id: egui::FontId::new(PAGE_TEXT, theme::strong()), ..plain.clone() };
+    let code = egui::TextFormat { font_id: egui::FontId::monospace(PAGE_TEXT - 1.0), background: theme::P.raised, ..plain.clone() };
     let mut rest = text;
     while !rest.is_empty() {
         let next = [rest.find("**").map(|i| (i, "**")), rest.find('`').map(|i| (i, "`"))].into_iter().flatten().min_by_key(|(i, _)| *i);
@@ -636,14 +739,21 @@ fn inline(ui: &mut egui::Ui, text: &str) {
         }
     }
     job.wrap.max_width = ui.available_width().min(TEXT_W);
-    ui.label(job);
+    // Laid out here: a label lays a job out again its own way, which beside a bullet is on one
+    // line, however wide.
+    let text = ui.fonts_mut(|f| f.layout_job(job));
+    ui.label(text);
 }
 
 /// Every command and its key, by group, as the keymap has them now.
 fn shortcuts_page(ui: &mut egui::Ui, keys: &[KeyRow]) {
-    ui.label(egui::RichText::new("Reference ›").small().color(theme::P.text_weak));
-    ui.label(egui::RichText::new("Keyboard shortcuts").size(24.0).family(theme::strong()).color(theme::P.text));
-    ui.label("Every command and its key as you have set them. Change them in Edit › Settings › Keys.");
+    page_top(
+        ui,
+        "Reference",
+        "Keyboard shortcuts",
+        None,
+        "Every command and its key as you have set them. Change them in Edit › Settings › Keys.",
+    );
     let mut groups: Vec<&str> = Vec::new();
     for k in keys {
         if !groups.contains(&k.1) {
@@ -653,7 +763,7 @@ fn shortcuts_page(ui: &mut egui::Ui, keys: &[KeyRow]) {
     let by_group: HashMap<&str, Vec<&KeyRow>> = groups.iter().map(|g| (*g, keys.iter().filter(|k| k.1 == *g).collect())).collect();
     for g in groups {
         heading(ui, g);
-        egui::Grid::new(("help shortcuts", g)).num_columns(2).spacing([14.0, 6.0]).min_col_width(260.0).show(ui, |ui| {
+        egui::Grid::new(("help shortcuts", g)).num_columns(2).spacing([20.0, 10.0]).min_col_width(260.0).show(ui, |ui| {
             for k in &by_group[g] {
                 ui.label(k.2);
                 if k.3.is_empty() {

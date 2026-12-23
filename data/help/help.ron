@@ -2257,7 +2257,15 @@ A cam shows as a badge on the two parts that touch, and the part's **Cam** fold 
 
 Tick **while playing** to check live as the mechanism runs.
 
-> It uses each part's low-detail mesh, so very close fits can show up as small hits.
+## What counts as a hit
+
+- Each part's low-detail mesh is used, drawn in by 0.5 LDU (0.2 mm) all round, so parts that only touch don't count.
+- Parts that are joined (a pin in its hole) or in mesh are never checked against each other, nor are a chain's or tread's links and its wheels.
+- Parts that cut into each other **where they are built** are listed from 3 LDU (1.2 mm) deep, and a pin's collar from 3.5 LDU into a hole. A pin that isn't joined to the hole it is in is listed however shallow.
+
+BrickLink Studio uses other shapes and limits of its own, so the two programs can disagree about parts that sit very close.
+
+> Very close fits can still show up as small hits, as the low-detail mesh is a little off the real shape.
 "#,
             related: ["simulate", "problems"],
         ),
@@ -2458,12 +2466,13 @@ Loop runs, and runs poured by the **Pour** choice instead of as the input says, 
             body: r#"
 **Render › Render…** renders the model as it is now (edits, pose, and for a video the mechanism running). Pick the **Engine**:
 
-- **Fast**: the Rendered view's look, drawn by the app in seconds, with no Blender. You can keep working while it runs. **Quality** is Draft, Good or High, and the light is the one chosen under View › Rendered. A video needs FFmpeg: **Install FFmpeg** in the Render window downloads it once (up to 167 MB) and checks it. **Choose FFmpeg…** points the app at any other. Image sequences don't need it. With **Balls** on, a video runs balls through the mechanism, pouring from its first frame where you set under **Simulate balls** (with its Loop and Batch choices and the ball settings). Fast has no transparent background, wear or fingerprints.
+- **Fast**: the Rendered view's look, drawn by the app in seconds, with no Blender. You can keep working while it runs. **Quality** is Draft, Good or High, and the light is the one chosen under View › Rendered. A video needs FFmpeg: **Install FFmpeg** in the Render window downloads it once (up to 167 MB) and checks it. **Choose FFmpeg…** points the app at any other. Image sequences don't need it. Fast has no transparent background, wear or fingerprints.
 - **Cycles**: the path tracer from Blender, the best picture, in minutes. It comes with the app, so nothing else needs installing. **Renderer** picks who runs it: **Built in**, or **Blender** if you have it installed (**Choose Blender…** points the app at it). With Blender you also get **Wear** and **Fingerprints**, and OptiX on Nvidia cards. A video needs FFmpeg, as with Fast, unless Blender renders it. On an Intel Mac, Cycles needs Blender.
 
 - **Still image**, **Video**, or **Image sequence**: the video's frames as numbered PNGs named after the file you choose (`arm.png` gives `arm_0000.png`, `arm_0001.png`, …), with a transparent background if chosen.
 - **Camera**: what the 3D view shows. While the window is open, the view dims round the frame the picture will have, so you can move the view to fit it.
 - **Motion** (video or sequence): **The timeline** (one loop of it from 0 s; the video is as long as the timeline), keep it as it runs now, or none. **Turntable** orbits the camera once, so the video loops. With **The timeline** and the camera as in the view, the timeline's camera keys move the camera over the video (see The Timeline); a turntable or a view from a side leaves them out.
+- **Balls** (video or sequence, with either engine): runs balls through the mechanism, pouring from the first frame where you set under **Simulate balls**, with its Loop, Batch and number of balls, and the ball settings. The video starts with none in the model.
 - **Size**, **Quality** (rays per pixel; the result is denoised either way), **Lighting**.
 - **Gaps**: each part a little smaller, so a fine line shows where parts meet.
 - **Rounded edges**: how round the edges look in the light.

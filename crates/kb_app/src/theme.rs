@@ -12,6 +12,8 @@ pub struct Palette {
     pub bg: Color32,
     /// Panels and pane bodies.
     pub panel: Color32,
+    /// A list beside a page (the manual's), between the panel and what is behind it.
+    pub nav: Color32,
     /// Buttons, fields and other controls at rest.
     pub raised: Color32,
     pub raised_hover: Color32,
@@ -64,6 +66,7 @@ pub struct Palette {
 pub const P: Palette = Palette {
     bg: Color32::from_rgb(0x16, 0x16, 0x16),
     panel: Color32::from_rgb(0x1f, 0x1f, 0x1f),
+    nav: Color32::from_rgb(0x1a, 0x1a, 0x1a),
     raised: Color32::from_rgb(0x2a, 0x2a, 0x2a),
     raised_hover: Color32::from_rgb(0x34, 0x34, 0x34),
     sunken: Color32::from_rgb(0x14, 0x14, 0x14),

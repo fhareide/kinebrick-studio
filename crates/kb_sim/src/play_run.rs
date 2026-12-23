@@ -29,6 +29,9 @@ pub const FRAME_DT: f64 = 1.0 / 60.0;
 const SNAP_EVERY: f64 = 0.1;
 /// How much is kept behind the play head (model seconds).
 const BEHIND: f64 = 1.0;
+/// The most a rushed run ([`crate::model::Model::rush`]) moves on in one window frame (model
+/// seconds): less than [`BEHIND`], so the frames it passes over can still be read.
+pub const RUSH_JUMP: f64 = 0.5;
 
 /// What the worker steps.
 #[derive(Debug, Clone)]
@@ -130,6 +133,12 @@ impl PlayRun {
         let a = self.ahead.lock().expect("play run poisoned");
         let i = a.frames.partition_point(|f| f.0 <= t + 1e-9).checked_sub(1)?;
         Some(a.frames[i].clone())
+    }
+
+    /// The frames after `from` and before `to` that are still kept.
+    pub fn frames_between(&self, from: f64, to: f64) -> Vec<(f64, Vec<f64>)> {
+        let a = self.ahead.lock().expect("play run poisoned");
+        a.frames.iter().filter(|f| f.0 > from + 1e-9 && f.0 < to - 1e-9).cloned().collect()
     }
 
     /// Stops the worker and gives its state back at `at` (model seconds, a frame's time): stepped

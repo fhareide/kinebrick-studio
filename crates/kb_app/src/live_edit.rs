@@ -47,7 +47,9 @@ fn put_overlaps(v: &mut Value, m: &kb_sim::model::Model, found: Option<&[kb_sim:
     v[key] = json!(list);
 }
 /// The longest run an agent may ask for (model seconds).
-pub const MAX_RUN: f64 = 30.0;
+pub const MAX_RUN: f64 = 300.0;
+/// Runs longer than this play as fast as they compute, unless asked otherwise (model seconds).
+const RUSH_OVER: f64 = 30.0;
 /// Pictures one run may take.
 pub const MAX_SHOTS: usize = 6;
 
@@ -971,9 +973,11 @@ impl crate::App {
     }
 
     /// Plays the model for `seconds`, then answers with what moved and puts it back.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn live_simulate(
         &mut self,
         seconds: f64,
+        fast: Option<bool>,
         pictures: usize,
         picture: crate::live_picture::Picture,
         valves: &[(String, i8)],
@@ -1022,6 +1026,9 @@ impl crate::App {
                     return Err(e);
                 }
             }
+            m.model.rushed.clear();
+            let rush = fast.unwrap_or(seconds > RUSH_OVER);
+            m.model.rush = rush.then(|| rush_to(&shots, seconds));
             let q0 = m.model.mech.as_ref().map(|x| x.q.clone()).unwrap_or_default();
             let motion = m.model.mech.as_deref().map(|x| Box::new(crate::live_motion::Motion::new(x)));
             Ok(Waiting {
@@ -1072,7 +1079,19 @@ impl crate::App {
 
     /// During a run: the pictures whose time has come.
     fn take_shots(&mut self, w: &mut Waiting) {
-        let Wait::Run { shots, picture, pngs, motion, .. } = &mut w.what else { return };
+        let Wait::Run { seconds, shots, picture, pngs, motion, .. } = &mut w.what else { return };
+        // What a rushed run passed over since the last frame: a swing is followed through it.
+        if let Some(m) = self.model.as_mut().filter(|m| !m.model.rushed.is_empty()) {
+            let passed = std::mem::take(&mut m.model.rushed);
+            if let (Some(mo), Some(mut mech)) = (motion.as_mut(), m.model.mech.as_deref().cloned()) {
+                let n = mech.q.len();
+                for (t, q) in passed.into_iter().filter(|(_, q)| q.len() == n) {
+                    (mech.t, mech.q) = (t, q);
+                    mech.update_poses();
+                    mo.sample(&mech);
+                }
+            }
+        }
         if let (Some(mo), Some(mech)) = (motion.as_mut(), self.model.as_ref().and_then(|m| m.model.mech.as_deref())) {
             mo.sample(mech);
         }
@@ -1084,6 +1103,9 @@ impl crate::App {
             {
                 pngs.push((t, png.to_string()));
             }
+        }
+        if let Some(rush) = self.model.as_mut().and_then(|m| m.model.rush.as_mut()) {
+            *rush = rush_to(shots, *seconds);
         }
     }
 
@@ -1176,6 +1198,8 @@ impl crate::App {
                     crate::live_explain::run_why(&m.model, explain, &mut r);
                     r
                 });
+                m.model.rush = None;
+                m.model.rushed.clear();
                 let Some(g) = self.gfx.as_mut() else { return Some(report) };
                 if *build {
                     m.stop_build_play(&mut g.renderer);
@@ -1193,6 +1217,11 @@ impl crate::App {
             }
         }
     }
+}
+
+/// How far a rushed run may play on: to the next picture, else its end, and the frame after it.
+fn rush_to(shots: &[f64], seconds: f64) -> f64 {
+    shots.first().copied().unwrap_or(seconds).min(seconds) + kb_sim::play_run::FRAME_DT
 }
 
 /// Why a run stopped before its `seconds`: it waited too long for the cams to be measured (it had
@@ -1383,7 +1412,7 @@ fn run_report(
         "changes": kb_sim::agent_edit::changes(before, &after),
         "after": "every part is back where it was before the run",
     });
-    let hubs = hubs_report(m, 20);
+    let hubs = hubs_report(m, if t > RUSH_OVER { 100 } else { 20 });
     if hubs.as_array().is_some_and(|a| !a.is_empty()) {
         v["hubs"] = hubs;
     }
@@ -1400,6 +1429,13 @@ fn run_report(
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_rushed_run_stops_at_each_picture_and_at_its_end() {
+        let frame = kb_sim::play_run::FRAME_DT;
+        assert_eq!(rush_to(&[20.0, 40.0], 40.0), 20.0 + frame);
+        assert_eq!(rush_to(&[], 40.0), 40.0 + frame);
+    }
 
     #[test]
     fn a_run_still_waiting_for_its_cams_says_so_not_that_it_took_too_long() {

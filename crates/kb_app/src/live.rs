@@ -43,6 +43,9 @@ pub enum Op {
     },
     Simulate {
         seconds: f64,
+        /// As fast as it computes; `None`: for a long run only.
+        #[serde(default)]
+        fast: Option<bool>,
         pictures: usize,
         picture: crate::live_picture::Picture,
         #[serde(default)]
@@ -653,8 +656,8 @@ impl crate::App {
             Op::Picture(p) => drop(r.reply.send(self.live_picture(&p))),
             Op::Edit(c) => self.live_edit(&c, r.reply),
             Op::Undo { redo } => self.live_undo(redo, r.reply),
-            Op::Simulate { seconds, pictures, picture, valves, explain } => {
-                self.live_simulate(seconds, pictures, picture, &valves, &explain, r.reply)
+            Op::Simulate { seconds, fast, pictures, picture, valves, explain } => {
+                self.live_simulate(seconds, fast, pictures, picture, &valves, &explain, r.reply)
             }
             Op::Balls(q) => self.live_balls(q, r.reply),
             Op::Helper { kind, parts, resize } => self.live_helper(&kind, &parts, resize, r.reply),

@@ -268,8 +268,6 @@ pub fn floating_groups(mech: &Mechanism) -> Vec<Vec<u32>> {
     groups.into_values().collect()
 }
 
-/// Runs `args.model` and writes its record to `out` (with none, `--torque` alone: prints the
-/// torque readout).
 /// The parts that cut into each other where they are built, found as the open window finds them
 /// (its collision world from the Low meshes). `names`: each graph part's file and title.
 fn overlaps(lib: &Library, cache: &MeshCache, loaded: loader::LoadedScene, conn: ConnView, names: &[String]) -> Vec<serde_json::Value> {
@@ -297,6 +295,8 @@ fn overlaps(lib: &Library, cache: &MeshCache, loaded: loader::LoadedScene, conn:
         .collect()
 }
 
+/// Runs `args.model` and writes its record to `out` (with none, `--torque` alone: prints the
+/// torque readout).
 pub fn run(lib: &Library, args: &RunArgs, out: Option<&Path>) -> Result<(), String> {
     let path = args.model.clone().ok_or("--report needs a model")?;
     let t0 = Instant::now();
@@ -1037,4 +1037,45 @@ pub fn torque_lines(mech: &Mechanism, conn: &ConnView, names: &[String], motors:
     };
     out.extend(report.lines(&label));
     out
+}
+
+#[cfg(test)]
+mod tests {
+    /// Pins and axles pushed home, a little short or a little far, are neither near misses nor
+    /// cut into anything; a pin's collar well inside a hole is found.
+    /// `cargo test -p kb_sim --release pins_pushed_home -- --ignored`.
+    #[test]
+    #[ignore = "needs the LDraw library"]
+    fn pins_pushed_home_cut_into_nothing() {
+        let lib = crate::paths::open_library(None).unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let check = |text: String| {
+            let (path, out) = (dir.path().join("model.ldr"), dir.path().join("out.json"));
+            std::fs::write(&path, text).unwrap();
+            super::run(&lib, &crate::RunArgs { model: Some(path), overlaps: true, ..Default::default() }, Some(&out)).unwrap();
+            let r: serde_json::Value = serde_json::from_slice(&std::fs::read(&out).unwrap()).unwrap();
+            assert_eq!(r["missing"], 0);
+            (r["near_misses"].as_u64().unwrap(), r["overlaps"].as_array().unwrap().len())
+        };
+        // 3/4 pins through a beam into a half-thick one, `d` LDU along.
+        let pins = |d: f64| {
+            format!(
+                "0 pins\n1 7 -10 0 0 0 1 0 -1 0 0 0 0 1 32316.dat\n1 1 {d} 0 0 1 0 0 0 1 0 0 0 1 32002.dat\n\
+                 1 1 {d} 0 20 1 0 0 0 1 0 0 0 1 32002.dat\n1 4 5 0 10 0 1 0 -1 0 0 0 0 1 32449.dat\n"
+            )
+        };
+        // A hub with an axle joiner on each of its three axles.
+        let hub = |d: f64| {
+            let arms = [0.0_f64, 120.0, 240.0].map(|a| {
+                let (s, c) = a.to_radians().sin_cos();
+                format!("1 1 {} 0 {} {c} 0 {s} 0 1 0 {} 0 {c} 59443.dat\n", s * (30.0 + d), c * (30.0 + d), -s)
+            });
+            format!("0 hub\n1 4 0 0 0 1 0 0 0 1 0 0 0 1 57585.dat\n{}", arms.concat())
+        };
+        for d in [-1.0, 0.0, 1.0, 2.0] {
+            assert_eq!(check(pins(d)), (0, 0), "pins {d}");
+            assert_eq!(check(hub(d)), (0, 0), "hub {d}");
+        }
+        assert_eq!(check(pins(4.0)).1, 2, "their collars are in the half beam");
+    }
 }
