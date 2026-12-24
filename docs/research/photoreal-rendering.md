@@ -145,6 +145,15 @@ OpenImageIO and the rest). See `tools/cycles/README.md` for building it.
   Blender's OpenImageIO has libheif (LGPL-3.0) linked in; it stays replaceable as a shared library.
   Eyesight-NG (an Apache-2.0 Cycles build for Studio) rebuilt OpenImageIO without it instead.
 
+## Where the materials come from
+
+The materials are our own: Cycles' standard Principled BSDF with a few settings per LDraw finish
+(`FINISHES` in `tools/render/render_gltf.py`, repeated in `tools/cycles/src/main.cpp` and
+`crates/kb_render/src/look.wgsl`). Colours and finishes come from LDraw's `LDConfig.ldr`, the light
+maps are CC0 (Poly Haven), and the tone mapping is Khronos PBR Neutral. No values are taken from
+Studio's material files, and none should be (see `CONTRIBUTING.md`): tune against photos of real
+parts instead.
+
 ## Gaps and next steps
 
 - **Fit with the vision.** "Rendering for print" is a non-goal in `00-vision.md`. The renderer stays
@@ -153,9 +162,8 @@ OpenImageIO and the rest). See `tools/cycles/README.md` for building it.
   instanced spheres with their own keyframes.
 - **Loose parts.** Parts with no connection to the model render where they were placed (a stray
   white part lies on the floor in the Hockey Stick Lift export).
-- **Materials.** Compare against Studio's `CustomColorSettings.xml` values (roughness, subsurface,
-  trans tint) per colour. Add stud logos (we bake plain studs), and real glitter/speckle and
-  printed-part textures.
+- **Materials.** Add stud logos (we bake plain studs), and real glitter/speckle and printed-part
+  textures.
 - **Big models.** Not yet measured on 20k+ parts. glTF mesh sharing keeps the file small, and
   Blender links shared meshes, but the material-swap pass and BVH build should be timed.
 - **Wear and fingerprints** in the built-in renderer (as shader nodes, like the script's).
