@@ -239,6 +239,10 @@ impl BallWorld {
         world.integration_parameters.dt = DT / physics.sub_steps as f64;
         world.integration_parameters.num_solver_iterations = physics.solver_iterations as usize;
         world.integration_parameters.normalized_prediction_distance = physics.contact_margin_mm / 1000.0;
+        // Rapier keeps a pair's contacts until it has moved this far, and finds no new ones until then.
+        // The frame is few colliders, so a ball at a wall would miss the floor beside it. At most half
+        // the margin, and 1 mm: the floor is found before the ball is there (by default 5 cm; issue #28).
+        world.integration_parameters.normalized_contact_recycle_distance = (physics.contact_margin_mm / 2.0).min(1.0) / 1000.0;
         let mut lo = [f64::MAX; 3];
         let mut hi = [f64::MIN; 3];
         for m in meshes {

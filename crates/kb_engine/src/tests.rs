@@ -190,7 +190,7 @@ fn a_replay_gives_the_same_bits() {
     assert_eq!(again.state_hash(), w.state_hash());
     assert_eq!(again.recording(), w.recording());
     if kb_math::det::ON {
-        assert_eq!(w.state_hash(), 0x2AA2_6617_8768_0942, "state hash after 3 s: {:#X}", w.state_hash());
+        assert_eq!(w.state_hash(), 0xA8E0_2C55_1D9D_C12A, "state hash after 3 s: {:#X}", w.state_hash());
     }
 }
 

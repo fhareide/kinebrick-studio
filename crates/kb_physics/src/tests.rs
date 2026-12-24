@@ -525,3 +525,49 @@ fn balls_that_spill_onto_the_floor_can_stay_there() {
     let on_floor: Vec<_> = w.balls.iter().zip(w.ball_positions()).filter(|(b, _)| f.is_on_floor(b.handle)).map(|(_, p)| p).collect();
     assert!(on_floor.iter().all(|p| (p[1] - (400.0 - BALL_R)).abs() < 2.0), "resting on the table: {on_floor:?}");
 }
+
+/// A 10° ramp down towards +X, with walls `gap` LDU apart along it when given.
+fn ramp(gap: Option<f64>) -> BodyMesh {
+    let y = |x: f64| x * 10f64.to_radians().tan();
+    let (a, b) = (-300.0, 300.0);
+    let vertices = vec![[a, y(a), -100.0], [b, y(b), -100.0], [b, y(b), 100.0], [a, y(a), 100.0]];
+    let mut parts = vec![BodyMesh { vertices, indices: vec![[0, 1, 2], [0, 2, 3], [0, 2, 1], [0, 3, 2]] }];
+    if let Some(h) = gap.map(|g| g / 2.0) {
+        parts.push(cuboid([a, -150.0, -h - 8.0], [b, 60.0, -h]));
+        parts.push(cuboid([a, -150.0, h], [b, 60.0, h + 8.0]));
+    }
+    merge(&parts)
+}
+
+/// Of 40 balls dropped on the ramp one at a time, how many do not roll off its low end.
+fn lost_on_ramp(gap: Option<f64>, contact_margin_mm: f64) -> usize {
+    let slope = 10f64.to_radians().tan();
+    let mesh = ramp(gap);
+    (0..40)
+        .filter(|i| {
+            let (x, z) = (-250.0 + f64::from(i % 10) * 7.3, (f64::from(i / 10) - 1.5) * 1.2);
+            let physics = BallPhysics { contact_margin_mm, ..Default::default() };
+            let mut w = BallWorld::with_physics(std::slice::from_ref(&mesh), 0, BALL_R, 1.5, physics);
+            w.drop_ball([x, x * slope - 40.0 - f64::from(*i) * 1.5, z]);
+            for _ in 0..(3.0 / DT) as usize {
+                w.step(&[]);
+                match w.ball_positions().next() {
+                    Some(p) if p[0] > 290.0 => return false,
+                    Some(p) if p[1] < p[0] * slope => {}
+                    _ => return true,
+                }
+            }
+            true
+        })
+        .count()
+}
+
+#[test]
+fn a_ball_touching_a_wall_still_lands_on_the_ramp() {
+    // Issue #28: contacts kept too long let a ball at a wall fall through the ramp or hang.
+    for margin in [1.0, 2.0, 40.0] {
+        assert_eq!(lost_on_ramp(None, margin), 0, "no walls, margin {margin} mm");
+        assert_eq!(lost_on_ramp(Some(40.0), margin), 0, "walls with room to spare, margin {margin} mm");
+        assert_eq!(lost_on_ramp(Some(37.0), margin), 0, "walls close on both sides, margin {margin} mm");
+    }
+}
