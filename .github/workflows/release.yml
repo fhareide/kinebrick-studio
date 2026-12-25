@@ -312,7 +312,11 @@ jobs:
           find "$app/Contents/MacOS/render" -name "*.dylib" -exec codesign --force --sign - {} +
           codesign --force --sign - "$app/Contents/MacOS/render/kinebrick-render"
           codesign --force --deep --sign - "$app"
-          hdiutil create -volname "Kinebrick Studio" -srcfolder "$app" -ov -format UDZO "dist/$PKG.dmg"
+          # The image shows the app next to a shortcut to Applications, to drag it onto.
+          mkdir -p dist/dmg
+          mv "$app" dist/dmg/
+          ln -s /Applications dist/dmg/Applications
+          hdiutil create -volname "Kinebrick Studio" -srcfolder dist/dmg -ov -format UDZO "dist/$PKG.dmg"
           echo "ASSET=dist/$PKG.dmg" >> "$GITHUB_ENV"
 
       - uses: actions/upload-artifact@v7

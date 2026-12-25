@@ -75,7 +75,7 @@ settings for one run.
 [Releases](https://github.com/fhareide/kinebrick-studio/releases) have, for Windows, a per-user
 installer (`…-setup.exe`: no admin, installs into
 `%LOCALAPPDATA%\Programs\Kinebrick Studio`) and a portable zip (unzip anywhere and run
-`kinebrick-studio.exe`), plus a `.dmg` for macOS and a `.tar.gz` for Linux. Settings live in
+`kinebrick-studio.exe`), plus a `.dmg` for macOS (drag the app onto Applications) and a `.tar.gz` for Linux. Settings live in
 `%APPDATA%\Kinebrick Studio` (macOS `~/Library/Application Support/Kinebrick Studio`, Linux
 `~/.config/kinebrick-studio`), caches in the platform cache folder, and downloaded LDraw libraries
 in `%LOCALAPPDATA%\Kinebrick Studio\library` (macOS `~/Library/Application Support/Kinebrick
