@@ -7,7 +7,7 @@ Build a model, drop in a real LEGO motor and a battery box, press play: axles tu
 linkages swing, chains run, and Great Ball Contraption (GBC) balls get lifted, rolled and dumped,
 with motors that slow down and stall under real load.
 
-> Status: **v0.7.11**, early and changing fast. What it does now:
+> Status: **v0.7.12**, early and changing fast. What it does now:
 > - **Build**: place parts from the palette, snapping to their connections (keyed fits first,
 >   turning up to 45° to fit), move and rotate on a grid, swing parts about a link, connect two
 >   parts with the Connect tool, make and release submodels, hide parts.
