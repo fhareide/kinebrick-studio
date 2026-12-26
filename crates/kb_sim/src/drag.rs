@@ -398,7 +398,7 @@ impl DriveDrag {
         let p1 = c + glam::DQuat::from_axis_angle(ax, h) * (p - c);
         let (g0, g1) = (proj.screen(p)? - cs, proj.screen(p1)? - cs);
         let rate = g0.perp_dot(g1).datan2(g0.dot(g1)) / h;
-        (rate.abs() > 0.2).then(|| swept / rate)
+        (rate.abs() > 0.2).then_some(swept / rate)
     }
 
     /// Joint motion that best moves the point `p` (on the body) by `want` pixels on screen.

@@ -28,16 +28,14 @@ pub fn apply(scene: &Scene, conn: &ConnView, mech: &mut Mechanism) -> Vec<String
         }
     }
     mech.set_play(|c| {
-        plays.iter().find(|&&(a, b, _)| (c.a, c.b) == (a, b) || (c.a, c.b) == (b, a)).map_or_else(
-            || match c.kind {
-                kb_mech::ClosureKind::Revolute | kb_mech::ClosureKind::Ball => table.pin.ldu,
-                kb_mech::ClosureKind::Cylindrical => table.axle.ldu,
-                kb_mech::ClosureKind::Slide => table.slide.ldu,
-                kb_mech::ClosureKind::Cardan { .. } => table.ujoint.ldu,
-                kb_mech::ClosureKind::Channel { .. } => table.channel.ldu,
-            },
-            |&(_, _, ldu)| ldu,
-        )
+        let usual = match c.kind {
+            kb_mech::ClosureKind::Revolute | kb_mech::ClosureKind::Ball => table.pin.ldu,
+            kb_mech::ClosureKind::Cylindrical => table.axle.ldu,
+            kb_mech::ClosureKind::Slide => table.slide.ldu,
+            kb_mech::ClosureKind::Cardan { .. } => table.ujoint.ldu,
+            kb_mech::ClosureKind::Channel { .. } => table.channel.ldu,
+        };
+        plays.iter().find(|&&(a, b, _)| (c.a, c.b) == (a, b) || (c.a, c.b) == (b, a)).map_or(usual, |&(_, _, ldu)| ldu)
     });
     for l in conn.overrides.limits.clone() {
         let (a, b) = (conn.graph.cluster_of[l.a as usize], conn.graph.cluster_of[l.b as usize]);

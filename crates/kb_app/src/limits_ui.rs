@@ -496,7 +496,7 @@ fn value_at(shape: Shape, camera: &crate::OrbitCamera, rect: egui::Rect, p: egui
             let w0 = origin - o;
             let (b, c, dd, e) = (dir.dot(d), d.dot(d), dir.dot(w0), d.dot(w0));
             let den = c - b * b;
-            (den.abs() > 1e-9).then(|| (b * e - c * dd) / den)
+            (den.abs() > 1e-9).then_some((b * e - c * dd) / den)
         }
     }
 }

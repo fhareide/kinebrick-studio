@@ -203,7 +203,7 @@ impl AirNet {
                     num += k * self.nodes[i].air;
                     den += g * (1.0 - k);
                 }
-                (den > 1e-12).then(|| num / den)
+                (den > 1e-12).then_some(num / den)
             }
         };
         let Some(p) = shared else {

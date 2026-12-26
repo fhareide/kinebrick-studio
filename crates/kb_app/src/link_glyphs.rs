@@ -113,7 +113,7 @@ fn units_per_point(to_screen: &dyn Fn(DVec3) -> Option<Pos2>, at: DVec3) -> Opti
         .iter()
         .filter_map(|d| to_screen(at + *d * 10.0).map(|p| (p - o).length() as f64 / 10.0))
         .fold(0.0, f64::max);
-    (px > 1e-6).then(|| 1.0 / px)
+    (px > 1e-6).then_some(1.0 / px)
 }
 
 /// Draws `g` on the model.
