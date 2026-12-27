@@ -113,7 +113,7 @@ The Console is closed at first. Open it from **Window › Console** or with a cl
             title: "Build and Simulate",
             summary: "Build: place, move and connect parts; nothing moves. Simulate: play the mechanism from its timeline, and run balls.",
             body: r#"
-Click **Build** or **Simulate** in the middle of the top bar to switch.
+Click **Build** or **Simulate** at the right end of the tab row to switch. Each tab keeps its own.
 
 ## Build
 Select, move, rotate, copy and delete parts, and add new ones from the Palette. The helpers put in chains, bands, flexible axles, hoses and shock absorbers. Drive mode (`D`) lets you turn a gear by hand to try a pose. **Keep pose** (`P`) saves it; leaving drive mode goes back to the rest pose. `Space` plays the timeline right here to check the motion: editing is locked while it plays, and `Space` or `Esc` stops it and puts every part back.
@@ -137,16 +137,32 @@ The app finds which parts move together (bodies), how they are joined (joints) a
             body: r#"
 ## Open
 - **File › Open…** (`Ctrl+O`), **Open recent**, or drop a file on the window.
-- **File › New** (`Ctrl+N`) starts an empty model in Build.
+- **File › New** (`Ctrl+N`), or **+** after the tabs, starts an empty model in Build.
 - **File › Append model…** adds another model's parts to this one, where they were built. Its submodels and the local files it uses come along inside this model. The new parts come selected, so `G` moves them out of the way.
 - **File › Examples** has small working models to open and run. Rest on an item to read what it shows. An example opens as a copy in the app's own `examples` folder, so you can change and save it freely. In developer mode, running from the source checkout, **File › Save as example…** saves into `data/examples` instead: it starts at the example the model is a copy of, so saving goes over it, or saves a new one there. The text before the first colon on its first line is its name in the menu.
 - BrickLink Studio `.io` files open too, with any custom parts they carry.
 
+## Open models with a double click
+Kinebrick can be your computer's default app for `.ldr` and `.mpd` files:
+- **Mac:** select a model in Finder and choose **File › Get Info**. Under **Open with** pick Kinebrick Studio, then click **Change All…**. Do it once for an `.ldr` file and once for an `.mpd` file.
+- **Windows:** right-click a model, choose **Open with › Choose another app**, pick Kinebrick Studio and set it as always. It is in the list when Kinebrick was installed with the installer.
+- **Linux:** run `add-to-desktop.sh` in Kinebrick's folder. It adds the app to your menu, and prints the command that makes it the default.
+
+On a Mac the model opens as a tab in the window you have. On Windows and Linux it opens a new window.
+
+## Tabs
+Each model you open gets a tab of its own, in the row under the menus.
+- Click a tab to go to it. `Ctrl+PageDown` and `Ctrl+PageUp` go to the next and the previous one, and so do `Ctrl+Tab` and `Ctrl+Shift+Tab`.
+- Close a tab with its **×**, a middle click, or `Ctrl+W`.
+- Opening a file that is open already goes to its tab.
+- Only the tab you look at runs. A model that plays stands still while you are in another tab, and goes on when you come back.
+- When two tabs use the same submodel file, saving it in one updates the other. If the other has unsaved changes it keeps them and still shows the old file. Saving that file from there then warns that it replaces the newer one.
+
 ## Save
 - **Save** (`Ctrl+S`) writes the model back to its file. **Save as…** (`Ctrl+Shift+S`) writes a copy and carries on with it.
 - An `.io` file is never rewritten: **Save** asks for a new `.ldr` or `.mpd` file.
-- A dot after the file name, top right, means there are unsaved changes.
-- Closing, opening another model or **New** with unsaved changes asks first. **Cancel** (or `Esc`) keeps them; `Enter` never discards.
+- A dot on a tab means its model has unsaved changes.
+- Closing a tab or the window with unsaved changes asks first. **Cancel** (or `Esc`) keeps them; `Enter` never discards.
 
 ## Autosave and recovery
 While a model has unsaved changes, a recovery copy is written every minute to the app's cache folder. Your own file is never touched. If the app closes without saving, the next start shows a small note in the bottom right corner: **Recover** the copy, **Delete** it, or close the note to be asked again next time. It doesn't stop you working.

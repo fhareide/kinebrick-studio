@@ -1827,6 +1827,7 @@ dependencies = [
  "kb_ldraw",
  "kb_mech",
  "kb_mesh",
+ "kb_open_files",
  "kb_partdata",
  "kb_physics",
  "kb_render",
@@ -1983,6 +1984,14 @@ dependencies = [
  "serde",
  "smol_str 0.3.7",
  "tempfile",
+]
+
+[[package]]
+name = "kb_open_files"
+version = "0.7.12"
+dependencies = [
+ "objc2 0.6.5",
+ "objc2-foundation 0.3.2",
 ]
 
 [[package]]

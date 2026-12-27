@@ -37,6 +37,8 @@ OutputBaseFilename={#OutputBase}
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+; Explorer looks at the file types again after installing.
+ChangesAssociations=yes
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -48,6 +50,21 @@ Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs 
 ; An update replaces the shipped data and the renderer wholesale (the user's own edits are in AppData).
 Type: filesandordirs; Name: "{app}\data"
 Type: filesandordirs; Name: "{app}\render"
+
+[Registry]
+; Offers the app for .ldr and .mpd files: in Open with, and in Settings > Apps > Default apps, where
+; it can be made the default. The current default is left as it is. HKA: this user, or everyone.
+Root: HKA; Subkey: "Software\Classes\KinebrickStudio.Model"; ValueType: string; ValueName: ""; ValueData: "LDraw model"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\KinebrickStudio.Model\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\kinebrick-studio.exe,0"
+Root: HKA; Subkey: "Software\Classes\KinebrickStudio.Model\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\kinebrick-studio.exe"" ""%1"""
+Root: HKA; Subkey: "Software\Classes\.ldr\OpenWithProgids"; ValueType: string; ValueName: "KinebrickStudio.Model"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Classes\.mpd\OpenWithProgids"; ValueType: string; ValueName: "KinebrickStudio.Model"; ValueData: ""; Flags: uninsdeletevalue
+Root: HKA; Subkey: "Software\Kinebrick Studio"; Flags: uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Kinebrick Studio\Capabilities"; ValueType: string; ValueName: "ApplicationName"; ValueData: "Kinebrick Studio"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Kinebrick Studio\Capabilities"; ValueType: string; ValueName: "ApplicationDescription"; ValueData: "Build and simulate LEGO Technic models"
+Root: HKA; Subkey: "Software\Kinebrick Studio\Capabilities\FileAssociations"; ValueType: string; ValueName: ".ldr"; ValueData: "KinebrickStudio.Model"
+Root: HKA; Subkey: "Software\Kinebrick Studio\Capabilities\FileAssociations"; ValueType: string; ValueName: ".mpd"; ValueData: "KinebrickStudio.Model"
+Root: HKA; Subkey: "Software\RegisteredApplications"; ValueType: string; ValueName: "Kinebrick Studio"; ValueData: "Software\Kinebrick Studio\Capabilities"; Flags: uninsdeletevalue
 
 [Icons]
 Name: "{autoprograms}\Kinebrick Studio"; Filename: "{app}\kinebrick-studio.exe"

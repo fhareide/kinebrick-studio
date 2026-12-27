@@ -43,7 +43,7 @@ fn turned_about_own(now: DMat3, deg: [f64; 3]) -> DMat3 {
 pub fn draw(ui: &egui::Ui, view: egui::Rect, at: egui::Rect, m: &ModelView, act: &mut UiActions) {
     let Some(inst) = m.selected.or_else(|| m.selection.iter().next().copied()) else { return };
     let (pos, rot) = values(m, inst);
-    let id = egui::Id::unique("pose_box");
+    let id = crate::tabs::id("pose_box");
     // While a value is dragged or typed, it is kept here (the model moves once it is let go).
     // The last three: degrees to turn about the part's own axes, 0 until typed.
     let draft: Option<(usize, [f64; 9])> = ui.data(|d| d.get_temp(id));

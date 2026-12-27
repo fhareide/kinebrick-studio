@@ -127,7 +127,7 @@ fn models(dir: &Path) -> Vec<Example> {
 
 /// A working copy of example `src` to open: in the app's `examples` folder, under its own name,
 /// or a numbered one when a copy there has been changed.
-pub fn working_copy(src: &Path) -> std::io::Result<PathBuf> {
+pub fn working_copy(src: &Path, taken: impl Fn(&Path) -> bool) -> std::io::Result<PathBuf> {
     let dir = crate::settings::path().parent().map_or_else(std::env::temp_dir, Path::to_path_buf).join("examples");
     std::fs::create_dir_all(&dir)?;
     let text = std::fs::read(src)?;
@@ -136,7 +136,7 @@ pub fn working_copy(src: &Path) -> std::io::Result<PathBuf> {
         let name = if n == 1 { format!("{stem}.ldr") } else { format!("{stem}-{n}.ldr") };
         let dest = dir.join(name);
         match std::fs::read(&dest) {
-            Ok(old) if old == text => return Ok(dest),
+            Ok(old) if old == text && !taken(&dest) => return Ok(dest),
             Ok(_) => continue,
             Err(_) => {
                 std::fs::write(&dest, &text)?;

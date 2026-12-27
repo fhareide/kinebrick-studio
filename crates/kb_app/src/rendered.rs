@@ -4,8 +4,9 @@ use kb_ldraw::{Finish, Library};
 use kb_render::EnvMap;
 use std::collections::HashMap;
 
-/// The bundled world maps by the name the View menu shows, the default first.
-pub const WORLDS: [(&str, &[u8]); 3] = [
+/// The bundled world maps by the name the View menu shows, the default first. A
+/// `static`, not a `const`: a `const` put a copy of all three (18 MB) in the app per place using it.
+pub static WORLDS: [(&str, &[u8]); 3] = [
     ("Photo studio", include_bytes!("../assets/hdri/photo_studio_01_2k.hdr")),
     ("Dark studio", include_bytes!("../assets/hdri/monochrome_studio_02_2k.hdr")),
     ("Cyclorama", include_bytes!("../assets/hdri/cyclorama_hard_light_2k.hdr")),

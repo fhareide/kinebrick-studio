@@ -21,7 +21,7 @@ pub fn now(ui: &egui::Ui, m: &ModelView) -> Vec<Stuck> {
 }
 
 fn gone_id() -> egui::Id {
-    egui::Id::unique("stuck dismissed")
+    crate::tabs::id("stuck dismissed")
 }
 
 fn dismissed(ui: &egui::Ui) -> Vec<u32> {
@@ -30,7 +30,7 @@ fn dismissed(ui: &egui::Ui) -> Vec<u32> {
 
 /// The stuck bodies already shown in X-ray this run (each is shown once, so the view is yours after).
 fn shown_id() -> egui::Id {
-    egui::Id::unique("stuck shown")
+    crate::tabs::id("stuck shown")
 }
 
 /// The parts of `s`'s pairs that catch, each once.

@@ -2108,7 +2108,7 @@ fn switches(ui: &mut egui::Ui, m: &ModelView, mech: &Mechanism, label: &dyn Fn(u
     // A model with wheels can stand on a floor instead of a fixed frame (plan `sim-engine.md`,
     // SE9). Worked out once for the model as it is, as the Physics tab does.
     let wheels = {
-        let id = egui::Id::unique("wheels for the floor").with((c.parts.len(), c.graph.clusters.len()));
+        let id = crate::tabs::id("wheels for the floor").with((c.parts.len(), c.graph.clusters.len()));
         ui.data(|d| d.get_temp::<(bool, bool)>(id))
             .unwrap_or_else(|| {
                 let v = (kb_connect::floor(&c.parts, &c.graph).is_some(), !kb_connect::tyres(&c.parts).is_empty());

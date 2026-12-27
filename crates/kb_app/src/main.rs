@@ -86,7 +86,7 @@
 //!                                                            timeline's play head), tlkey:N:T:V[r] (a key on track N),
 //!                                                            tlrate:N:R (track N's knob on the Play tab, e.g. -0.5),
 //!                                                            sweep (Check interference), sorting:<id> (the palette's Sort by),
-//!                                                            ask-submodel (the name dialog), close-discard, submodel-cmd (as Ctrl+G), make-submodel:name, release-submodel,
+//!                                                            ask-submodel (the name dialog), close-discard, tab-new, tab-open:<file>, tab-next, tab-previous, tab-close, tab-discard, tabs (printed), close-window, submodel-cmd (as Ctrl+G), make-submodel:name, release-submodel,
 //!                                                            eye:L (the Parts pane's eye of the main file's line L),
 //!                                                            parts-view:bodies|file|flat (the Parts pane's view),
 //!                                                            curvepoint:F (a double-click at share F of the edited
@@ -190,6 +190,7 @@ mod splash;
 mod step_log;
 mod string_ui;
 mod stuck_ui;
+mod tabs;
 mod theme;
 mod thumbs;
 mod timeline_ui;
@@ -752,6 +753,7 @@ fn main() {
         None => None,
     };
     let event_loop = EventLoop::<live::Request>::with_user_event().build().expect("create event loop");
+    kb_open_files::listen();
     let mut app = App::new(args, lib);
     app.recorder = recorder;
     app.live_proxy = Some(event_loop.create_proxy());
@@ -921,9 +923,13 @@ struct App {
     ui_camera_key: Option<f64>,
     /// View › Follow selected part: the camera goes along with a part as the model plays.
     follow: Option<follow_cam::Follow>,
+    /// The model in front; the others wait in `tabs`.
     model: Option<ModelView>,
     model_started: Instant,
     loader: Option<Loader>,
+    tabs: tabs::Tabs,
+    /// The tab each agent (its connection) last asked the window about (`live_request`).
+    agent_tabs: std::collections::HashMap<u64, u64>,
     /// The latest message (set where something happened); [`messages::Log::follow`] logs each
     /// new one for the status bar and the Console pane.
     message: Option<String>,
@@ -955,9 +961,8 @@ struct App {
     ball_ui_started: bool,
     /// The window was asked to close with unsaved changes: the close dialog is up.
     confirm_close: bool,
-    /// Another model (or a new one, or a recovered copy) was asked for with unsaved changes: the
-    /// discard dialog is up for it.
-    confirm_open: Option<Next>,
+    /// The tab in front was asked to close with unsaved changes: its close dialog is up.
+    confirm_tab: bool,
     /// Saving into the model file was asked for: the confirmation (what is saved, its text) is up.
     confirm_save: Option<(SaveKind, String)>,
     /// How the pending pick changes the selection (Shift adds, Ctrl toggles; Build only).
@@ -1164,6 +1169,8 @@ impl App {
             model: None,
             model_started: Instant::now(),
             loader: None,
+            tabs: tabs::Tabs::default(),
+            agent_tabs: Default::default(),
             message,
             messages: messages::Log::default(),
             frame_times: VecDeque::new(),
@@ -1182,7 +1189,7 @@ impl App {
             ball_ui: BallUi::default(),
             ball_ui_started: false,
             confirm_close: false,
-            confirm_open: None,
+            confirm_tab: false,
             confirm_save: None,
             pick_mode: view::SelectMode::Replace,
             pick_bodies: false,
@@ -1225,13 +1232,16 @@ impl App {
         }
     }
 
-    /// Starts a new, empty model in Build mode (asks first if the open one has changes).
+    /// Starts a new, empty model in Build mode, in a tab of its own.
     fn new_model(&mut self) {
-        self.poll_save(Duration::MAX);
-        if self.model.as_ref().is_some_and(|m| !m.model.edited().is_empty()) {
-            self.confirm_open = Some(Next::New);
-            return;
+        if self.tab_for_another() {
+            self.new_here();
         }
+    }
+
+    /// Puts a new, empty model in the tab in front.
+    fn new_here(&mut self) {
+        self.number_new_model();
         self.show_model_text(None, &loader::new_model_text(), None);
     }
 
@@ -1267,14 +1277,9 @@ impl App {
         self.model = Some(mv);
     }
 
-    /// Opens a recovery copy (asks first if the open model has changes). Its folder goes once the
-    /// recovered model is saved or its changes dropped.
+    /// Opens a recovery copy, in a tab of its own. Its folder goes once the recovered model is saved
+    /// or its changes dropped.
     fn recover(&mut self, dir: PathBuf) {
-        self.poll_save(Duration::MAX);
-        if self.model.as_ref().is_some_and(|m| !m.model.edited().is_empty()) {
-            self.confirm_open = Some(Next::Recover(dir));
-            return;
-        }
         let entry = match std::fs::read_to_string(dir.join("autosave.ron"))
             .map_err(|e| e.to_string())
             .and_then(|t| ron::from_str::<autosave::Entry>(&t).map_err(|e| e.to_string()))
@@ -1294,8 +1299,19 @@ impl App {
         };
         let lib = self.lib.as_ref().ok().cloned();
         let files = |n: &kb_ldraw::PartName| lib.as_ref()?.load(n).ok();
-        let disk = entry.original.as_deref().map(|p| kb_ldraw::read_model(p, &files).map(|t| t.bytes).unwrap_or_default());
-        self.show_model_text(entry.original.clone(), &text, disk);
+        // One never saved has no file: all of it counts as unsaved.
+        let disk =
+            entry.original.as_deref().map_or_else(Vec::new, |p| kb_ldraw::read_model(p, &files).map(|t| t.bytes).unwrap_or_default());
+        // The file is open already, unsaved changes and all: the copy waits for the next start.
+        if entry.original.as_deref().is_some_and(|p| self.tab_unsaved(p)) {
+            self.message =
+                Some("That model is open with unsaved changes: its recovery copy is kept, and offered at the next start.".into());
+            return;
+        }
+        if !self.tab_for_file(entry.original.as_deref()) {
+            return;
+        }
+        self.show_model_text(entry.original.clone(), &text, Some(disk));
         // Saving or discarding the recovered model removes the copy it came from.
         self.autosave = Some(autosave::Autosave::new(dir.clone()));
         self.message = Some(if entry.others.is_empty() {
@@ -1355,6 +1371,11 @@ impl App {
     /// unsaved (not in a scripted run).
     fn tick_autosave(&mut self) {
         stall::step("autosave");
+        self.write_autosave(false);
+    }
+
+    /// `now`: whether one is due or not (the model leaves the front, where copies are written).
+    fn write_autosave(&mut self, now: bool) {
         if self.scripted() {
             return;
         }
@@ -1373,28 +1394,29 @@ impl App {
             }
             out
         };
-        if let Err(e) = a.tick(original.as_deref(), &main, files) {
+        let written = if now { a.write(original.as_deref(), &main, files()) } else { a.tick(original.as_deref(), &main, files) };
+        if let Err(e) = written {
             self.message = Some(format!("Could not write the recovery copy: {e}"));
         }
     }
 
-    /// Opens `path`, or with unsaved changes asks first (in the window, see `discard_dialog`).
     /// Help › Tutorials: opens a copy of the tutorial's model and its tour over it (`now`: without
     /// asking about unsaved changes, for the Tutorial editor's Run as tour).
     fn start_tutorial(&mut self, id: &str, now: bool) {
         let list = tour::Tour::list();
         let Some((_, r)) = list.iter().find(|(i, _)| i == id) else { return };
-        let copy = tour::Tour::model_path(r)
-            .ok_or_else(|| "no data/help folder".to_string())
-            .and_then(|src| examples::working_copy(&src).map_err(|e| e.to_string()));
+        let copy = tour::Tour::model_path(r).ok_or_else(|| "no data/help folder".to_string()).and_then(|src| self.working_copy(&src));
         match copy {
             Ok(path) => {
-                self.tour = Some(tour::Tour::new(r.clone(), path.clone()));
-                self.tour_target = None;
                 if now {
-                    self.open_now(path);
+                    self.open_afresh(path.clone());
                 } else {
-                    self.open(path);
+                    self.open(path.clone());
+                }
+                // Not when the tab in front could not be left.
+                if self.front_is(&path) {
+                    self.tour = Some(tour::Tour::new(r.clone(), path));
+                    self.tour_target = None;
                 }
             }
             Err(e) => self.message = Some(format!("Could not open the tutorial's model: {e}")),
@@ -1407,14 +1429,13 @@ impl App {
         let Some(m) = &self.model else { return };
         let camera = camera_spec(&self.camera, m);
         let simulate = !m.build;
-        let made = tutorial_editor::write_start_model(m, id)
-            .and_then(|(file, name)| examples::working_copy(&file).map(|copy| (name, copy)).map_err(|e| e.to_string()));
+        let made = tutorial_editor::write_start_model(m, id).and_then(|(file, name)| self.working_copy(&file).map(|copy| (name, copy)));
         match made {
             Ok((name, copy)) => {
                 self.tour = None;
                 self.tutor = Some(tutorial_editor::Editor::blank(id, &name, camera, simulate, copy.clone()));
                 self.message = Some(format!("Made data/help/models/{name}: record step 1 in the Tutorial editor."));
-                self.open_now(copy);
+                self.open(copy);
             }
             Err(e) => self.message = Some(format!("Could not make the tutorial: {e}")),
         }
@@ -1424,9 +1445,7 @@ impl App {
     fn edit_tutorial(&mut self, id: &str) {
         let list = tour::Tour::list();
         let Some((_, r)) = list.iter().find(|(i, _)| i == id) else { return };
-        let copy = tour::Tour::model_path(r)
-            .ok_or_else(|| "no data/help folder".to_string())
-            .and_then(|src| examples::working_copy(&src).map_err(|e| e.to_string()));
+        let copy = tour::Tour::model_path(r).ok_or_else(|| "no data/help folder".to_string()).and_then(|src| self.working_copy(&src));
         match copy {
             Ok(path) => {
                 self.tour = None;
@@ -1437,18 +1456,14 @@ impl App {
         }
     }
 
-    fn open(&mut self, path: PathBuf) {
-        if self.model.as_ref().is_some_and(|m| !m.model.edited().is_empty()) {
-            self.confirm_open = Some(Next::Open(path));
-            if let Some(g) = &self.gfx {
-                g.window.request_redraw();
-            }
-            return;
-        }
-        self.open_now(path);
+    /// A copy of an example's or tutorial's model to work on: one that is open with unsaved changes
+    /// is left alone.
+    fn working_copy(&self, src: &Path) -> Result<PathBuf, String> {
+        examples::working_copy(src, |p| self.tab_unsaved(p)).map_err(|e| e.to_string())
     }
 
-    /// Opens `path`, dropping the current model and any changes to it.
+    /// Opens `path` in the tab in front, dropping the model there and any changes to it (`open`
+    /// finds or makes the tab for it).
     fn open_now(&mut self, path: PathBuf) {
         self.poll_save(Duration::MAX);
         (self.opening, self.reopen_view) = (Some(path.clone()), None);
@@ -1656,6 +1671,7 @@ impl ApplicationHandler<live::Request> for App {
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        let unsaved = matches!(event, WindowEvent::CloseRequested) && !self.unsaved_models().is_empty();
         let Some(g) = &mut self.gfx else { return };
         let resp = g.egui_state.on_window_event(&g.window, &event);
         match event {
@@ -1663,7 +1679,7 @@ impl ApplicationHandler<live::Request> for App {
                 if self.save_layouts {
                     self.layouts.save_if_changed(true);
                 }
-                if self.model.as_ref().is_none_or(|m| m.model.edited().is_empty()) {
+                if !unsaved {
                     event_loop.exit();
                 } else {
                     // Asked in the next frame (see `close_dialog`).
@@ -1695,6 +1711,25 @@ impl ApplicationHandler<live::Request> for App {
 }
 
 impl App {
+    /// Opens the files Finder sent, each in its tab. They wait while the library is looked for or the
+    /// tab in front can't be left (a dialog, a drag).
+    fn open_asked(&mut self) {
+        if self.lib.is_err() || self.recorder.is_some() || self.tab_held().is_some() {
+            return;
+        }
+        let files = kb_open_files::take();
+        if files.is_empty() {
+            return;
+        }
+        for f in files {
+            self.open(f);
+        }
+        if let Some(g) = &self.gfx {
+            g.window.set_minimized(false);
+            g.window.focus_window();
+        }
+    }
+
     fn redraw(&mut self, event_loop: &ActiveEventLoop) {
         let now = Instant::now();
         let mut dt = now.duration_since(self.last_frame).as_secs_f32() * 1e3;
@@ -1709,12 +1744,14 @@ impl App {
             self.frame_times.pop_front();
         }
         self.pump_library();
+        self.open_asked();
         self.pump_loader();
         if std::mem::take(&mut self.agents_toggle) {
             self.toggle_agents();
         }
         self.pump_live();
         self.bench_step(event_loop, dt);
+        let (tabs, unsaved) = (self.tab_list(), self.unsaved_models());
 
         let Some(g) = &mut self.gfx else { return };
         stall::step("frame: sim");
@@ -2045,6 +2082,7 @@ impl App {
             follow: follow_label(self.follow.as_ref(), self.model.as_ref(), self.lib.as_ref().ok().map(|l| &**l)),
             recording: self.recorder.is_some(),
             recent: self.settings.recent.clone(),
+            tabs,
             saved_settings: self.settings_draft.is_some().then(|| self.settings.clone()),
         };
         if let Some(j) = &mut self.render_job
@@ -2142,17 +2180,10 @@ impl App {
                 );
             }
             if self.confirm_close {
-                discard_dialog(ui, "close_dialog", "Discard and close", &mut actions.close_discard, &mut actions.close_cancel);
-            } else if let Some(next) = &self.confirm_open {
-                let label = match next {
-                    Next::Open(p) => format!(
-                        "Discard and open {}",
-                        p.file_name().map_or_else(|| p.display().to_string(), |n| n.to_string_lossy().into_owned())
-                    ),
-                    Next::New => "Discard and start a new model".to_string(),
-                    Next::Recover(_) => "Discard and recover".to_string(),
-                };
-                discard_dialog(ui, "open_dialog", &label, &mut actions.open_discard, &mut actions.open_cancel);
+                discard_dialog(ui, "close_dialog", &unsaved, "Discard and close", &mut actions.close_discard, &mut actions.close_cancel);
+            } else if self.confirm_tab {
+                let front: Vec<String> = ui_data.tabs.iter().filter(|t| t.front).map(|t| t.name.clone()).collect();
+                discard_dialog(ui, "tab_dialog", &front, "Discard and close the tab", &mut actions.tab_discard, &mut actions.tab_cancel);
             } else if let Some((kind, text)) = &self.confirm_save {
                 save_dialog(ui, *kind, text, &mut actions.save_confirmed, &mut actions.save_cancel);
             } else if let Some((_, e)) = self.recover.first() {
@@ -2198,7 +2229,8 @@ impl App {
             if update.install.is_some() {
                 self.install_update = update.install;
             }
-            if let Some(t) = &mut self.tour {
+            // The tour's card stays with its model's tab.
+            if let Some(t) = self.tour.as_mut().filter(|t| !ui_data.tabs.iter().any(|x| !x.front && x.path.as_ref() == Some(&t.path))) {
                 let view = self.tour_view.unwrap_or_else(|| ui.ctx().content_rect());
                 close_tour = t.ui(ui.ctx(), view, &self.settings.keys, self.tour_target).close;
             }
@@ -2270,7 +2302,7 @@ impl App {
             // `quit`: the scripted run ends here (unsaved edits dropped), so its window doesn't stay open.
             Some("quit") => {
                 self.ui_queue.pop_front();
-                self.drop_autosave();
+                self.drop_every_autosave();
                 self.exit_code = Some(0);
                 // This frame's textures go nowhere: dropped unapplied, egui panics (debug builds).
                 full.textures_delta.clear();
@@ -2505,11 +2537,6 @@ impl App {
                 actions.hover = actions.hover.or(Some(p));
             }
         }
-        if self.lib.is_ok()
-            && let Some(id) = self.args.tutorial.take()
-        {
-            actions.start_tutorial = Some(id);
-        }
         // The Tutorial editor: getting to a step's start, playing, starting and stopping recording.
         let mut reopen_tutor = None;
         if let Some(e) = &mut self.tutor {
@@ -2563,7 +2590,7 @@ impl App {
                 self.ui_queue.push_front(a);
             }
             if asks.reopen {
-                match examples::working_copy(&e.model_file()) {
+                match examples::working_copy(&e.model_file(), |_| false) {
                     Ok(p) => {
                         e.reopened(p.clone());
                         reopen_tutor = Some(p);
@@ -2697,8 +2724,8 @@ impl App {
         }
         // An update's installer is ready: close as the window's own close does, asking first when
         // the model has unsaved changes.
-        if self.install_update.is_some() && !self.confirm_close && !actions.close_cancel {
-            if self.model.as_ref().is_none_or(|m| m.model.edited().is_empty()) {
+        if (self.install_update.is_some() || actions.close_window) && !self.confirm_close && !actions.close_cancel {
+            if unsaved.is_empty() {
                 actions.close_discard = true;
             } else {
                 self.confirm_close = true;
@@ -2715,7 +2742,7 @@ impl App {
             actions.close_discard = false;
         }
         if actions.close_discard {
-            self.drop_autosave();
+            self.drop_every_autosave();
             // As `quit`: this frame's textures go nowhere.
             full.textures_delta.clear();
             event_loop.exit();
@@ -3035,8 +3062,8 @@ impl App {
             m.select_parts = self.settings.select_parts || self.pick_bodies;
             m.pick_bodies = self.pick_bodies;
         }
-        if actions.open_cancel {
-            self.confirm_open = None;
+        if actions.tab_cancel {
+            self.confirm_tab = false;
         }
         if actions.save_cancel {
             self.confirm_save = None;
@@ -4889,19 +4916,8 @@ impl App {
             None => g.renderer.after_submit(),
         }
 
-        if actions.open_discard
-            && let Some(next) = self.confirm_open.take()
-        {
-            self.drop_autosave();
-            if let Some(m) = &mut self.model {
-                // The changes are dropped: nothing asks again.
-                m.model.editor.mark_saved();
-            }
-            match next {
-                Next::Open(path) => self.open_now(path),
-                Next::New => self.new_model(),
-                Next::Recover(dir) => self.recover(dir),
-            }
+        if actions.tab_discard && self.confirm_tab {
+            self.discard_tab();
         }
         if actions.new_model {
             self.new_model();
@@ -4961,9 +4977,11 @@ impl App {
         }
         // The Tutorial editor's start model, opened again (its steps are played from there).
         if let Some(p) = actions.tutor_reopen.take() {
-            self.open_now(p);
+            self.open_afresh(p);
         }
-        if let Some(id) = actions.start_tutorial.take() {
+        // `--tutorial` is taken here, not where the frame begins: one that is not shown stops before.
+        let asked = if self.lib.is_ok() { self.args.tutorial.take() } else { None };
+        if let Some(id) = actions.start_tutorial.take().or(asked) {
             self.start_tutorial(&id, false);
         }
         // Run as tour: the working copy's edits are the editor's, so it opens without asking.
@@ -4971,10 +4989,25 @@ impl App {
             self.start_tutorial(&id, true);
         }
         if let Some(src) = actions.open_example.take() {
-            match examples::working_copy(&src) {
+            match self.working_copy(&src) {
                 Ok(path) => self.open(path),
                 Err(e) => self.message = Some(format!("Could not open the example: {e}")),
             }
+        }
+        // Last of the file actions, once this frame's save is under way.
+        if let Some(id) = actions.tab_show.take() {
+            self.show_tab(id);
+        }
+        if actions.tab_step != 0 {
+            self.step_tab(actions.tab_step);
+        }
+        if actions.tab_print {
+            for t in self.tab_list() {
+                println!("tab: {}{}{}", t.name, if t.unsaved { " (unsaved)" } else { "" }, if t.front { " (front)" } else { "" });
+            }
+        }
+        if let Some(id) = actions.tab_close.take().or_else(|| actions.tab_close_front.then(|| self.front_tab())) {
+            self.close_tab(id);
         }
         if actions.report_problem {
             self.problems.open();
@@ -5253,8 +5286,11 @@ impl App {
         if reload {
             self.reload_part_data();
         }
-        if rediff && let Some(before) = self.diff_before.clone() {
-            self.compare(before);
+        if rediff {
+            self.compare_parked();
+            if let Some(before) = self.diff_before.clone() {
+                self.compare(before);
+            }
         }
     }
 
@@ -5313,8 +5349,8 @@ impl App {
     }
 
     /// Follows a download and a library opening on their workers, and puts a library that has
-    /// opened into use. While the open model has unsaved changes it waits, as using it means
-    /// opening the model again.
+    /// opened into use. While a model has unsaved changes it waits, as using it means opening the
+    /// models again.
     fn pump_library(&mut self) {
         if self.splash.is_none() && self.model.is_some() && self.library_warning.is_some() {
             self.message = self.library_warning.take();
@@ -5329,7 +5365,7 @@ impl App {
                 self.library_ui.open(choice, false);
             }
         }
-        let unsaved = self.model.as_ref().is_some_and(|m| !m.model.edited().is_empty());
+        let unsaved = !self.unsaved_models().is_empty();
         if let Some((choice, saving, result)) = self.library_ui.finished_opening() {
             match result {
                 Ok(lib) => {
@@ -5342,7 +5378,7 @@ impl App {
                     }
                     self.library_ui.ready = Some(lib);
                     if unsaved {
-                        self.message = Some("The new library is ready: it takes over once the open model's changes are saved.".into());
+                        self.message = Some("The new library is ready: it takes over once the changes in every tab are saved.".into());
                     }
                 }
                 Err(e) => {
@@ -5396,8 +5432,9 @@ impl App {
                 self.reopen_view = build;
                 self.diff_before = before;
             }
-            None => self.new_model(),
+            None => self.new_here(),
         }
+        self.reload_parked();
         self.message = Some("The parts library changed.".into());
     }
 
@@ -5408,6 +5445,7 @@ impl App {
         if let (Some(m), Ok(lib)) = (&mut self.model, &self.lib) {
             m.model.part_data_changed(lib, &self.cache, &self.store);
         }
+        self.part_data_for_parked();
         self.part_editor.view_stale = true;
     }
 
@@ -5433,6 +5471,7 @@ impl App {
             self.message = Some("Still saving: try again in a moment.".into());
             return;
         }
+        let warning = tabs::undo_warning(&self.would_undo());
         let (Some(m), Some(g), Ok(lib)) = (&mut self.model, &mut self.gfx, &self.lib) else { return };
         if m.model.snap_choice.contains(&view::SnapChoice::Skipped) {
             let before = SnapBefore::of(m);
@@ -5462,7 +5501,7 @@ impl App {
                         } else {
                             String::new()
                         }
-                    ),
+                    ) + &warning,
                 ));
                 g.window.request_redraw();
                 return;
@@ -5490,6 +5529,10 @@ impl App {
             }
         };
         let same = target == path;
+        if self.refuse_taken(&target) {
+            return;
+        }
+        let Some(m) = &mut self.model else { return };
         let update = self.lib.as_ref().ok().and_then(|l| l.update());
         match m.model.begin_save(&target, in_place || same, update.as_deref()) {
             Ok(job) => self.start_save(SaveKind::Fixes, job),
@@ -5535,9 +5578,9 @@ impl App {
                 self.drop_autosave();
                 self.autosave = Some(autosave::Autosave::new(autosave::dir_for(Some(&s.job.to))));
                 self.remember(&s.job.to);
-                format!("Saved {}.", files(&w))
+                format!("Saved {}.{}", files(&w), behind_note(&self.files_written(&w)))
             }
-            (SaveKind::Fixes, Ok(w)) => format!("Saved the placement fixes to {}.", files(&w)),
+            (SaveKind::Fixes, Ok(w)) => format!("Saved the placement fixes to {}.{}", files(&w), behind_note(&self.files_written(&w))),
             (SaveKind::Model, Err(e)) => format!("Could not save: {e}"),
             (SaveKind::Fixes, Err(e)) => format!("Could not save the placement fixes: {e}"),
         });
@@ -5566,7 +5609,12 @@ impl App {
         let picked = dialog.save_file();
         stall::step("frame: after");
         let Some(to) = picked else { return };
-        if to == *path {
+        if self.refuse_taken(&to) {
+            return;
+        }
+        let Some(m) = &self.model else { return };
+        let Some(doc) = m.model.editor.docs().first() else { return };
+        if to == m.model.loaded.path {
             self.message = Some("Export clean LDraw writes a copy: choose another name than the model's own file.".into());
             return;
         }
@@ -5598,6 +5646,7 @@ impl App {
             self.message = Some("Still saving: try again in a moment.".into());
             return;
         }
+        let warning = tabs::undo_warning(&self.would_undo());
         let Some(m) = &mut self.model else { return };
         let path = m.model.loaded.path.clone();
         let became_mpd = m.model.editor.docs().first().is_some_and(|d| d.is_mpd)
@@ -5644,12 +5693,16 @@ impl App {
                     } else {
                         String::new()
                     }
-                ),
+                ) + &warning,
             ));
             return;
         } else {
             path.clone()
         };
+        if self.refuse_taken(&target) {
+            return;
+        }
+        let Some(m) = &mut self.model else { return };
         let in_place = target == path && !m.model.untitled;
         stall::step("save: writing");
         let update = self.lib.as_ref().ok().and_then(|l| l.update());
@@ -5766,11 +5819,15 @@ impl SnapBefore {
 /// Closing or opening another model with unsaved changes: asked inside the window. A native
 /// dialog blocks the event loop and can end up behind the window, which then hangs (it happened
 /// both on closing and on opening a file).
-fn discard_dialog(ui: &egui::Ui, id: &str, discard_label: &str, discard: &mut bool, cancel: &mut bool) {
+fn discard_dialog(ui: &egui::Ui, id: &str, models: &[String], discard_label: &str, discard: &mut bool, cancel: &mut bool) {
     egui::Modal::new(ui.scope_id().with(id)).frame(kit::dialog_frame()).show(ui.ctx(), |ui| {
         ui.set_width(420.0);
         kit::dialog_title(ui, "Discard unsaved changes?");
-        kit::text(ui, "The model has changes that are not saved.", theme::P.text);
+        let what = match models {
+            [one] => format!("{one} has changes that are not saved."),
+            _ => format!("{} models have changes that are not saved: {}.", models.len(), models.join(", ")),
+        };
+        kit::text(ui, what, theme::P.text);
         ui.add_space(theme::space::S);
         kit::text(ui, "To keep them, cancel and use Save (Ctrl+S) or Save as… (Ctrl+Shift+S).", theme::P.text_weak);
         // Destructive: Enter doesn't discard.
@@ -6316,6 +6373,17 @@ fn ui_action(
         }
         // The close dialog's Discard and close (unsaved edits dropped).
         "close-discard" => actions.close_discard = true,
+        // The tab row: + (`tab-new`), a file in a tab of its own, the next and previous tab, a
+        // tab's ×, its dialog's Discard, and the tabs printed.
+        "tab-new" => actions.new_model = true,
+        s if s.starts_with("tab-open:") => actions.open_recent = Some(PathBuf::from(&s["tab-open:".len()..])),
+        "tab-next" => actions.tab_step = 1,
+        "tab-previous" => actions.tab_step = -1,
+        "tab-close" => actions.tab_close_front = true,
+        "tab-discard" => actions.tab_discard = true,
+        "tabs" => actions.tab_print = true,
+        // The window's own close button.
+        "close-window" => actions.close_window = true,
         "undo" => actions.undo = true,
         // Help › Tutorials › New tutorial… named so, and Edit tutorial (the Tutorial editor).
         s if s.starts_with("tutor-new:") => actions.make_tutorial = Some(s["tutor-new:".len()..].to_string()),
@@ -7121,6 +7189,36 @@ fn render_frame(ui: &egui::Ui, rect: egui::Rect, p: &render::RenderPrefs) {
 }
 
 /// The BETA pill in the top bar; its card says what that means.
+/// **Build** and **Simulate**, the model's two workspaces.
+fn workspace_switch(ui: &mut egui::Ui, m: &ModelView, parts_mode: bool, act: &mut UiActions) {
+    let frame = egui::Frame::new().fill(theme::P.sunken).stroke(egui::Stroke::new(1.0, theme::P.border));
+    frame.corner_radius(7.0).inner_margin(2.0).show(ui, |ui| {
+        ui.spacing_mut().item_spacing.x = 2.0;
+        ui.spacing_mut().button_padding.x = 16.0;
+        // The chosen one is solid accent, like a primary button.
+        let switch = |on: bool, text: &str| {
+            if on {
+                let label = egui::RichText::new(text).color(theme::P.on_accent).family(theme::strong());
+                egui::Button::new(label).fill(theme::P.accent)
+            } else {
+                egui::Button::new(text).frame(false)
+            }
+            .corner_radius(5.0)
+            // One width for both, chosen or not, so nothing shifts on a click.
+            .min_size(egui::vec2(96.0, 0.0))
+        };
+        // From the right end of the row: Simulate comes first.
+        if ui.add(switch(!m.build && !parts_mode, "Simulate")).help("build-simulate").clicked() {
+            act.build = m.build.then_some(false);
+            act.parts_mode = Some(false);
+        }
+        if ui.add(switch(m.build && !parts_mode, "Build")).help("build-simulate").clicked() {
+            act.build = (!m.build).then_some(true);
+            act.parts_mode = Some(false);
+        }
+    });
+}
+
 fn beta_badge(ui: &mut egui::Ui) {
     let text = egui::RichText::new("BETA").size(10.5).strong().color(theme::P.accent);
     let r = egui::Frame::new()
@@ -7739,15 +7837,6 @@ enum SaveKind {
     Model,
 }
 
-/// What comes after the discard dialog.
-#[derive(Debug, Clone)]
-enum Next {
-    Open(PathBuf),
-    New,
-    /// A recovery copy (its folder).
-    Recover(PathBuf),
-}
-
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum RecoverChoice {
     Recover,
@@ -7796,6 +7885,14 @@ fn recover_dialog(ui: &egui::Ui, e: &autosave::Entry, count: usize, choice: &mut
                 });
             });
         });
+}
+
+/// What a save says of the tabs left behind the files it wrote.
+fn behind_note(tabs: &[String]) -> String {
+    match tabs {
+        [] => String::new(),
+        _ => format!(" {} uses a file saved here and has unsaved changes, so it still shows the old one.", tabs.join(", ")),
+    }
 }
 
 /// Saving into the model file: asked inside the window, like `discard_dialog`.
@@ -8276,9 +8373,18 @@ struct UiActions {
     /// The close dialog: discard the changes and close, or keep working.
     close_discard: bool,
     close_cancel: bool,
-    /// The open dialog: discard the changes and open the other model, or keep this one.
-    open_discard: bool,
-    open_cancel: bool,
+    /// The tab's close dialog: discard the changes and close it, or keep it.
+    tab_discard: bool,
+    tab_cancel: bool,
+    /// The tab row: a tab to show or close (its id), or how many along to go.
+    tab_show: Option<u64>,
+    tab_close: Option<u64>,
+    tab_step: isize,
+    tab_close_front: bool,
+    /// Prints the tabs (a scripted run).
+    tab_print: bool,
+    /// The window's close button was pressed (a scripted run).
+    close_window: bool,
     /// The save dialog: write the fixes into the model file, or not.
     save_confirmed: bool,
     save_cancel: bool,
@@ -8358,8 +8464,14 @@ impl UiActions {
             part_ed: self.part_ed,
             close_discard: self.close_discard,
             close_cancel: self.close_cancel,
-            open_discard: self.open_discard,
-            open_cancel: self.open_cancel,
+            tab_discard: self.tab_discard,
+            tab_cancel: self.tab_cancel,
+            tab_show: self.tab_show,
+            tab_close: self.tab_close,
+            tab_step: self.tab_step,
+            tab_close_front: self.tab_close_front,
+            tab_print: self.tab_print,
+            close_window: self.close_window,
             save_confirmed: self.save_confirmed,
             save_cancel: self.save_cancel,
             connection_note: self.connection_note,
@@ -8432,6 +8544,8 @@ struct UiData {
     recording: bool,
     /// File › Open recent.
     recent: Vec<PathBuf>,
+    /// The tab row.
+    tabs: Vec<tabs::TabInfo>,
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -8483,6 +8597,15 @@ fn draw_ui(
     let can_redo = model.is_some_and(|m| if driving { m.model.drives.can_redo() } else { m.model.can_redo() });
     act.new_model |= cmd(keymap::Cmd::New);
     act.open_dialog |= cmd(keymap::Cmd::Open);
+    // Ctrl+Tab too, as in a browser: the Ctrl key itself on a Mac, where Cmd+Tab is the system's.
+    let ctrl_tab =
+        |back: bool| ui.input(|i| i.modifiers.ctrl && !i.modifiers.alt && i.modifiers.shift == back && i.key_pressed(egui::Key::Tab));
+    if ctrl_tab(false) || cmd(keymap::Cmd::NextTab) {
+        act.tab_step = 1;
+    } else if ctrl_tab(true) || cmd(keymap::Cmd::PreviousTab) {
+        act.tab_step = -1;
+    }
+    act.tab_close_front |= cmd(keymap::Cmd::CloseTab);
     act.save |= unsaved && cmd(keymap::Cmd::Save);
     act.save_as |= model.is_some() && cmd(keymap::Cmd::SaveAs);
     // One undo stack for every edit (fixes, connections, parts): Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z.
@@ -8536,7 +8659,6 @@ fn draw_ui(
         }
     }
     egui::Panel::top("top").show(ui, |ui| {
-        let bar = ui.max_rect();
         egui::MenuBar::new().ui(ui, |ui| {
             ui.menu_button("File", |ui| {
                 kit::menu_setup(ui);
@@ -8546,6 +8668,9 @@ fn draw_ui(
                 }
                 if MenuItem::new("Open…").icon(icon::FOLDER_OPEN).key("Ctrl+O").show(ui).clicked() {
                     act.open_dialog = true;
+                }
+                if MenuItem::new("Close tab").icon(icon::X).key("Ctrl+W").show(ui).help("open-save").clicked() {
+                    act.tab_close_front = true;
                 }
                 MenuItem::new("Open recent").icon(icon::RECENT).enabled(!d.recent.is_empty()).why("No models opened yet").submenu(
                     ui,
@@ -8803,57 +8928,25 @@ fn draw_ui(
                 }
             });
             beta_badge(ui);
-            // On the right: the version, always, and before it the model's file, with a dot when
-            // it has unsaved changes.
+            // On the right: the version.
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 ui.label(egui::RichText::new(concat!("v", env!("CARGO_PKG_VERSION"))).size(11.0).color(theme::P.text_weak))
                     .on_hover_text("The version of Kinebrick Studio you are running");
-                if let Some(m) = model {
-                    ui.add_space(6.0);
-                    let name = if m.model.untitled {
-                        "Untitled".to_string()
-                    } else {
-                        m.model.loaded.path.file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default()
-                    };
-                    ui.weak(if unsaved { format!("{name} ●") } else { name });
-                }
             });
         });
-        // Build and Simulate, in the middle of the bar.
-        if let Some(m) = model {
-            egui::Area::new(egui::Id::unique("workspace switch")).pivot(egui::Align2::CENTER_CENTER).fixed_pos(bar.center()).show(
-                ui.ctx(),
-                |ui| {
-                    let frame = egui::Frame::new().fill(theme::P.sunken).stroke(egui::Stroke::new(1.0, theme::P.border));
-                    frame.corner_radius(7.0).inner_margin(2.0).show(ui, |ui| {
-                        ui.horizontal(|ui| {
-                            ui.spacing_mut().item_spacing.x = 2.0;
-                            ui.spacing_mut().button_padding.x = 16.0;
-                            // The chosen one is solid accent, like a primary button.
-                            let switch = |on: bool, text: &str| {
-                                if on {
-                                    let label = egui::RichText::new(text).color(theme::P.on_accent).family(theme::strong());
-                                    egui::Button::new(label).fill(theme::P.accent)
-                                } else {
-                                    egui::Button::new(text).frame(false)
-                                }
-                                .corner_radius(5.0)
-                                // One width for both, chosen or not, so nothing shifts on a click.
-                                .min_size(egui::vec2(96.0, 0.0))
-                            };
-                            if ui.add(switch(m.build && !parts_mode, "Build")).help("build-simulate").clicked() {
-                                act.build = (!m.build).then_some(true);
-                                act.parts_mode = Some(false);
-                            }
-                            if ui.add(switch(!m.build && !parts_mode, "Simulate")).help("build-simulate").clicked() {
-                                act.build = m.build.then_some(false);
-                                act.parts_mode = Some(false);
-                            }
-                        });
-                    });
-                },
-            );
-        }
+    });
+    // The open models, and at the right Build and Simulate for the one in front.
+    egui::Panel::top("tabs").show(ui, |ui| {
+        ui.add_space(2.0);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center).with_cross_align(egui::Align::Center), |ui| {
+            ui.set_height(30.0);
+            if let Some(m) = model {
+                workspace_switch(ui, m, parts_mode, act);
+                ui.add_space(8.0);
+            }
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| tabs::row(ui, &d.tabs, act));
+        });
+        ui.add_space(2.0);
     });
     egui::Panel::bottom("status").show(ui, |ui| {
         let s = &d.stats;

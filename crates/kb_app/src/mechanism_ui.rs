@@ -355,7 +355,7 @@ pub fn simulated(ui: &mut egui::Ui, m: &ModelView, mech: &Mechanism, name: &dyn 
     let gravity_on = ov.gravity.is_some();
     let touching: Vec<(u32, u32)> = {
         let now = (0..mech.stops.len()).filter(|&si| mech.live_stop(si)).map(|si| mech.stops[si].parts);
-        let id = egui::Id::unique("touched this run").with(c.graph.cluster_of.len());
+        let id = crate::tabs::id("touched this run").with(c.graph.cluster_of.len());
         let mut v: Vec<(u32, u32)> =
             if !m.model.playing && mech.stops.is_empty() { Vec::new() } else { ui.data(|d| d.get_temp(id)).unwrap_or_default() };
         v.extend(now);
@@ -401,7 +401,7 @@ fn simulation(ui: &mut egui::Ui, m: &ModelView, c: &ConnView, act: &mut UiAction
     ui.weak("The model's switches are the folds above: Gravity, Contacts, Gear teeth, Collision check, Floor, Real motors.");
     // A model with tyres and no frame set is offered the floor (plan `sim-engine.md`, SE9).
     let tyres = {
-        let id = egui::Id::unique("wheels for the floor").with((c.parts.len(), c.graph.clusters.len()));
+        let id = crate::tabs::id("wheels for the floor").with((c.parts.len(), c.graph.clusters.len()));
         ui.data(|d| d.get_temp::<(bool, bool)>(id))
             .unwrap_or_else(|| {
                 let v = (kb_connect::floor(&c.parts, &c.graph).is_some(), !kb_connect::tyres(&c.parts).is_empty());

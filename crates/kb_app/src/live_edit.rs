@@ -1059,6 +1059,13 @@ impl crate::App {
         }
     }
 
+    /// Ends the requests still waiting with `why`: their model is no longer in front.
+    pub(crate) fn drop_waiting(&mut self, why: &str) {
+        for w in std::mem::take(&mut self.live_waiting) {
+            let _ = w.reply.send(Err(why.into()));
+        }
+    }
+
     /// Each frame: answers the requests the window has caught up with.
     pub(crate) fn pump_live(&mut self) {
         if self.live_waiting.is_empty() {

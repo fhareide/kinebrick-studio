@@ -231,7 +231,7 @@ pub(crate) fn detail(ui: &mut egui::Ui, r: &LimitRow, ov: &kb_connect::Overrides
     }
     // The range, as a LIMIT line would set it. An open end stays open ("free") until a number is
     // typed in.
-    let id = egui::Id::unique(("limit-range", r.index));
+    let id = crate::tabs::id(("limit-range", r.index));
     let mut range: (f64, f64) = ui.data(|d| d.get_temp(id)).unwrap_or((r.lo, r.hi));
     let (unit, speed) = if r.turn { ("°", 1.0) } else { (" LDU", 0.5) };
     let mut commit = false;
@@ -382,7 +382,7 @@ pub fn joint_play(ui: &mut egui::Ui, m: &ModelView, p: u32, q: u32, act: &mut Ui
     ui.horizontal_wrapped(|ui| {
         ui.add_sized([76.0, 18.0], egui::Label::new(egui::RichText::new("Play").size(theme::size::LABEL).color(theme::P.text_weak)));
         // The number being dragged or typed, kept until it is let go.
-        let id = egui::Id::unique(("joint_play", p, q));
+        let id = crate::tabs::id(("joint_play", p, q));
         let mut v = ui.data(|d| d.get_temp::<f64>(id)).unwrap_or(closure.play);
         let w = ui
             .add(egui::DragValue::new(&mut v).speed(0.01).range(0.0..=5.0).max_decimals(3).suffix(" LDU"))
@@ -463,7 +463,7 @@ pub fn joint_limit(ui: &mut egui::Ui, m: &ModelView, p: u32, q: u32, act: &mut U
 type HandleDrag = (usize, bool, f64);
 
 fn handle_id() -> egui::Id {
-    egui::Id::unique("limit-end-drag")
+    crate::tabs::id("limit-end-drag")
 }
 
 /// How close (points) a press must be to an end handle to take it.

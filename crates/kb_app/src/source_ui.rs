@@ -220,7 +220,7 @@ pub fn pane(ui: &mut egui::Ui, st: &mut SourceUi, m: &ModelView, lib: &Library, 
         ui.fonts_mut(|f| f.layout_job(job))
     };
 
-    let id = ui.scope_id().with("source_text");
+    let id = crate::tabs::id("source_text");
     let focused = ui.memory(|mem| mem.has_focus(id));
     if focused && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::Enter)) && st.dirty() {
         st.edited_at = Some(Instant::now() - SETTLE);

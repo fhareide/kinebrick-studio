@@ -42,14 +42,16 @@ impl App {
 
     /// A dialog the builder has to answer first.
     fn dialog_up(&self) -> Option<&'static str> {
-        if self.confirm_open.is_some() || self.confirm_save.is_some() {
+        if self.confirm_close || self.confirm_tab || self.confirm_save.is_some() {
             Some("a dialog in the window is waiting for the builder: ask them to answer it first")
         } else {
             None
         }
     }
 
-    pub(crate) fn live_open(&mut self, file: &str, discard: bool, reply: Sender<Result<Value, String>>) {
+    /// Opens `file` in a tab of its own, or goes to its tab. Changes in other tabs are left alone;
+    /// `discard` drops those made to this very file. Returns whether it is in front now.
+    pub(crate) fn live_open(&mut self, file: &str, discard: bool, reply: Sender<Result<Value, String>>) -> bool {
         let start = || -> Result<PathBuf, String> {
             if let Some(e) = self.dialog_up() {
                 return Err(e.into());
@@ -61,13 +63,14 @@ impl App {
             if !OPENS.contains(&ext(&path).as_str()) {
                 return Err(format!("{} is not a model file the window opens ({})", path.display(), OPENS.join(", ")));
             }
-            if let Some(m) = &self.model {
-                let files = m.model.edited().len();
-                if files > 0 && !discard {
-                    return Err(format!(
-                        "the open model has unsaved changes in {files} file(s): ask the builder whether to save them first (save_model) or drop them (open_model with discard: true)"
-                    ));
-                }
+            if self.tab_unsaved(&path) && !discard && !self.in_other_tab(&path) {
+                return Err(format!(
+                    "{} is open already, with unsaved changes: go on with it as it is, or ask the builder whether to drop them and read the file again (open_model with discard: true)",
+                    path.display()
+                ));
+            }
+            if let Some(why) = self.tab_held() {
+                return Err(format!("the builder is busy in the tab in front ({why}): try again in a moment"));
             }
             if self.lib.is_err() {
                 return Err("the parts library is not open".into());
@@ -76,10 +79,18 @@ impl App {
         };
         match start() {
             Ok(path) => {
-                self.open_now(path.clone());
+                if discard {
+                    self.open_afresh(path.clone());
+                } else {
+                    self.open(path.clone());
+                }
                 self.live_waiting.push(crate::live_edit::Waiting::opening(reply, path));
+                true
             }
-            Err(e) => drop(reply.send(Err(e))),
+            Err(e) => {
+                let _ = reply.send(Err(e));
+                false
+            }
         }
     }
 
@@ -90,6 +101,7 @@ impl App {
             Some(m) if m.all_ready() && !m.model.conn_busy() => Some(Ok(json!({
                 "opened": m.model.loaded.path,
                 "untitled": m.model.untitled,
+                "files_with_unsaved_changes": m.model.edited().len(),
                 "parts": m.model.loaded.scene.instances.len(),
                 "note": "a new model: handles from before mean nothing now; start again with live_check",
             }))),
@@ -137,6 +149,16 @@ impl App {
             return Err(format!(
                 "{} is already there: ask the builder whether to write over it, then pass replace: true",
                 target.display()
+            ));
+        }
+        if self.in_other_tab(&target) {
+            return Err(format!("{} is open in another tab: give another name", target.display()));
+        }
+        let behind = self.would_undo();
+        if !behind.is_empty() && !replace {
+            return Err(format!(
+                "{} was saved from another tab since this model read it: ask the builder whether to replace what was changed there, then pass replace: true",
+                behind.join(", ")
             ));
         }
         if !target.parent().is_some_and(Path::is_dir) {

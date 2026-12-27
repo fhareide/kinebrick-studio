@@ -118,8 +118,10 @@ by rows). They differ for most parts: a beam's origin is at one of its holes.
 - **The builder decides when to save.** Changes in the window are on its undo stack until the
   model is saved; say so when you have changed something. `save_model` saves (into the model's
   own file, or as `file`) and `open_model` opens another model: use each only after the builder
-  said yes, that time. `open_model` refuses over unsaved changes; drop them (`discard`) only when
-  the builder said so, and the same for `replace` over a file that is there. After an open, the
+  said yes, that time. A model opens in a tab of its own, and the other
+  tabs keep theirs. The live tools reach the tab in front only: when the builder goes to another
+  tab they refuse until you call `live_status`. Drop unsaved changes (`discard`) only when the
+  builder said so, and the same for `replace` over a file that is there. After an open, the
   handles you had mean nothing: start again with `live_check`.
 - **Ask before changing.** Say what you will change and why, and wait for a yes, unless the
   builder asked you to go ahead. Set by hand only what `live_check` or a run shows is wrong.

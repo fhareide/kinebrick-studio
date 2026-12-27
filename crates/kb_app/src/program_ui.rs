@@ -551,7 +551,7 @@ pub fn pane(ui: &mut egui::Ui, st: &mut ProgramUi, m: &ModelView, lib: &Library,
     // The code, with its line numbers, over the output.
     let out_h = ui.text_style_height(&egui::TextStyle::Monospace) * OUTPUT_ROWS + 40.0;
     let code_h = (ui.available_height() - out_h).max(120.0);
-    let id = ui.make_persistent_id("program_text");
+    let id = crate::tabs::id("program_text");
     let focused = ui.memory(|mem| mem.has_focus(id));
     if focused && ui.input_mut(|i| i.consume_key(egui::Modifiers::COMMAND, egui::Key::S)) {
         st.save(act);

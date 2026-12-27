@@ -44,7 +44,7 @@ pub enum Act {
 type Drag = (usize, [f64; 2]);
 
 fn drag_id() -> egui::Id {
-    egui::Id::unique("floor path point drag")
+    crate::tabs::id("floor path point drag")
 }
 
 /// The floor's height the points are on (model space, +Y down).

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- release.yml puts the version in place of @VERSION@. -->
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>Kinebrick Studio</string>
+  <key>CFBundleDisplayName</key><string>Kinebrick Studio</string>
+  <key>CFBundleIdentifier</key><string>io.github.fhareide.kinebrick-studio</string>
+  <key>CFBundleExecutable</key><string>kinebrick-studio</string>
+  <key>CFBundleIconFile</key><string>kinebrick-studio</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+  <key>CFBundleVersion</key><string>@VERSION@</string>
+  <key>LSMinimumSystemVersion</key><string>11.0</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <!-- The files Finder offers the app for, and can make it the default of. By extension, so it
+       holds whichever LDraw program named the file type first. -->
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeName</key><string>LDraw model</string>
+      <key>CFBundleTypeRole</key><string>Editor</string>
+      <key>LSHandlerRank</key><string>Default</string>
+      <key>CFBundleTypeExtensions</key><array><string>ldr</string><string>mpd</string></array>
+    </dict>
+  </array>
+  <key>UTImportedTypeDeclarations</key>
+  <array>
+    <dict>
+      <key>UTTypeIdentifier</key><string>org.ldraw.ldr</string>
+      <key>UTTypeDescription</key><string>LDraw model</string>
+      <key>UTTypeConformsTo</key><array><string>public.plain-text</string></array>
+      <key>UTTypeTagSpecification</key>
+      <dict><key>public.filename-extension</key><array><string>ldr</string></array></dict>
+    </dict>
+    <dict>
+      <key>UTTypeIdentifier</key><string>org.ldraw.mpd</string>
+      <key>UTTypeDescription</key><string>LDraw multi-part model</string>
+      <key>UTTypeConformsTo</key><array><string>public.plain-text</string></array>
+      <key>UTTypeTagSpecification</key>
+      <dict><key>public.filename-extension</key><array><string>mpd</string></array></dict>
+    </dict>
+  </array>
+</dict>
+</plist>

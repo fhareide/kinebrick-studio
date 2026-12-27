@@ -13,7 +13,7 @@ use serde_json::{Value, json};
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{IpAddr, Ipv4Addr, Shutdown, SocketAddr, TcpListener, TcpStream};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -131,7 +131,7 @@ const LOG_MAX: usize = 200;
 
 /// Lists a request as under way. Returns its number, for [`log_done`].
 fn log_start(log: &Log, what: String) -> u64 {
-    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    static NEXT: AtomicU64 = AtomicU64::new(1);
     let id = NEXT.fetch_add(1, Ordering::Relaxed);
     if let Ok(mut l) = log.lock() {
         if l.len() >= LOG_MAX {
@@ -235,6 +235,8 @@ impl Op {
 /// A request on its way to the frame loop.
 #[derive(Debug)]
 pub struct Request {
+    /// The connection it came by.
+    peer: u64,
     op: Op,
     reply: Sender<Result<Value, String>>,
 }
@@ -471,6 +473,8 @@ fn answer_requests(
     proxy: &EventLoopProxy<Request>,
     log: &Log,
 ) -> io::Result<()> {
+    static PEERS: AtomicU64 = AtomicU64::new(0);
+    let peer = PEERS.fetch_add(1, Ordering::Relaxed);
     while let Some(line) = read_request(reader)? {
         let answer = match serde_json::from_str::<Op>(&line) {
             Err(e) => {
@@ -481,7 +485,7 @@ fn answer_requests(
             Ok(op) => {
                 let id = log_start(log, op.label());
                 let (reply, rx) = channel();
-                let answer = if proxy.send_event(Request { op, reply }).is_err() {
+                let answer = if proxy.send_event(Request { peer, op, reply }).is_err() {
                     Err("the window is closing".to_string())
                 } else {
                     rx.recv().unwrap_or_else(|_| Err("the window dropped the request".into()))
@@ -645,7 +649,32 @@ impl crate::App {
         }
     }
 
+    /// Whether an agent's request may go to the model in front: not once the builder went to
+    /// another tab than the agent knows of. Its handles mean other parts there, so it has to look
+    /// (`live_status`) before it goes on.
+    fn agent_follows(&mut self, r: &Request) -> Result<(), String> {
+        let front = self.front_tab();
+        match r.op {
+            // What tells it which model is in front, and what is not about a model.
+            Op::Status => drop(self.agent_tabs.insert(r.peer, front)),
+            Op::Open { .. } | Op::Profile { .. } | Op::PartConnectors { .. } => {}
+            _ => {
+                if *self.agent_tabs.entry(r.peer).or_insert(front) != front {
+                    let name = self.tab_list().into_iter().find(|t| t.front).map(|t| t.name).unwrap_or_default();
+                    return Err(format!(
+                        "the builder has another tab in front now ({name}): nothing was done. Call live_status, and use the handles of that model, or ask the builder to go back to the other tab"
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+
     pub(crate) fn live_request(&mut self, r: Request) {
+        if let Err(e) = self.agent_follows(&r) {
+            let _ = r.reply.send(Err(e));
+            return;
+        }
         match r.op {
             Op::Status => drop(r.reply.send(Ok(self.live_status()))),
             Op::Check => self.live_check(r.reply),
@@ -674,7 +703,11 @@ impl crate::App {
             Op::Render(q) => drop(r.reply.send(self.live_render_final(&q))),
             Op::ExplainPart { part } => drop(r.reply.send(self.live_explain_part(&part))),
             Op::ExplainLink { a, b } => drop(r.reply.send(self.live_explain_link(&a, &b))),
-            Op::Open { file, discard } => self.live_open(&file, discard, r.reply),
+            Op::Open { file, discard } => {
+                if self.live_open(&file, discard, r.reply) {
+                    self.agent_tabs.insert(r.peer, self.front_tab());
+                }
+            }
             Op::Save { file, replace } => drop(r.reply.send(self.live_save(file.as_deref(), replace))),
             Op::Profile { on, seconds } => drop(r.reply.send(Ok(self.live_profile(on, seconds)))),
             Op::PartConnectors { part } => {
@@ -692,9 +725,10 @@ impl crate::App {
 
     fn live_status(&self) -> Value {
         let window = self.live.as_ref().map(|l| l.id().to_string());
-        let Some(m) = &self.model else { return json!({"window": window, "model": null, "ready": false}) };
+        let Some(m) = &self.model else { return json!({"window": window, "model": null, "ready": false, "tabs": self.live_tabs()}) };
         let mut v = json!({
             "window": window,
+            "tabs": self.live_tabs(),
             "model": m.model.loaded.path,
             "untitled": m.model.untitled,
             "files_with_unsaved_changes": m.model.edited().len(),
@@ -714,6 +748,12 @@ impl crate::App {
             }
         }
         v
+    }
+
+    /// The window's tabs: agents reach the model in front only.
+    fn live_tabs(&self) -> Value {
+        let row = self.tab_list().into_iter();
+        row.map(|t| json!({"name": t.name, "file": t.path, "in_front": t.front, "unsaved_changes": t.unsaved})).collect()
     }
 
     /// Profiling the play worker ([`kb_sim::play_run::profile`]): switched as asked, then the

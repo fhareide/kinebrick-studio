@@ -144,6 +144,9 @@ commands! {
     Open, "open", "File", "Open…", [C::ctrl(O)];
     Save, "save", "File", "Save", [C::ctrl(S)];
     SaveAs, "save_as", "File", "Save as…", [C::ctrl_shift(S)];
+    NextTab, "next_tab", "File", "Next tab", [C::ctrl(PageDown)];
+    PreviousTab, "previous_tab", "File", "Previous tab", [C::ctrl(PageUp)];
+    CloseTab, "close_tab", "File", "Close tab", [C::ctrl(W)];
     Undo, "undo", "Edit", "Undo", [C::ctrl(Z)];
     Redo, "redo", "Edit", "Redo", [C::ctrl(Y), C::ctrl_shift(Z)];
     Delete, "delete", "Edit", "Delete", [C::new(Delete), C::new(Backspace)];

@@ -232,7 +232,8 @@ struct HideArgs {
 struct OpenArgs {
     /// The model file: a full path, or a name in the open model's folder.
     file: String,
-    /// Drop the open model's unsaved changes (only when the builder said so).
+    /// The file is open with unsaved changes: drop them and read it again (only when the builder
+    /// said so).
     #[serde(default)]
     discard: bool,
 }
@@ -1189,8 +1190,8 @@ impl Server {
         answer(self.diff(a, &ctx).await)
     }
 
-    /// Tells what the open Kinebrick Studio window holds: the model, unsaved changes, Build or
-    /// Simulate, and any tool in progress. Needs Studio open with agents allowed.
+    /// Tells what the open Kinebrick Studio window holds: its tabs, the model in front, unsaved
+    /// changes, Build or Simulate, and any tool in progress. Needs Studio open with agents allowed.
     #[tool(annotations(title = "Window status", read_only_hint = true, open_world_hint = false))]
     async fn live_status(&self) -> CallToolResult {
         answer(self.window(live::Op::Status).await.map(CallToolResult::structured))
@@ -1312,10 +1313,10 @@ impl Server {
         answer(self.window(live::Op::Render(q)).await.map(CallToolResult::structured))
     }
 
-    /// Opens a model file in the window, in place of the open one. Ask the builder first. It
-    /// refuses while the open model has unsaved changes: ask them whether to save (save_model) or
-    /// drop the changes (`discard`). The answer comes once the model has loaded; handles from
-    /// before mean nothing in the new model.
+    /// Opens a model file in a tab of its own in the window, or goes to its tab when it is open
+    /// already. Ask the builder first. The other tabs keep their models and unsaved changes. The
+    /// tools reach the model in front only. The answer comes once the model has loaded; handles
+    /// from before mean nothing in the new model.
     #[tool(annotations(title = "Open a model", read_only_hint = false, destructive_hint = true, open_world_hint = false))]
     async fn open_model(&self, Parameters(a): Parameters<OpenArgs>) -> CallToolResult {
         answer(self.window(live::Op::Open { file: a.file, discard: a.discard }).await.map(CallToolResult::structured))
