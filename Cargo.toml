@@ -21,6 +21,7 @@ kb_physics = { path = "crates/kb_physics" }
 kb_electric = { path = "crates/kb_electric" }
 kb_editor = { path = "crates/kb_editor" }
 kb_console = { path = "crates/kb_console" }
+kb_mac_menu = { path = "crates/kb_mac_menu" }
 kb_open_files = { path = "crates/kb_open_files" }
 kb_sim = { path = "crates/kb_sim" }
 kb_engine = { path = "crates/kb_engine" }

@@ -203,6 +203,7 @@ commands! {
     ShowHidden, "show_hidden", "View", "Show hidden", [C::alt(H)];
     EditConnections, "edit_connections", "View", "Edit connections", [C::new(C)];
     Play, "play", "View", "Play / pause (in Build: play with editing locked; again to stop)", [C::new(Space)];
+    FullScreen, "full_screen", "View", "Full screen", [C::new(F11)];
     UiBigger, "ui_bigger", "View", "Zoom UI in", [C::ctrl(Plus), C::ctrl(Equals)];
     UiSmaller, "ui_smaller", "View", "Zoom UI out", [C::ctrl(Minus)];
     UiScaleReset, "ui_scale_reset", "View", "Reset UI zoom", [C::ctrl(Num0)];

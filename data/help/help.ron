@@ -61,6 +61,11 @@ The tutorials are made in the **Tutorial editor**: do each step in the app and i
 ## Panes
 Build and Simulate each keep their own layout, and it is kept for the next start. Drag a pane's tab to move it, or drop it onto another pane to share its space.
 
+## The menus
+They are at the top of the window. On a Mac they are in the menu bar at the top of the screen instead, not in the window.
+
+**View › Full screen** (`F11`) fills the screen, and the same again leaves it. On a Mac the menu bar stays visible in full screen, and the window's red and green buttons are at the left of the tabs: the green one leaves full screen.
+
 ## The Window menu
 - Under **Panes**, each pane of the workspace is listed with a tick while it is open. Click one to show or close it. The Viewport is always there, so it is not listed. A closed pane stays closed, also after a restart, until you open it here.
 - **Layouts** keeps layouts by name. **Save layout as…** names the layout as it is now (a layout for a small screen, one for recording). Pick a saved name to switch to it, **Delete** forgets one, and **Reset to default** puts the default layout back. Build and Simulate each have their own list.

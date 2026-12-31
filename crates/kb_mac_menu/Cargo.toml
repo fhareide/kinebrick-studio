@@ -1,0 +1,25 @@
+[package]
+name = "kb_mac_menu"
+description = "macOS: Kinebrick Studio's menus in the menu bar at the top of the screen, and its window in full screen"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "NSApplication", "NSButton", "NSCell", "NSColor", "NSControl", "NSEvent", "NSMenu", "NSMenuItem", "NSResponder", "NSScreen", "NSTrackingArea", "NSView", "NSWindow", "objc2-core-foundation"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSDictionary", "NSNotification", "NSProcessInfo", "NSString", "NSUserDefaults", "NSValue"] }
+
+# The workspace forbids unsafe code; this crate is the few Objective-C calls that need it.
+[lints.rust]
+unsafe_code = "deny"
+missing_debug_implementations = "warn"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+# AppKit's menus belong to the main thread, which the usual test harness does not give a test.
+[[test]]
+name = "bar"
+harness = false

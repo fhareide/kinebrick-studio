@@ -17,6 +17,7 @@ brickarchitect = []
 
 [dependencies]
 kb_console.workspace = true
+kb_mac_menu.workspace = true
 kb_open_files.workspace = true
 kb_ldraw.workspace = true
 kb_mesh.workspace = true

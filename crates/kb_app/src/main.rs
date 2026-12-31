@@ -162,6 +162,7 @@ mod mcp;
 mod mech_panel;
 mod mechanics_ui;
 mod mechanism_ui;
+mod menus;
 mod messages;
 mod missing_parts;
 mod motor_pose;
@@ -914,6 +915,8 @@ struct App {
     snap_report: Option<SnapBefore>,
     gfx: Option<Gfx>,
     egui: egui::Context,
+    /// The window filled the screen last frame.
+    full_screen: bool,
     camera: OrbitCamera,
     camera_touched: bool,
     /// Where on the timeline the camera track last set the view: it sets it again when the play
@@ -1166,6 +1169,7 @@ impl App {
             ui_camera_key: None,
             camera_touched: false,
             follow: None,
+            full_screen: false,
             model: None,
             model_started: Instant::now(),
             loader: None,
@@ -1610,6 +1614,10 @@ impl ApplicationHandler<live::Request> for App {
         #[cfg(windows)]
         let attrs = winit::platform::windows::WindowAttributesExtWindows::with_taskbar_icon(attrs, window_icon());
         let window = Arc::new(event_loop.create_window(attrs).expect("create window"));
+        // A recording keeps the menus in the window, so a video looks the same wherever it is made.
+        if self.recorder.is_none() {
+            kb_mac_menu::install("Kinebrick Studio", &menus::Menu::ALL.map(menus::Menu::name));
+        }
         let instance =
             wgpu::Instance::new(wgpu::InstanceDescriptor::new_with_display_handle_from_env(Box::new(event_loop.owned_display_handle())));
         let surface = instance.create_surface(window.clone()).expect("create surface");
@@ -1754,6 +1762,12 @@ impl App {
         let (tabs, unsaved) = (self.tab_list(), self.unsaved_models());
 
         let Some(g) = &mut self.gfx else { return };
+        // Each frame of full screen: the title bar comes some time after the start.
+        let full_screen = g.window.fullscreen().is_some();
+        if full_screen || self.full_screen {
+            kb_mac_menu::hide_title(full_screen);
+        }
+        self.full_screen = full_screen;
         stall::step("frame: sim");
         // The open model's path goes into a crash report.
         kb_sim::crash::set_model(self.model.as_ref().filter(|m| !m.model.untitled).map(|m| m.model.loaded.path.as_path()));
@@ -2082,6 +2096,7 @@ impl App {
             follow: follow_label(self.follow.as_ref(), self.model.as_ref(), self.lib.as_ref().ok().map(|l| &**l)),
             recording: self.recorder.is_some(),
             recent: self.settings.recent.clone(),
+            full_screen: self.full_screen,
             tabs,
             saved_settings: self.settings_draft.is_some().then(|| self.settings.clone()),
         };
@@ -2853,6 +2868,10 @@ impl App {
         }
         // (Done at the start of the next frame: `App::toggle_agents`.)
         self.agents_toggle |= std::mem::take(&mut actions.toggle_agents);
+        if std::mem::take(&mut actions.full_screen) {
+            let on = g.window.fullscreen().is_none();
+            g.window.set_fullscreen(on.then_some(winit::window::Fullscreen::Borderless(None)));
+        }
         let overlap_before = self.settings.overlap;
         if let Some(on) = actions.set_overlap.take() {
             self.settings.overlap = on;
@@ -6532,6 +6551,7 @@ fn ui_action(
             }
         }
         "agents" => actions.toggle_agents = true,
+        "full-screen" => actions.full_screen = true,
         "overlap:on" => actions.set_overlap = Some(true),
         "overlap:off" => actions.set_overlap = Some(false),
         s if s.starts_with("grid:") => {
@@ -7217,6 +7237,23 @@ fn workspace_switch(ui: &mut egui::Ui, m: &ModelView, parts_mode: bool, act: &mu
             act.parts_mode = Some(false);
         }
     });
+}
+
+fn version_label(ui: &mut egui::Ui) {
+    ui.label(egui::RichText::new(concat!("v", env!("CARGO_PKG_VERSION"))).size(11.0).color(theme::P.text_weak))
+        .on_hover_text("The version of Kinebrick Studio you are running");
+}
+
+/// On a Mac in full screen: the window's own buttons at the left of the tab row, as its title bar is
+/// out of sight there.
+fn window_buttons(ui: &mut egui::Ui, full_screen: bool) {
+    if !full_screen {
+        return kb_mac_menu::buttons(None);
+    }
+    let zoom = ui.ctx().zoom_factor();
+    let size = egui::vec2(kb_mac_menu::BUTTONS.0, kb_mac_menu::BUTTONS.1) / zoom;
+    let at = ui.allocate_exact_size(size, egui::Sense::hover()).0.min * zoom;
+    kb_mac_menu::buttons(Some((at.x, at.y)));
 }
 
 fn beta_badge(ui: &mut egui::Ui) {
@@ -8061,6 +8098,8 @@ struct UiActions {
     set_overlap: Option<bool>,
     /// Let agents in, or shut them out (the status bar's switch and its key).
     toggle_agents: bool,
+    /// Full screen on or off.
+    full_screen: bool,
     clear_agent_log: bool,
     grid_step: i32,
     /// The Select tool's toggle (or its key): a click takes only the part, or its submodel.
@@ -8404,6 +8443,7 @@ impl UiActions {
             frame_all: self.frame_all,
             xray_parts: self.xray_parts,
             follow: self.follow,
+            full_screen: self.full_screen,
             toggle_play: self.toggle_play || tl.play,
             stop_build_play: self.stop_build_play,
             reset_sim: self.reset_sim || tl.reset,
@@ -8544,6 +8584,8 @@ struct UiData {
     recording: bool,
     /// File › Open recent.
     recent: Vec<PathBuf>,
+    /// The window fills the screen.
+    full_screen: bool,
     /// The tab row.
     tabs: Vec<tabs::TabInfo>,
 }
@@ -8614,6 +8656,7 @@ fn draw_ui(
     act.redo |= (can_redo || driving) && cmd(keymap::Cmd::Redo);
     act.frame_all |= cmd(keymap::Cmd::FrameAll);
     act.toggle_agents |= cmd(keymap::Cmd::ToggleAgents);
+    act.full_screen |= cmd(keymap::Cmd::FullScreen);
     if model.is_some() && cmd(keymap::Cmd::Follow) {
         act.follow = Some(follow_cam::Act::Toggle);
     }
@@ -8658,283 +8701,52 @@ fn draw_ui(
             }
         }
     }
-    egui::Panel::top("top").show(ui, |ui| {
-        egui::MenuBar::new().ui(ui, |ui| {
-            ui.menu_button("File", |ui| {
-                kit::menu_setup(ui);
-                let none = "Open a model first";
-                if MenuItem::new("New").icon(icon::FILE_PLUS).key("Ctrl+N").show(ui).help("open-save").clicked() {
-                    act.new_model = true;
-                }
-                if MenuItem::new("Open…").icon(icon::FOLDER_OPEN).key("Ctrl+O").show(ui).clicked() {
-                    act.open_dialog = true;
-                }
-                if MenuItem::new("Close tab").icon(icon::X).key("Ctrl+W").show(ui).help("open-save").clicked() {
-                    act.tab_close_front = true;
-                }
-                MenuItem::new("Open recent").icon(icon::RECENT).enabled(!d.recent.is_empty()).why("No models opened yet").submenu(
-                    ui,
-                    |ui| {
-                        for path in &d.recent {
-                            let name = path.file_name().map_or_else(|| path.display().to_string(), |n| n.to_string_lossy().into_owned());
-                            // The folder shortened from the front (the whole path is the tip), so a
-                            // deep one leaves the name room on one line.
-                            let folder = path.parent().map(|p| short_folder(p, 40)).unwrap_or_default();
-                            let here = path.exists();
-                            let item = MenuItem::new(name)
-                                .weak(folder)
-                                .enabled(here)
-                                .why(format!("{} (not found)", path.display()))
-                                .tip(path.display().to_string());
-                            if item.show(ui).clicked() {
-                                act.open_recent = Some(path.clone());
-                            }
-                        }
-                        kit::menu_sep(ui);
-                        if MenuItem::new("Clear the list").show(ui).clicked() {
-                            act.clear_recent = true;
-                        }
-                    },
-                );
-                let list = examples::list();
-                let ours = if d.developer { examples::developer_list() } else { Default::default() };
-                MenuItem::new("Examples")
-                    .enabled(!list.is_empty() || !ours.is_empty())
-                    .why("No examples were installed with the app")
-                    .tip("Small models to open and run; each opens as a copy of its own")
-                    .submenu(ui, |ui| {
-                        for e in list.iter() {
-                            if MenuItem::new(&e.label).tip(&e.about).show(ui).clicked() {
-                                act.open_example = Some(e.path.clone());
-                            }
-                        }
-                        let mechanisms = examples::mechanisms_list();
-                        if !mechanisms.is_empty() {
-                            MenuItem::new("Mechanisms").tip("One small model per kind of mechanism the app simulates").submenu(ui, |ui| {
-                                for e in mechanisms.iter() {
-                                    if MenuItem::new(&e.label).tip(&e.about).show(ui).clicked() {
-                                        act.open_example = Some(e.path.clone());
-                                    }
-                                }
-                            });
-                        }
-                        if !ours.is_empty() {
-                            kit::menu_sep(ui);
-                            kit::menu_header(ui, "Developer");
-                            for e in ours.iter() {
-                                if MenuItem::new(&e.label).tip(&e.about).show(ui).clicked() {
-                                    act.open_example = Some(e.path.clone());
-                                }
-                            }
-                        }
-                    });
-                if MenuItem::new("Append model…")
-                    .icon(icon::APPEND)
-                    .enabled(model.is_some())
-                    .why(none)
-                    .tip("Add another model's parts to this one, where they were built; they come selected, so G moves them")
-                    .show(ui)
-                    .help("open-save")
-                    .clicked()
-                {
-                    act.append_dialog = true;
-                }
-                kit::menu_sep(ui);
-                let save_why = if model.is_some() { "No changes to save" } else { none };
-                if MenuItem::new("Save")
-                    .icon(icon::FLOPPY_DISK)
-                    .key("Ctrl+S")
-                    .enabled(unsaved)
-                    .why(save_why)
-                    .tip("Write the changes into the model file")
-                    .show(ui)
-                    .clicked()
-                {
-                    act.save = true;
-                }
-                if MenuItem::new("Save as…")
-                    .key("Ctrl+Shift+S")
-                    .enabled(model.is_some())
-                    .why(none)
-                    .tip("Save under a new name; the model then goes by it")
-                    .show(ui)
-                    .clicked()
-                {
-                    act.save_as = true;
-                }
-                if d.developer
-                    && examples::source_folder().is_some()
-                    && MenuItem::new("Save as example…")
-                        .enabled(model.is_some())
-                        .why(none)
-                        .tip("Developer mode: save into data/examples in the checkout, over the example this is a copy of")
-                        .show(ui)
-                        .help("open-save")
-                        .clicked()
-                {
-                    act.save_example = true;
-                }
-                if MenuItem::new("Export clean LDraw…")
-                    .icon(icon::EXPORT)
-                    .enabled(model.is_some())
-                    .why(none)
-                    .show(ui)
-                    .help("export-clean")
-                    .clicked()
-                {
-                    act.export_clean = true;
-                }
-                kit::menu_sep(ui);
-                if MenuItem::new("Compare with…").icon(icon::DIFF).enabled(model.is_some()).why(none).show(ui).help("compare").clicked() {
-                    act.compare_dialog = true;
-                }
-            });
-            ui.menu_button("Edit", |ui| {
-                kit::menu_setup(ui);
-                let undo = if driving {
-                    "Undo drive".to_string()
-                } else {
-                    model.and_then(|m| m.model.editor.undo_label()).map_or("Undo".to_string(), |l| format!("Undo {l}"))
-                };
-                if MenuItem::new(undo).icon(icon::UNDO).key("Ctrl+Z").enabled(can_undo).why("Nothing to undo").show(ui).clicked() {
-                    act.undo = true;
-                }
-                let redo = if driving {
-                    "Redo drive".to_string()
-                } else {
-                    model.and_then(|m| m.model.editor.redo_label()).map_or("Redo".to_string(), |l| format!("Redo {l}"))
-                };
-                if MenuItem::new(redo).icon(icon::REDO).key("Ctrl+Y").enabled(can_redo).why("Nothing to redo").show(ui).clicked() {
-                    act.redo = true;
-                }
-                kit::menu_sep(ui);
-                if MenuItem::new("Drive mode")
-                    .icon(icon::DRIVE)
-                    .check(*drive_mode)
-                    .key("D")
-                    .enabled(can_drive)
-                    .why("Nothing to drive: the model has no motor or crank that turns")
-                    .show(ui)
-                    .help("drive-mode")
-                    .clicked()
-                {
-                    act.toggle_drive = true;
-                }
-                let keep = d.keys.label(keymap::Cmd::KeepPose).unwrap_or_default();
-                if MenuItem::new("Keep pose")
-                    .key(keep)
-                    .enabled(can_keep)
-                    .why("Drive the model to a pose first")
-                    .show(ui)
-                    .help("drive-mode")
-                    .clicked()
-                {
-                    act.keep_pose = true;
-                }
-                if MenuItem::new("Freeze model")
-                    .key(d.keys.label(keymap::Cmd::FreezeModel).unwrap_or_default())
-                    .enabled(can_freeze)
-                    .why("Simulate balls or play the model first")
-                    .tip("Keep the model as it is now: every part where it has moved to, and the running balls as parts (one undo step)")
-                    .show(ui)
-                    .help("freeze-model")
-                    .clicked()
-                {
-                    act.freeze_model = true;
-                }
-                kit::menu_sep(ui);
-                if MenuItem::new("Settings…").icon(icon::GEAR).show(ui).help("settings").clicked() {
-                    act.open_settings = true;
-                }
-                if d.developer && MenuItem::new("Snap tuning").tip("Developer mode: adjust snapping live").show(ui).clicked() {
-                    act.toggle_snap_tuning = true;
-                }
-            });
-            view_menu(ui, d, model, parts_mode, act);
-            window_menu(ui, layouts, workspace);
-            ui.menu_button("Render", |ui| {
-                kit::menu_setup(ui);
-                if MenuItem::new("Render…")
-                    .icon(icon::IMAGE)
-                    .enabled(model.is_some())
-                    .why("Open a model first")
-                    .show(ui)
-                    .help("render")
-                    .clicked()
-                {
-                    act.open_render = true;
-                }
-            });
-            ui.menu_button("Help", |ui| {
-                kit::menu_setup(ui);
-                if MenuItem::new("Manual").icon(icon::BOOK).key(d.keys.labels(keymap::Cmd::Manual)).show(ui).clicked() {
-                    help::open(None);
-                    ui.close();
-                }
-                if MenuItem::new("Keyboard shortcuts").icon(icon::KEYBOARD).show(ui).clicked() {
-                    help::open(Some(help::SHORTCUTS));
-                    ui.close();
-                }
-                let tutorials = tour::Tour::list();
-                let author = tutorial_editor::available();
-                MenuItem::new("Tutorials")
-                    .icon(icon::PLAY)
-                    .enabled(!tutorials.is_empty() || author)
-                    .why("No tutorials in data/tutorials")
-                    .submenu(ui, |ui| {
+    let now = menus::Now {
+        d,
+        model,
+        parts_mode,
+        drive_mode: *drive_mode,
+        driving,
+        unsaved,
+        can_drive,
+        can_undo,
+        can_redo,
+        can_keep,
+        workspace,
+        panes: workspace.pane_list().map(|p| (p, layouts.get(workspace).is_open(p))).collect(),
+        layouts: layouts.names(workspace),
+    };
+    // What was chosen in the Mac's own menu bar, and the menus for next time.
+    let mut picked: Vec<menus::Pick> = kb_mac_menu::take().iter().filter_map(|p| p.downcast_ref().cloned()).collect();
+    if kb_mac_menu::shown() {
+        let off = ui.ctx().memory(|m| m.top_modal_layer().is_some());
+        kb_mac_menu::set(menus::Menu::ALL.map(|m| (m.name(), menus::to_system(now.entries(m), &d.keys, off))).into());
+    }
+    // On a Mac the menus are at the top of the screen, and the version is in the status bar.
+    let system_menus = kb_mac_menu::shown();
+    if system_menus {
+        let over = if d.full_screen { kb_mac_menu::overlap() / ui.ctx().zoom_factor() } else { 0.0 };
+        if over > 0.5 {
+            let frame = egui::Frame::NONE.fill(egui::Color32::BLACK);
+            egui::Panel::top("under the menu bar").exact_size(over).frame(frame).show(ui, |_| {});
+        }
+    } else {
+        egui::Panel::top("top").show(ui, |ui| {
+            egui::MenuBar::new().ui(ui, |ui| {
+                for menu in menus::Menu::ALL {
+                    ui.menu_button(menu.name(), |ui| {
                         kit::menu_setup(ui);
-                        for (id, r) in tutorials.iter() {
-                            if MenuItem::new(tour::name(&r.title)).tip(&r.summary).show(ui).help("tutorials").clicked() {
-                                act.start_tutorial = Some(id.clone());
-                                ui.close();
-                            }
-                        }
-                        // Making tutorials: for the app's authors, in a source checkout.
-                        if author {
-                            kit::menu_sep(ui);
-                            if MenuItem::new("New tutorial…")
-                                .icon(icon::RECORD)
-                                .enabled(model.is_some())
-                                .why("Open the model it starts from first")
-                                .tip("A tutorial starting from this model as it is now, made by doing it")
-                                .show(ui)
-                                .clicked()
-                            {
-                                act.new_tutorial = true;
-                                ui.close();
-                            }
-                            MenuItem::new("Edit tutorial").enabled(!tutorials.is_empty()).submenu(ui, |ui| {
-                                kit::menu_setup(ui);
-                                for (id, r) in tutorials.iter() {
-                                    if MenuItem::new(tour::name(&r.title)).tip(format!("data/tutorials/{id}.ron")).show(ui).clicked() {
-                                        act.edit_tutorial = Some(id.clone());
-                                        ui.close();
-                                    }
-                                }
-                            });
-                        }
+                        picked.extend(menus::show(ui, &now.entries(menu), &d.keys));
                     });
-                if MenuItem::new("Report a problem…").icon(icon::BUG).show(ui).help("report-problem").clicked() {
-                    act.report_problem = true;
-                    ui.close();
                 }
-                if MenuItem::new("Check for updates").icon(icon::ARROW_UP).show(ui).help("updates").clicked() {
-                    act.check_updates = true;
-                    ui.close();
-                }
-                kit::menu_sep(ui);
-                if MenuItem::new("About Kinebrick Studio").icon(icon::INFO).show(ui).clicked() {
-                    act.about = true;
-                }
-            });
-            beta_badge(ui);
-            // On the right: the version.
-            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                ui.label(egui::RichText::new(concat!("v", env!("CARGO_PKG_VERSION"))).size(11.0).color(theme::P.text_weak))
-                    .on_hover_text("The version of Kinebrick Studio you are running");
+                beta_badge(ui);
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), version_label);
             });
         });
-    });
+    }
+    for p in picked {
+        p.run(ui.ctx(), act, layouts, workspace);
+    }
     // The open models, and at the right Build and Simulate for the one in front.
     egui::Panel::top("tabs").show(ui, |ui| {
         ui.add_space(2.0);
@@ -8944,7 +8756,12 @@ fn draw_ui(
                 workspace_switch(ui, m, parts_mode, act);
                 ui.add_space(8.0);
             }
-            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| tabs::row(ui, &d.tabs, act));
+            ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
+                if system_menus {
+                    window_buttons(ui, d.full_screen);
+                }
+                tabs::row(ui, &d.tabs, act);
+            });
         });
         ui.add_space(2.0);
     });
@@ -8995,6 +8812,11 @@ fn draw_ui(
             // Next to the icon, before the message, so a narrow window cannot cut it off.
             agents_status(ui, d, act);
             ui.separator();
+            if system_menus {
+                version_label(ui);
+                beta_badge(ui);
+                ui.separator();
+            }
             // Driving modes: each gearbox's driving ring and the side it engages.
             if *drive_mode
                 && let Some(mech) = model.and_then(|m| m.model.mech.as_deref())
@@ -10274,8 +10096,9 @@ fn viewport_menus(
                     }
                 });
                 kit::menu_sep(ui);
-                follow_items(ui, model, d, act);
-                path_items(ui, model, act);
+                if let Some(p) = menus::show(ui, &menus::camera(model, d), &d.keys) {
+                    p.act(act);
+                }
                 let hidden = model.is_some_and(|m| !m.hidden.is_empty());
                 let selected = model.is_some_and(|m| !m.selection.is_empty());
                 kit::menu_sep(ui);
@@ -10314,113 +10137,9 @@ fn viewport_menus(
     bar.height() + 6.0
 }
 
-/// The View menu: the UI's zoom, framing the model and, in developer mode (or while it is open,
-/// to leave it), the connector editor.
-fn view_menu(ui: &mut egui::Ui, d: &UiData, model: Option<&ModelView>, parts_mode: bool, act: &mut UiActions) {
-    ui.menu_button("View", |ui| {
-        kit::menu_setup(ui);
-        ui.set_min_width(220.0);
-        let key = |c| d.keys.label(c).unwrap_or_default();
-        let (min, max) = (settings::UI_SCALES[0], settings::UI_SCALES[settings::UI_SCALES.len() - 1]);
-        if MenuItem::new("Zoom UI in")
-            .icon(icon::ZOOM_IN)
-            .key(key(keymap::Cmd::UiBigger))
-            .enabled(d.ui_scale < max - 0.001)
-            .why("The UI is at its largest")
-            .show(ui)
-            .help("ui-size")
-            .clicked()
-        {
-            act.set_ui_scale = Some(settings::ui_scale_step(d.ui_scale, true));
-        }
-        if MenuItem::new("Zoom UI out")
-            .icon(icon::ZOOM_OUT)
-            .key(key(keymap::Cmd::UiSmaller))
-            .enabled(d.ui_scale > min + 0.001)
-            .why("The UI is at its smallest")
-            .show(ui)
-            .help("ui-size")
-            .clicked()
-        {
-            act.set_ui_scale = Some(settings::ui_scale_step(d.ui_scale, false));
-        }
-        let reset = format!("Reset UI zoom ({:.0}%)", d.ui_scale * 100.0);
-        if MenuItem::new(reset)
-            .key(key(keymap::Cmd::UiScaleReset))
-            .enabled((d.ui_scale - 1.0).abs() > 0.001)
-            .why("The UI is at 100%")
-            .show(ui)
-            .help("ui-size")
-            .clicked()
-        {
-            act.set_ui_scale = Some(1.0);
-        }
-        kit::menu_sep(ui);
-        if MenuItem::new("Frame all").icon(icon::FRAME).key(key(keymap::Cmd::FrameAll)).show(ui).help("view-camera").clicked() {
-            act.frame_all = true;
-        }
-        if model.is_some() && !parts_mode {
-            follow_items(ui, model, d, act);
-            path_items(ui, model, act);
-        }
-        if d.developer || parts_mode {
-            kit::menu_sep(ui);
-            if MenuItem::new("Connector editor").icon(icon::CODE).check(parts_mode).show(ui).help("connector-editor").clicked() {
-                act.parts_mode = Some(!parts_mode);
-            }
-        }
-    });
-}
-
 /// Where the Save layout window keeps the name being typed (open while set).
 fn layout_name_id() -> egui::Id {
     egui::Id::unique("save layout name")
-}
-
-/// The Window menu: the workspace's panes, ticked while open (the Viewport always is, so it is
-/// not listed), and its layouts: the ones saved by name, Save layout as…, Delete and Reset to
-/// default.
-fn window_menu(ui: &mut egui::Ui, layouts: &mut dock::Layouts, workspace: dock::Workspace) {
-    ui.menu_button("Window", |ui| {
-        kit::menu_setup(ui);
-        kit::menu_header(ui, &format!("Panes · {}", workspace.title()));
-        let dock = layouts.get(workspace);
-        for pane in workspace.pane_list().filter(|&p| p != dock::Pane::Viewport) {
-            let open = dock.is_open(pane);
-            if MenuItem::new(pane.title()).check(open).show(ui).help("workspace").clicked() {
-                if open {
-                    dock.hide(pane);
-                } else {
-                    dock.show(pane);
-                }
-            }
-        }
-        kit::menu_sep(ui);
-        kit::menu_header(ui, "Layouts");
-        let names = layouts.names(workspace);
-        for name in &names {
-            if MenuItem::new(name).icon(icon::LAYOUT).tip("Use this layout").show(ui).help("workspace").clicked() {
-                layouts.apply_named(workspace, name);
-                ui.close();
-            }
-        }
-        if MenuItem::new("Save layout as…").show(ui).help("workspace").clicked() {
-            ui.data_mut(|d| d.insert_temp(layout_name_id(), String::new()));
-            ui.close();
-        }
-        MenuItem::new("Delete").enabled(!names.is_empty()).why("No layouts saved yet").submenu(ui, |ui| {
-            for name in &names {
-                if MenuItem::new(name).show(ui).clicked() {
-                    layouts.delete_named(workspace, name);
-                    ui.close();
-                }
-            }
-        });
-        if MenuItem::new("Reset to default").icon(icon::UNDO).show(ui).help("workspace").clicked() {
-            layouts.get(workspace).reset();
-            ui.close();
-        }
-    });
 }
 
 /// Save layout as…: a name for the workspace's layout as it is now (a name in use is replaced).
@@ -11811,57 +11530,6 @@ fn follow_chip(ui: &egui::Ui, rect: egui::Rect, (name, turn): &(String, bool), k
                     });
                 });
         });
-}
-
-/// The follow camera's menu items (both View menus): Follow selected part, Turn with it.
-fn follow_items(ui: &mut egui::Ui, model: Option<&ModelView>, d: &UiData, act: &mut UiActions) {
-    kit::menu_header(ui, "Camera");
-    let following = d.follow.as_ref();
-    let one = model.is_some_and(|m| m.selected.is_some());
-    let label = match following {
-        Some((name, _)) => format!("Following {name}"),
-        None => "Follow selected part".to_string(),
-    };
-    if MenuItem::new(label)
-        .key(d.keys.label(keymap::Cmd::Follow).unwrap_or_default())
-        .check(following.is_some())
-        .enabled(following.is_some() || one)
-        .why("Select the part to follow first")
-        .tip("The camera goes along with the part while the model plays. Orbit, pan and zoom still work. Click again to stop.")
-        .show(ui)
-        .help("follow-camera")
-        .clicked()
-    {
-        act.follow = Some(if following.is_some() { follow_cam::Act::Off } else { follow_cam::Act::Toggle });
-    }
-    let turn = following.is_some_and(|f| f.1);
-    if MenuItem::new("Turn with it")
-        .check(turn)
-        .enabled(following.is_some())
-        .why("Follow a part first")
-        .tip("The view also turns as the part turns, so it stays behind a car going round a bend")
-        .show(ui)
-        .help("follow-camera")
-        .clicked()
-    {
-        act.follow = Some(follow_cam::Act::Turn(!turn));
-    }
-}
-
-/// View › Draw floor path: the floor path tool on or off.
-fn path_items(ui: &mut egui::Ui, model: Option<&ModelView>, act: &mut UiActions) {
-    let drawing = model.is_some_and(|m| m.path_draw.is_some());
-    if MenuItem::new("Draw floor path")
-        .check(drawing)
-        .enabled(model.is_some_and(|m| m.model.conn.is_some()))
-        .why("Open a model first")
-        .tip("Click points on the floor for a vehicle on the floor to keep to: drag one to move it, right-click to take it away")
-        .show(ui)
-        .help("floor")
-        .clicked()
-    {
-        act.path = Some(path_draw::Act::Draw(!drawing));
-    }
 }
 
 /// The middle of scene instance `inst` where it is now: its mesh's sphere, else its origin.

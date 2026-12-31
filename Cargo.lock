@@ -1825,6 +1825,7 @@ dependencies = [
  "kb_electric",
  "kb_hub",
  "kb_ldraw",
+ "kb_mac_menu",
  "kb_mech",
  "kb_mesh",
  "kb_open_files",
@@ -1945,6 +1946,15 @@ dependencies = [
  "tempfile",
  "thiserror 2.0.21",
  "zip",
+]
+
+[[package]]
+name = "kb_mac_menu"
+version = "0.7.12"
+dependencies = [
+ "objc2 0.6.5",
+ "objc2-app-kit 0.3.2",
+ "objc2-foundation 0.3.2",
 ]
 
 [[package]]
@@ -2497,6 +2507,7 @@ dependencies = [
  "bitflags 2.13.2",
  "block2 0.6.2",
  "objc2 0.6.5",
+ "objc2-core-foundation",
  "objc2-core-graphics",
  "objc2-foundation 0.3.2",
 ]
