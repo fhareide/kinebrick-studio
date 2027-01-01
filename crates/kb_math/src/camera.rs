@@ -18,6 +18,13 @@ impl Default for OrbitCamera {
     }
 }
 
+/// How near the target zooming in brings the camera before both go forwards (LDU: a stud's spacing),
+/// and how far a step takes them then.
+const CLOSE: f32 = 20.0;
+const STEP: f32 = 6.0;
+/// As far as numbers stay exact enough to draw with (LDU, some 400 m).
+const FARTHEST: f32 = 1.0e6;
+
 pub const UP: Vec3 = Vec3::new(0.0, -1.0, 0.0);
 
 impl OrbitCamera {
@@ -66,8 +73,20 @@ impl OrbitCamera {
         self.target += (-right * dx + up * dy) * units_per_px;
     }
 
+    /// Zooms in (or out, `steps` < 0), a tenth of the way to the target a step. There is no end to it:
+    /// from close to the target ([`CLOSE`]) the camera goes on forwards and takes the target along.
     pub fn zoom(&mut self, steps: f32) {
-        self.distance = (self.distance * 0.9f32.powf(steps)).clamp(1.0, 1.0e6);
+        let want = self.distance * 0.9f32.powf(steps);
+        // A small part may be framed from nearer than that.
+        let close = CLOSE.min(self.distance);
+        if steps <= 0.0 || want >= close {
+            self.distance = want.min(FARTHEST);
+            return;
+        }
+        let used = (close / self.distance).ln() / 0.9f32.ln();
+        let ahead = (self.target - self.eye()).normalize_or_zero();
+        self.target += ahead * ((steps - used) * STEP);
+        self.distance = close;
     }
 
     /// Frames a bounding sphere.
@@ -99,6 +118,34 @@ impl Frustum {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn zooming_in_goes_on_past_the_target() {
+        let start = OrbitCamera { target: Vec3::new(10.0, -20.0, 5.0), ..Default::default() };
+        let ahead = (start.target - start.eye()).normalize();
+        let mut cam = start;
+        cam.zoom(10.0);
+        assert_eq!(cam.target, start.target, "far off it only comes nearer");
+        let mut at = (cam.eye() - start.eye()).dot(ahead);
+        for _ in 0..100 {
+            cam.zoom(1.0);
+            let now = (cam.eye() - start.eye()).dot(ahead);
+            assert!(now > at + 1.0, "every step moves on: {at} then {now}");
+            at = now;
+        }
+        assert!(at > start.distance + 300.0, "well past where it looked: {at}");
+        assert!((cam.eye() - start.eye()).reject_from(ahead).length() < 0.1, "straight on");
+        // One long scroll goes as far as many short ones.
+        let mut once = start;
+        once.zoom(110.0);
+        assert!((once.eye() - cam.eye()).length() < 0.5, "{} {}", once.eye(), cam.eye());
+        // A part framed from nearer keeps its distance.
+        let mut small = OrbitCamera { distance: 3.0, ..start };
+        small.zoom(1.0);
+        assert_eq!(small.distance, 3.0);
+        small.zoom(-5.0);
+        assert!(small.distance > 5.0);
+    }
 
     #[test]
     fn camera_looks_at_target_and_frustum_culls() {

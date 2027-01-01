@@ -192,7 +192,7 @@ commands! {
     EditCurve, "edit_curve", "Helpers", "Edit a hose's or tube's points", [C::new(E)];
     NewPoint, "new_point", "Helpers", "Add a point to the hose or tube being edited", [C::new(N)];
     RelaxCurve, "relax_curve", "Helpers", "Relax the hose, tube or cable being edited (hold)", [C::new(X)];
-    FrameAll, "frame_all", "View", "Frame all", [C::new(F)];
+    FrameAll, "frame_all", "View", "Frame the selected parts, or all (again: all)", [C::new(F)];
     XRay, "x_ray", "View", "X-ray", [C::alt(X)];
     Drive, "drive", "View", "Drive mode", [C::new(D)];
     Follow, "follow", "View", "Follow the selected part with the camera (again to stop)", [C::shift(F)];

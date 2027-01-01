@@ -943,6 +943,18 @@ pub fn sim_menu(ui: &mut egui::Ui, m: &ModelView, keys: &Keymap, title: &str, ac
         act.hide = Some(crate::view::Hide::ShowAll);
         ui.close();
     }
+    if !m.selection.is_empty()
+        && MenuItem::new("Frame selected")
+            .icon(icon::FRAME)
+            .key(keys.labels(Cmd::FrameAll))
+            .show(ui)
+            .help("view-camera")
+            .on_hover_text("Brings the selected parts to the middle of the view, and the view then turns round them")
+            .clicked()
+    {
+        act.frame_selected = true;
+        ui.close();
+    }
     if MenuItem::new("Frame all").icon(icon::FRAME).key(keys.labels(Cmd::FrameAll)).show(ui).help("view-camera").clicked() {
         act.frame_all = true;
         ui.close();

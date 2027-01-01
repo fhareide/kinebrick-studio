@@ -33,6 +33,7 @@ pub enum Pick {
     Settings,
     SnapTuning,
     UiScale(f32),
+    FrameSelected,
     FrameAll,
     FullScreen,
     Follow(follow_cam::Act),
@@ -103,6 +104,7 @@ impl Pick {
             Pick::Settings => act.open_settings = true,
             Pick::SnapTuning => act.toggle_snap_tuning = true,
             Pick::UiScale(s) => act.set_ui_scale = Some(s),
+            Pick::FrameSelected => act.frame_selected = true,
             Pick::FrameAll => act.frame_all = true,
             Pick::FullScreen => act.full_screen = true,
             Pick::Follow(a) => act.follow = Some(a),
@@ -439,6 +441,13 @@ impl Now<'_> {
                 .help("ui-size")
                 .into(),
             Entry::Line,
+            item(Pick::FrameSelected, "Frame selected")
+                .icon(icon::FRAME)
+                .key(Cmd::FrameAll)
+                .enabled(self.model.is_some_and(|m| !m.selection.is_empty()), "Select the parts first")
+                .tip("Brings the selected parts to the middle of the view, and the view then turns round them")
+                .help("view-camera")
+                .into(),
             item(Pick::FrameAll, "Frame all").icon(icon::FRAME).key(Cmd::FrameAll).help("view-camera").into(),
         ];
         out.insert(3, item(Pick::FullScreen, "Full screen").key(Cmd::FullScreen).check(self.d.full_screen).help("workspace").into());

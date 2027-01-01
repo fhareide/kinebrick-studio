@@ -5134,11 +5134,20 @@ impl App {
                 SaveKind::Model => self.save_model(false, true),
             }
         }
-        if actions.frame_all
+        if (actions.frame_all || actions.frame_selected || actions.frame)
             && let Some(m) = &self.model
         {
-            let (c, r) = m.model.bounds();
+            let was = self.camera;
+            let chosen = selection_sphere(m).filter(|_| !actions.frame_all);
+            let (c, r) = chosen.unwrap_or_else(|| m.model.bounds());
             self.camera.frame(c, r);
+            // The key again, with them framed already: all of it.
+            let same = (was.target - self.camera.target).length() < 0.1 && (was.distance / self.camera.distance - 1.0).abs() < 1e-3;
+            if chosen.is_some() && actions.frame && same {
+                let (c, r) = m.model.bounds();
+                self.camera.frame(c, r);
+            }
+            self.camera_touched = true;
         }
         if let Some(a) = actions.follow.take() {
             self.follow_act(a);
@@ -6250,6 +6259,8 @@ fn ui_action(
         "drivemode" => actions.toggle_drive = true,
         // The follow camera: on the selected part (`follow`), on scene instance N (`follow:N`),
         // turning with it or not (`followturn:on`), off (`unfollow`).
+        // The framing key: the selected parts, or all.
+        "frame" => actions.frame = true,
         "follow" => actions.follow = Some(follow_cam::Act::Toggle),
         "unfollow" => actions.follow = Some(follow_cam::Act::Off),
         // The floor path tool: on (`pathdraw`), off (`pathdraw:off`), a point at X;Z (model LDU)
@@ -8082,6 +8093,10 @@ struct UiActions {
     chain_copy: bool,
     open_dialog: bool,
     frame_all: bool,
+    /// Frame the selected parts.
+    frame_selected: bool,
+    /// The key for framing: the selected parts, or all (also when they are framed already).
+    frame: bool,
     /// Show these graph parts in X-ray: select them, X-ray on and the camera on them (a part held
     /// back while playing, so it can be fixed by hand).
     xray_parts: Option<Vec<u32>>,
@@ -8458,6 +8473,8 @@ impl UiActions {
             viewport: self.viewport,
             camera_moved: self.camera_moved,
             frame_all: self.frame_all,
+            frame_selected: self.frame_selected,
+            frame: self.frame,
             xray_parts: self.xray_parts,
             follow: self.follow,
             full_screen: self.full_screen,
@@ -8671,7 +8688,7 @@ fn draw_ui(
     // Drive mode says so when there is nothing driven to undo.
     act.undo |= (can_undo || driving) && cmd(keymap::Cmd::Undo);
     act.redo |= (can_redo || driving) && cmd(keymap::Cmd::Redo);
-    act.frame_all |= cmd(keymap::Cmd::FrameAll);
+    act.frame |= cmd(keymap::Cmd::FrameAll);
     act.toggle_agents |= cmd(keymap::Cmd::ToggleAgents);
     act.full_screen |= cmd(keymap::Cmd::FullScreen);
     if model.is_some() && cmd(keymap::Cmd::Follow) {
@@ -11549,6 +11566,27 @@ fn follow_chip(ui: &egui::Ui, rect: egui::Rect, (name, turn): &(String, bool), k
         });
 }
 
+/// The sphere round the selected parts where they are now, a little room with a small one.
+fn selection_sphere(m: &ModelView) -> Option<(glam::Vec3, f32)> {
+    let spheres: Vec<(glam::Vec3, f32)> = m
+        .selection
+        .iter()
+        .map(|&i| {
+            let k = m.model.loaded.instance_key.get(i).copied().unwrap_or(0) as usize;
+            (follow_centre(m, i), m.model.spheres.get(k).copied().flatten().map_or(0.0, |(_, r)| r))
+        })
+        .collect();
+    sphere_round(&spheres).map(|(c, r)| (c, r.max(12.0) * 1.15))
+}
+
+/// A sphere round `spheres`: about the middle of the box round them.
+fn sphere_round(spheres: &[(glam::Vec3, f32)]) -> Option<(glam::Vec3, f32)> {
+    let (c, r) = *spheres.first()?;
+    let (lo, hi) = spheres.iter().fold((c - r, c + r), |(lo, hi), &(c, r)| (lo.min(c - r), hi.max(c + r)));
+    let middle = (lo + hi) * 0.5;
+    Some((middle, spheres.iter().map(|&(c, r)| c.distance(middle) + r).fold(0.0, f32::max)))
+}
+
 /// The middle of scene instance `inst` where it is now: its mesh's sphere, else its origin.
 fn follow_centre(m: &ModelView, inst: usize) -> glam::Vec3 {
     let world = m.model.instance_world(inst);
@@ -12269,6 +12307,14 @@ fn line_width_menu(ui: &mut egui::Ui, width: f32, edges: bool, set: &mut dyn FnM
 mod tests {
     use super::short_folder;
     use std::path::Path;
+
+    #[test]
+    fn a_sphere_goes_round_the_selected_parts() {
+        let v = glam::Vec3::new;
+        assert_eq!(super::sphere_round(&[]), None);
+        assert_eq!(super::sphere_round(&[(v(5.0, 1.0, 0.0), 3.0)]), Some((v(5.0, 1.0, 0.0), 3.0)));
+        assert_eq!(super::sphere_round(&[(v(0.0, 0.0, 0.0), 2.0), (v(10.0, 0.0, 0.0), 2.0)]), Some((v(5.0, 0.0, 0.0), 7.0)));
+    }
 
     /// Through egui itself, which turns and withholds scrolling by the keys held.
     #[test]

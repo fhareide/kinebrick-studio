@@ -82,7 +82,7 @@ fn fixed(model: Option<&ModelView>, drive_mode: bool, keys: &Keymap) -> Vec<(Str
     };
     let view = |out: &mut Vec<(String, String)>| {
         out.extend([("RMB drag", "Orbit"), ("MMB / Shift+RMB", "Pan"), ("Wheel", "Zoom")].map(|(k, w)| (k.to_string(), w.to_string())));
-        cmd(out, Cmd::FrameAll, "Frame all");
+        cmd(out, Cmd::FrameAll, if m.selection.is_empty() { "Frame all" } else { "Frame selected" });
         if !m.hidden.is_empty() {
             cmd(out, Cmd::ShowHidden, "Show hidden");
         }

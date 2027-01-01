@@ -71,7 +71,7 @@ They are at the top of the window. On a Mac they are in the menu bar at the top 
 - **Layouts** keeps layouts by name. **Save layout as…** names the layout as it is now (a layout for a small screen, one for recording). Pick a saved name to switch to it, **Delete** forgets one, and **Reset to default** puts the default layout back. Build and Simulate each have their own list.
 
 ## The View menu
-**Zoom UI in**, **Zoom UI out** and **Reset UI zoom** size the whole window's text and controls (see UI size), and **Frame all** fits the model in the view. The View button at the top right of the view has the drawing options: Rendered, edges, X-ray, detail, background, and hiding parts. It stays open while you tick its options; a click outside closes it.
+**Zoom UI in**, **Zoom UI out** and **Reset UI zoom** size the whole window's text and controls (see UI size), **Frame selected** brings the selected parts to the middle, and **Frame all** fits the model in the view. The View button at the top right of the view has the drawing options: Rendered, edges, X-ray, detail, background, and hiding parts. It stays open while you tick its options; a click outside closes it.
 
 In every menu, an item that can't be used now is greyed: hover over it to see why ("Nothing to undo", "Select parts first").
 
@@ -180,11 +180,15 @@ While a model has unsaved changes, a recovery copy is written every minute to th
             id: "view-camera",
             section: "Getting started",
             title: "Moving the view",
-            summary: "Right-drag to orbit, middle-drag or Shift+right-drag to pan, wheel to zoom, F to frame the whole model.",
+            summary: "Right-drag to orbit, middle-drag or Shift+right-drag to pan, wheel to zoom, F to frame the selected part and turn round it.",
             cmd: Some("frame_all"),
-            keys: [("RMB drag", "Orbit"), ("MMB / Shift+RMB", "Pan"), ("Wheel", "Zoom"), ("Shift / Ctrl", "¼ / 4× zoom speed"), ("F", "Frame all"), ("Alt+X", "X-ray")],
+            keys: [("RMB drag", "Orbit"), ("MMB / Shift+RMB", "Pan"), ("Wheel", "Zoom"), ("Shift / Ctrl", "¼ / 4× zoom speed"), ("F", "Frame selected, or all"), ("Alt+X", "X-ray")],
             body: r#"
 The axis marker at bottom left shows which way X, Y and Z point. LDraw's Y points down, so up is −Y.
+
+**Turn round a part:** select it and press `F` (**View › Frame selected**). It comes to the middle of the view, and a right-drag turns round it from then on. With several parts selected it is the middle of them all. Press `F` again, or with nothing selected, for the whole model. Panning moves the point the view turns round.
+
+**Zoom** has no end: close to the middle of the view, scrolling on takes you forwards, past it and through parts. Press `F` to come back.
 
 **Zoom speed:** hold `Shift` while you scroll to zoom at a quarter of the speed, or `Ctrl` (`Cmd` on a Mac) to zoom four times as fast. Both together are the slowest, a sixteenth. The part editor's view has the same.
 
@@ -1694,7 +1698,7 @@ Press `Space` in Build (or **Play** on the Play pane). The timeline plays from 0
 The **Play** pane opens under the view while it plays, where it is in Simulate, as a tab beside the Palette: a knob for each motor and driven part and a card for each controller (a battery box's switch, a speed regulator's dial). Turn them to change speed and direction as it runs. It is only there while Build plays: stopping (or switching to Simulate) closes it, and the Build layout is just as it was. Balls run in Simulate only.
 
 ## Editing is locked
-While it plays, nothing in the model can change: no selecting, moving, rotating, deleting, adding parts, connection edits, helpers or undo. The Palette, Parts, Source and Selection panes are greyed out; the Play pane's knobs and controllers still work. The view still orbits (right drag), pans (middle drag) and zooms (wheel), and `F` frames the model.
+While it plays, nothing in the model can change: no selecting, moving, rotating, deleting, adding parts, connection edits, helpers or undo. The Palette, Parts, Source and Selection panes are greyed out; the Play pane's knobs and controllers still work. The view still orbits (right drag), pans (middle drag) and zooms (wheel), and `F` frames the selected part or the model.
 
 ## Stop
 Press `Space` again, `Esc`, or **Stop** on the banner. Every part goes back to where it is built, and editing unlocks. A timeline that doesn't loop holds its last pose at the end, still locked, until you stop it.
