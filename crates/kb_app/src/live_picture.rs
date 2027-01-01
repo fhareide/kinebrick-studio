@@ -294,8 +294,8 @@ pub(crate) fn fit(cam: &mut OrbitCamera, (lo, hi): (DVec3, DVec3), aspect: f32) 
 
 /// The renderer's view from `cam` into RGBA pixels.
 fn draw(g: &mut crate::Gfx, (w, h): (u32, u32), cam: &OrbitCamera) -> Result<Vec<u8>, String> {
-    let format = g.config.format;
-    let tex = g.device.create_texture(&wgpu::TextureDescriptor {
+    let format = g.gpu.config.format;
+    let tex = g.gpu.device.create_texture(&wgpu::TextureDescriptor {
         label: Some("agent picture"),
         size: wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
         mip_level_count: 1,
@@ -306,13 +306,13 @@ fn draw(g: &mut crate::Gfx, (w, h): (u32, u32), cam: &OrbitCamera) -> Result<Vec
         view_formats: &[],
     });
     let row = (w * 4).div_ceil(256) * 256;
-    let buf = g.device.create_buffer(&wgpu::BufferDescriptor {
+    let buf = g.gpu.device.create_buffer(&wgpu::BufferDescriptor {
         label: Some("agent picture readback"),
         size: u64::from(row * h),
         usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
         mapped_at_creation: false,
     });
-    let mut enc = g.device.create_command_encoder(&Default::default());
+    let mut enc = g.gpu.device.create_command_encoder(&Default::default());
     let vp = kb_render::Viewport { x: 0.0, y: 0.0, w: w as f32, h: h as f32 };
     g.renderer.render(&mut enc, &tex.create_view(&Default::default()), (w, h), vp, cam);
     enc.copy_texture_to_buffer(
@@ -323,10 +323,10 @@ fn draw(g: &mut crate::Gfx, (w, h): (u32, u32), cam: &OrbitCamera) -> Result<Vec
         },
         wgpu::Extent3d { width: w, height: h, depth_or_array_layers: 1 },
     );
-    g.queue.submit([enc.finish()]);
+    g.gpu.queue.submit([enc.finish()]);
     g.renderer.after_submit();
     buf.map_async(wgpu::MapMode::Read, .., |_| {});
-    g.device.poll(wgpu::PollType::Wait { submission_index: None, timeout: None }).map_err(|e| e.to_string())?;
+    g.gpu.device.poll(wgpu::PollType::Wait { submission_index: None, timeout: None }).map_err(|e| e.to_string())?;
     let data = buf.get_mapped_range(..).map_err(|e| e.to_string())?;
     let mut px = Vec::with_capacity((w * h * 4) as usize);
     for y in 0..h {

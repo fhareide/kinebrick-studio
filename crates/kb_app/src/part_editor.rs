@@ -1019,6 +1019,7 @@ impl std::fmt::Debug for PartView {
 impl PartView {
     pub fn new(device: &kb_render::wgpu::Device, queue: &kb_render::wgpu::Queue, format: kb_render::wgpu::TextureFormat) -> Self {
         let mut renderer = kb_render::Renderer::new(device, queue, format);
+        renderer.keep_no_copy();
         renderer.settings.ground = false;
         renderer.settings.forced_lod = Some(kb_mesh::Lod::Normal);
         renderer.settings.edge_min_px = 0.0;

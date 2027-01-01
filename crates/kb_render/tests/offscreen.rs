@@ -52,6 +52,40 @@ fn transparent_parts_are_picked() {
     }
 }
 
+#[test]
+fn a_renderer_goes_on_with_another_device() {
+    let (Some((device, queue)), Some((device2, queue2))) = (device(), device()) else {
+        eprintln!("no GPU adapter; skipping");
+        return;
+    };
+    let format = wgpu::TextureFormat::Rgba8Unorm;
+    let mut r = Renderer::new(&device, &queue, format);
+    let (still, bent) = (r.create_slot(), r.create_slot());
+    // Small enough to miss the middle, and grown over it in place.
+    let mut small = square();
+    small.vertices.iter_mut().for_each(|v| v.pos[0] = 30.0 + v.pos[0] * 0.1);
+    r.set_slot_lod(still, Lod::Normal, &small);
+    r.set_slot_lod(bent, Lod::Normal, &small);
+    r.set_dynamic(bent, &small);
+    r.set_dynamic(bent, &square());
+    let inst = |slot, pick| Instance { slot, model: Mat4::IDENTITY, color: 0xFF2040C0, edge: 0xFF000000, pick, flags: 0 };
+    r.set_instances(&[inst(still, 3), inst(bent, 8)]);
+    r.set_debug_lines(&[(Vec3::ZERO, Vec3::X * 10.0, 0xFFFFFFFF)]);
+    assert_eq!(pick_centre(&device, &queue, &mut r), Some(8));
+    let bytes = r.mesh_bytes();
+    device.destroy();
+    r.move_to(&device2, &queue2, format);
+    assert_eq!((r.mesh_bytes(), r.instance_count()), (bytes, 2));
+    assert_eq!(pick_centre(&device2, &queue2, &mut r), Some(8), "the shape as it was bent");
+    r.end_dynamic(bent);
+    assert_eq!(pick_centre(&device2, &queue2, &mut r), Some(0), "its own mesh came along");
+    // More goes on top of what was there.
+    let slot = r.create_slot();
+    r.set_slot_lod(slot, Lod::Normal, &square());
+    r.set_instances(&[inst(still, 3), inst(slot, 5)]);
+    assert_eq!(pick_centre(&device2, &queue2, &mut r), Some(5));
+}
+
 /// Renders `r` into a small target and returns the pick id under its centre.
 fn pick_centre(device: &wgpu::Device, queue: &wgpu::Queue, r: &mut Renderer) -> Option<u32> {
     let size = 64u32;

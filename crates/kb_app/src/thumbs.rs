@@ -251,7 +251,8 @@ impl Worker {
         }
     }
 
-    /// Does one thing. Err: the palette is gone.
+    /// Does one thing. Err: the palette is gone, or the graphics device (the app starts another thread
+    /// on the new one).
     fn step(&mut self) -> Result<(), ()> {
         let settings = BakeSettings { lod: Lod::High, ..Default::default() };
         if let Some(key) = self.want.pop_front() {
@@ -267,7 +268,7 @@ impl Worker {
                 None => {
                     let mesh = self.cache.get(&self.lib, &key.0, &settings);
                     self.badge(&key.0, mesh.as_deref())?;
-                    let img = self.paint(mesh.as_deref(), &key);
+                    let img = self.paint(mesh.as_deref(), &key).ok_or(())?;
                     self.write(&name, &img);
                     img
                 }
@@ -284,7 +285,7 @@ impl Worker {
             }
             // Kept neither in memory nor in the mesh cache: these meshes are used once.
             let mesh = self.cache.get_transient(&self.lib, &key.0, &settings);
-            let img = self.paint(mesh.as_deref(), &key);
+            let img = self.paint(mesh.as_deref(), &key).ok_or(())?;
             self.write(&name, &img);
             self.on_disk.insert(name);
             self.ready += 1;
@@ -309,11 +310,11 @@ impl Worker {
         self.tx.send(Done::Badges(name.clone(), none, automatic)).map_err(drop)
     }
 
-    /// A part without a mesh gives an empty tile.
-    fn paint(&mut self, mesh: Option<&PartMesh>, key: &ThumbKey) -> egui::ColorImage {
+    /// A part without a mesh gives an empty tile. `None`: the graphics device is gone.
+    fn paint(&mut self, mesh: Option<&PartMesh>, key: &ThumbKey) -> Option<egui::ColorImage> {
         match mesh {
             Some(m) => self.painter.render(&self.lib, m, key.1, key.2),
-            None => egui::ColorImage::filled([TILE as usize; 2], egui::Color32::TRANSPARENT),
+            None => Some(egui::ColorImage::filled([TILE as usize; 2], egui::Color32::TRANSPARENT)),
         }
     }
 
@@ -341,6 +342,7 @@ impl Painter {
     /// A renderer for tiles, with the one slot each tile's part is drawn in.
     fn renderer(device: &wgpu::Device, queue: &wgpu::Queue, samples: u32) -> (Renderer, SlotId) {
         let mut renderer = Renderer::new(device, queue, FORMAT);
+        renderer.keep_no_copy();
         // Smooth edge lines: the samples resolve into the 2× render, which is averaged down again.
         renderer.settings.samples = samples;
         renderer.settings.background = [0.0; 3];
@@ -353,6 +355,7 @@ impl Painter {
     }
 
     fn new(device: wgpu::Device, queue: wgpu::Queue, samples: u32) -> Self {
+        let _turn = crate::gpu::turn();
         let format = FORMAT;
         let (renderer, slot) = Self::renderer(&device, &queue, samples);
         let tex = device.create_texture(&wgpu::TextureDescriptor {
@@ -377,7 +380,8 @@ impl Painter {
 
     /// Renders a tile: once framed on the part's bounding sphere, then again with the camera
     /// panned and zoomed so what was drawn fills the tile (the trim, without losing resolution).
-    fn render(&mut self, lib: &Library, mesh: &PartMesh, colour: ColorCode, angle: Angle) -> egui::ColorImage {
+    fn render(&mut self, lib: &Library, mesh: &PartMesh, colour: ColorCode, angle: Angle) -> Option<egui::ColorImage> {
+        let turn = crate::gpu::turn();
         // Every tile's mesh is added to the renderer's buffers: a fresh renderer once they are
         // full, or a run through the whole library would outgrow the device's largest buffer.
         if self.renderer.mesh_bytes() > MESH_BUDGET {
@@ -387,19 +391,21 @@ impl Painter {
         let (color, edge) = crate::view::colours_of(lib, colour);
         let model = rotation(angle);
         self.renderer.set_instances(&[Instance { slot: self.slot, model, color, edge, pick: 0, flags: 0 }]);
+        drop(turn);
         let mut cam = OrbitCamera::default();
         let (c, r) = mesh.sphere;
         cam.frame(model.transform_point3(glam::Vec3::from(c)), r);
-        let first = self.render_raw(&cam);
+        let first = self.render_raw(&cam)?;
         if let Some(fit) = fit(&first, self.row as usize) {
             fit.apply(&mut cam);
-            return downsample(&self.render_raw(&cam), self.row as usize);
+            return Some(downsample(&self.render_raw(&cam)?, self.row as usize));
         }
-        downsample(&first, self.row as usize)
+        Some(downsample(&first, self.row as usize))
     }
 
     /// One render at twice the tile size, read back (rows `self.row` bytes apart).
-    fn render_raw(&mut self, cam: &OrbitCamera) -> Vec<u8> {
+    fn render_raw(&mut self, cam: &OrbitCamera) -> Option<Vec<u8>> {
+        let turn = crate::gpu::turn();
         let mut enc = self.device.create_command_encoder(&Default::default());
         let view = self.tex.create_view(&Default::default());
         let vp = Viewport { x: 0.0, y: 0.0, w: RENDER as f32, h: RENDER as f32 };
@@ -414,16 +420,13 @@ impl Painter {
         );
         let index = self.queue.submit([enc.finish()]);
         self.renderer.after_submit();
+        drop(turn);
         self.buf.map_async(wgpu::MapMode::Read, .., |_| {});
         // Waits for this tile's work only (the window's frames go on meanwhile).
         let _ = self.device.poll(wgpu::PollType::Wait { submission_index: Some(index), timeout: None });
-        // Unreadable: nothing drawn, an empty tile.
-        let data = match self.buf.get_mapped_range(..) {
-            Ok(data) => data.to_vec(),
-            Err(_) => vec![0; self.row as usize * RENDER as usize],
-        };
+        let data = self.buf.get_mapped_range(..).ok()?.to_vec();
         self.buf.unmap();
-        data
+        Some(data)
     }
 }
 

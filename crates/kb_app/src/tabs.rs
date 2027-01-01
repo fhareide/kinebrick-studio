@@ -7,7 +7,7 @@
 use crate::kit::{IconBtn, icon};
 use crate::view::ModelView;
 use crate::{App, autosave, gizmo, theme};
-use kb_render::{OrbitCamera, Renderer};
+use kb_render::{OrbitCamera, Renderer, wgpu};
 use kb_sim::loader::Loader;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -71,6 +71,15 @@ fn front_after_close(front: usize, closed: usize, len: usize) -> usize {
 /// Whether two paths are the same file (links and `..` resolved where the files exist).
 fn same_file(a: &Path, b: &Path) -> bool {
     a == b || matches!((a.canonicalize(), b.canonicalize()), (Ok(a), Ok(b)) if a == b)
+}
+
+impl Tabs {
+    /// The models not in front go on with another graphics device ([`Renderer::move_to`]).
+    pub fn move_to(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, format: wgpu::TextureFormat) {
+        for p in self.slots.iter_mut().filter_map(|s| s.parked.as_mut()) {
+            p.renderer.move_to(device, queue, format);
+        }
+    }
 }
 
 /// A model that is not in front, with all that is its own.
@@ -429,7 +438,7 @@ impl App {
             return false;
         }
         let Some(g) = &self.gfx else { return false };
-        let renderer = Renderer::new(&g.device, &g.queue, g.config.format);
+        let renderer = Renderer::new(&g.gpu.device, &g.gpu.queue, g.gpu.config.format);
         self.settle_tab();
         let mut p = Box::new(Parked::empty(renderer));
         p.swap(self);

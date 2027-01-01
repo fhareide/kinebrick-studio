@@ -17,7 +17,6 @@ use glam::{Mat4, Vec3};
 use kb_mesh::{CondVertex, PartMesh, Vertex};
 pub use look::{BACKDROP, EnvMap, FLOOR, LookOptions};
 use std::sync::{Arc, Mutex};
-use wgpu::util::DeviceExt;
 
 pub use wgpu;
 
@@ -392,6 +391,42 @@ impl PickSlot {
     }
 }
 
+/// A vertex buffer holding `data` (not empty). wgpu's own way of making one ends the app when the
+/// device is lost: this leaves a buffer that draws nothing.
+fn buffer_with(device: &wgpu::Device, label: &str, data: &[u8]) -> wgpu::Buffer {
+    let size = (data.len() as u64).next_multiple_of(wgpu::COPY_BUFFER_ALIGNMENT);
+    let buf = device.create_buffer(&wgpu::BufferDescriptor {
+        label: Some(label),
+        size,
+        usage: wgpu::BufferUsages::VERTEX,
+        mapped_at_creation: true,
+    });
+    if let Ok(mut to) = buf.get_mapped_range_mut(..) {
+        to.slice(..data.len()).copy_from_slice(data);
+        drop(to);
+        buf.unmap();
+    }
+    buf
+}
+
+/// Lines or triangles in model space, kept for a new device too ([`Renderer::move_to`]).
+struct VertexList {
+    label: &'static str,
+    buf: wgpu::Buffer,
+    verts: Vec<Vertex>,
+}
+
+impl VertexList {
+    /// `None` for no vertices.
+    fn new(device: &wgpu::Device, label: &'static str, verts: Vec<Vertex>) -> Option<Self> {
+        (!verts.is_empty()).then(|| Self { label, buf: buffer_with(device, label, bytemuck::cast_slice(&verts)), verts })
+    }
+}
+
+fn line_vertices(lines: &[(Vec3, Vec3, u32)]) -> Vec<Vertex> {
+    lines.iter().flat_map(|&(a, b, color)| [a, b].map(|p| Vertex { pos: p.into(), normal: [0.0; 3], color, flags: 0 })).collect()
+}
+
 /// The scene pass's pipelines, for one sample count.
 struct Pipelines {
     samples: u32,
@@ -459,16 +494,16 @@ pub struct Renderer {
     /// Per frame: (distance from the eye, pass and mesh, instance).
     scratch: Vec<(f32, u64, InstanceRaw)>,
     /// Debug overlay lines (model space) and their vertex count.
-    debug_vb: Option<(wgpu::Buffer, u32)>,
+    debug_vb: Option<VertexList>,
     /// A single identity instance used to draw debug lines.
     debug_inst: wgpu::Buffer,
     /// Overlay triangles and outline lines (model space) and their vertex counts.
-    overlay_vb: Option<(wgpu::Buffer, u32)>,
-    overlay_lines_vb: Option<(wgpu::Buffer, u32)>,
+    overlay_vb: Option<VertexList>,
+    overlay_lines_vb: Option<VertexList>,
     /// Marker lines (model space): ball bins, sources and sinks, kept apart from the debug
     /// overlay so the two do not replace each other.
-    marker_vb: Option<(wgpu::Buffer, u32)>,
-    ground_vb: Option<(wgpu::Buffer, u32)>,
+    marker_vb: Option<VertexList>,
+    ground_vb: Option<VertexList>,
     outline: Outline,
     /// The colour of [`INST_OUTLINE`] lines (sRGB, alpha unused).
     pub outline_colour: [f32; 4],
@@ -808,10 +843,11 @@ impl Renderer {
                 wgpu::BufferUsages::INDEX | wgpu::BufferUsages::COPY_DST | wgpu::BufferUsages::COPY_SRC,
                 4 << 20,
             ),
-            inst_buf: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
+            inst_buf: device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("instances"),
-                contents: &vec![0u8; inst_cap as usize],
+                size: inst_cap,
                 usage: wgpu::BufferUsages::VERTEX | wgpu::BufferUsages::COPY_DST,
+                mapped_at_creation: false,
             }),
             inst_cap,
             meshes: Vec::new(),
@@ -843,63 +879,62 @@ impl Renderer {
             look_options: Default::default(),
             finishes: Default::default(),
             floor_y: None,
-            debug_inst: device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("debug instance"),
-                contents: bytemuck::bytes_of(&InstanceRaw {
-                    model: Mat4::IDENTITY.to_cols_array_2d(),
-                    color: 0,
-                    edge: 0,
-                    pick: 0,
-                    flags: 0,
-                }),
-                usage: wgpu::BufferUsages::VERTEX,
-            }),
+            debug_inst: buffer_with(
+                device,
+                "debug instance",
+                bytemuck::bytes_of(&InstanceRaw { model: Mat4::IDENTITY.to_cols_array_2d(), color: 0, edge: 0, pick: 0, flags: 0 }),
+            ),
         }
+    }
+
+    /// Keeps no copy of the meshes in memory: for a renderer that is made anew when its device is lost,
+    /// not moved ([`Renderer::move_to`]).
+    pub fn keep_no_copy(&mut self) {
+        for a in [&mut self.tri_vb, &mut self.edge_vb, &mut self.cond_vb, &mut self.ib] {
+            a.keep_none();
+        }
+    }
+
+    /// Goes on with another device, the first one lost: the same meshes, parts, lines and settings.
+    /// What a pick or a readback was waiting for is not coming.
+    pub fn move_to(&mut self, device: &wgpu::Device, queue: &wgpu::Queue, color_format: wgpu::TextureFormat) {
+        let old = std::mem::replace(self, Self::new(device, queue, color_format));
+        let arena = |mut a: Arena| {
+            a.move_to(device, queue);
+            a
+        };
+        let list = |l: Option<VertexList>| l.and_then(|l| VertexList::new(device, l.label, l.verts));
+        self.tri_vb = arena(old.tri_vb);
+        self.edge_vb = arena(old.edge_vb);
+        self.cond_vb = arena(old.cond_vb);
+        self.ib = arena(old.ib);
+        self.meshes = old.meshes;
+        (self.dynamic, self.spare, self.held, self.shapes_written) = (old.dynamic, old.spare, old.held, old.shapes_written);
+        (self.slots, self.instances, self.slot_instances) = (old.slots, old.instances, old.slot_instances);
+        (self.settings, self.stats, self.frame) = (old.settings, old.stats, old.frame);
+        self.debug_vb = list(old.debug_vb);
+        self.overlay_vb = list(old.overlay_vb);
+        self.overlay_lines_vb = list(old.overlay_lines_vb);
+        self.marker_vb = list(old.marker_vb);
+        self.ground_vb = list(old.ground_vb);
+        self.outline_colour = old.outline_colour;
+        (self.look_env, self.look_options, self.finishes, self.floor_y) = (old.look_env, old.look_options, old.finishes, old.floor_y);
     }
 
     /// Replaces the debug overlay: line segments in model space with packed sRGB RGBA colours.
     pub fn set_debug_lines(&mut self, lines: &[(Vec3, Vec3, u32)]) {
-        if lines.is_empty() {
-            self.debug_vb = None;
-            return;
-        }
-        let verts: Vec<Vertex> =
-            lines.iter().flat_map(|&(a, b, color)| [a, b].map(|p| Vertex { pos: p.into(), normal: [0.0; 3], color, flags: 0 })).collect();
-        let buf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-            label: Some("debug lines"),
-            contents: bytemuck::cast_slice(&verts),
-            usage: wgpu::BufferUsages::VERTEX,
-        });
-        self.debug_vb = Some((buf, verts.len() as u32));
+        self.debug_vb = VertexList::new(&self.device, "debug lines", line_vertices(lines));
     }
 
     /// Replaces the marker lines: segments in model space with packed sRGB RGBA colours.
     pub fn set_marker_lines(&mut self, lines: &[(Vec3, Vec3, u32)]) {
-        let verts: Vec<Vertex> =
-            lines.iter().flat_map(|&(a, b, color)| [a, b].map(|p| Vertex { pos: p.into(), normal: [0.0; 3], color, flags: 0 })).collect();
-        self.marker_vb = (!verts.is_empty()).then(|| {
-            let buf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("marker lines"),
-                contents: bytemuck::cast_slice(&verts),
-                usage: wgpu::BufferUsages::VERTEX,
-            });
-            (buf, verts.len() as u32)
-        });
+        self.marker_vb = VertexList::new(&self.device, "marker lines", line_vertices(lines));
     }
 
     /// Replaces the ground grid: segments in model space with packed sRGB RGBA colours, drawn
     /// behind parts (never through them) while `settings.ground` is on.
     pub fn set_ground(&mut self, lines: &[(Vec3, Vec3, u32)]) {
-        let verts: Vec<Vertex> =
-            lines.iter().flat_map(|&(a, b, color)| [a, b].map(|p| Vertex { pos: p.into(), normal: [0.0; 3], color, flags: 0 })).collect();
-        self.ground_vb = (!verts.is_empty()).then(|| {
-            let buf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                label: Some("ground grid"),
-                contents: bytemuck::cast_slice(&verts),
-                usage: wgpu::BufferUsages::VERTEX,
-            });
-            (buf, verts.len() as u32)
-        });
+        self.ground_vb = VertexList::new(&self.device, "ground grid", line_vertices(lines));
     }
 
     /// Number of instances in the list.
@@ -913,19 +948,8 @@ impl Renderer {
         let vert = |(p, color): (Vec3, u32)| Vertex { pos: p.into(), normal: [0.0; 3], color, flags: 0 };
         // Back faces are culled, so each triangle goes in with both windings.
         let tri_verts: Vec<Vertex> = tris.iter().flat_map(|&[a, b, c]| [a, b, c, a, c, b].map(vert)).collect();
-        let line_verts: Vec<Vertex> = lines.iter().flat_map(|&(a, b, color)| [(a, color), (b, color)].map(vert)).collect();
-        let upload = |verts: &[Vertex], label| {
-            (!verts.is_empty()).then(|| {
-                let buf = self.device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
-                    label: Some(label),
-                    contents: bytemuck::cast_slice(verts),
-                    usage: wgpu::BufferUsages::VERTEX,
-                });
-                (buf, verts.len() as u32)
-            })
-        };
-        self.overlay_vb = upload(&tri_verts, "overlay triangles");
-        self.overlay_lines_vb = upload(&line_verts, "overlay lines");
+        self.overlay_vb = VertexList::new(&self.device, "overlay triangles", tri_verts);
+        self.overlay_lines_vb = VertexList::new(&self.device, "overlay lines", line_vertices(lines));
     }
 
     /// Moves an instance (e.g. a part on a moving body) and refreshes its culling bounds.
@@ -1098,15 +1122,10 @@ impl Renderer {
         };
         let vsz = std::mem::size_of::<Vertex>() as u64;
         let csz = std::mem::size_of::<CondVertex>() as u64;
-        let write = |q: &wgpu::Queue, buf: &wgpu::Buffer, off: u64, data: &[u8]| {
-            if !data.is_empty() {
-                q.write_buffer(buf, off, data);
-            }
-        };
-        write(&self.queue, self.tri_vb.buffer(), g.base_vertex as u64 * vsz, bytemuck::cast_slice(&m.vertices));
-        write(&self.queue, self.ib.buffer(), u64::from(g.first_index) * 4, bytemuck::cast_slice(&m.indices));
-        write(&self.queue, self.edge_vb.buffer(), u64::from(g.edge_first) * vsz, bytemuck::cast_slice(&m.edges));
-        write(&self.queue, self.cond_vb.buffer(), u64::from(g.cond_first) * csz, bytemuck::cast_slice(&m.cond_edges));
+        self.tri_vb.write(&self.queue, g.base_vertex as u64 * vsz, bytemuck::cast_slice(&m.vertices));
+        self.ib.write(&self.queue, u64::from(g.first_index) * 4, bytemuck::cast_slice(&m.indices));
+        self.edge_vb.write(&self.queue, u64::from(g.edge_first) * vsz, bytemuck::cast_slice(&m.edges));
+        self.cond_vb.write(&self.queue, u64::from(g.cond_first) * csz, bytemuck::cast_slice(&m.cond_edges));
         true
     }
 
@@ -1711,11 +1730,11 @@ impl Renderer {
             }
             // The ground before the see-through faces, so they tint and dim it as they do the
             // parts behind them (drawn after, it showed through them at full strength).
-            if let Some((buf, n)) = self.ground_vb.as_ref().filter(|_| ground_on) {
+            if let Some(VertexList { buf, verts, .. }) = self.ground_vb.as_ref().filter(|_| ground_on) {
                 rp.set_pipeline(&self.pipes.line);
                 rp.set_vertex_buffer(0, buf.slice(..));
                 rp.set_vertex_buffer(1, self.debug_inst.slice(..));
-                rp.draw(0..*n, 0..1);
+                rp.draw(0..verts.len() as u32, 0..1);
                 stats.draw_calls += 1;
             }
             // The see-through faces.
@@ -1731,18 +1750,18 @@ impl Renderer {
                 stats.draw_calls += 1;
                 stats.triangles += u64::from(m.index_count / 3) * u64::from(range.end - range.start);
             }
-            if let Some((buf, n)) = &self.overlay_vb {
+            if let Some(VertexList { buf, verts, .. }) = &self.overlay_vb {
                 rp.set_pipeline(&self.pipes.overlay);
                 rp.set_vertex_buffer(0, buf.slice(..));
                 rp.set_vertex_buffer(1, self.debug_inst.slice(..));
-                rp.draw(0..*n, 0..1);
+                rp.draw(0..verts.len() as u32, 0..1);
                 stats.draw_calls += 1;
             }
-            for (buf, n) in [&self.overlay_lines_vb, &self.debug_vb, &self.marker_vb].into_iter().flatten() {
+            for VertexList { buf, verts, .. } in [&self.overlay_lines_vb, &self.debug_vb, &self.marker_vb].into_iter().flatten() {
                 rp.set_pipeline(if self.settings.debug_xray || self.settings.xray { &self.pipes.line_xray } else { &self.pipes.line });
                 rp.set_vertex_buffer(0, buf.slice(..));
                 rp.set_vertex_buffer(1, self.debug_inst.slice(..));
-                rp.draw(0..*n, 0..1);
+                rp.draw(0..verts.len() as u32, 0..1);
                 stats.draw_calls += 1;
             }
         }

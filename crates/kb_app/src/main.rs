@@ -137,6 +137,7 @@ mod flex_axle_convert;
 mod flex_spin_sim;
 mod follow_cam;
 mod gizmo;
+mod gpu;
 mod headless;
 mod help;
 mod helper_home;
@@ -802,16 +803,10 @@ fn worked_out(
 
 struct Gfx {
     window: Arc<Window>,
-    surface: wgpu::Surface<'static>,
-    device: wgpu::Device,
-    queue: wgpu::Queue,
-    config: wgpu::SurfaceConfiguration,
+    gpu: gpu::Gpu,
     renderer: Renderer,
     egui_renderer: egui_wgpu::Renderer,
     egui_state: egui_winit::State,
-    adapter_name: String,
-    /// Samples per pixel for an anti-aliased view (1 if the GPU can't).
-    msaa: u32,
 }
 
 struct Bench {
@@ -983,6 +978,10 @@ struct App {
     /// A part is being dragged out of the palette (it follows the pointer until let go).
     palette_drag: bool,
     thumbs: Option<thumbs::Thumbs>,
+    /// What egui has on the graphics card.
+    textures: gpu::Textures,
+    /// The graphics device was lost, and the window waits for another (`gfx` is `None`).
+    no_gpu: Option<gpu::Waiting>,
     /// The Build and Simulate panel layouts, and whether they are saved (not in scripted runs).
     layouts: dock::Layouts,
     save_layouts: bool,
@@ -1213,6 +1212,8 @@ impl App {
             parts_mode: false,
             part_editor: Default::default(),
             part_view: None,
+            textures: Default::default(),
+            no_gpu: None,
             thumbs: None,
             tour: None,
             tour_view: None,
@@ -1262,7 +1263,7 @@ impl App {
         (self.opening, self.reopen_view) = (None, None);
         let (Some(g), Ok(lib)) = (&mut self.gfx, &self.lib) else { return };
         self.loader = None;
-        g.renderer = Renderer::new(&g.device, &g.queue, g.config.format);
+        g.renderer = Renderer::new(&g.gpu.device, &g.gpu.queue, g.gpu.config.format);
         self.message = None;
         self.applied_overlay = None;
         self.diff_before = None;
@@ -1481,7 +1482,7 @@ impl App {
         let Ok(lib) = &self.lib else { return };
         self.model = None;
         if let Some(g) = &mut self.gfx {
-            g.renderer = Renderer::new(&g.device, &g.queue, g.config.format);
+            g.renderer = Renderer::new(&g.gpu.device, &g.gpu.queue, g.gpu.config.format);
         }
         self.message = None;
         self.camera_touched = false;
@@ -1590,7 +1591,7 @@ impl App {
 
 impl ApplicationHandler<live::Request> for App {
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        if self.gfx.is_some() {
+        if self.gfx.is_some() || self.no_gpu.is_some() {
             return;
         }
         let attrs = Window::default_attributes().with_title("Kinebrick Studio").with_window_icon(window_icon());
@@ -1621,42 +1622,12 @@ impl ApplicationHandler<live::Request> for App {
         if self.recorder.is_none() {
             kb_mac_menu::install("Kinebrick Studio", &menus::Menu::ALL.map(menus::Menu::name));
         }
-        let instance =
-            wgpu::Instance::new(wgpu::InstanceDescriptor::new_with_display_handle_from_env(Box::new(event_loop.owned_display_handle())));
-        let surface = instance.create_surface(window.clone()).expect("create surface");
-        let adapter = pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::HighPerformance,
-            compatible_surface: Some(&surface),
-            ..Default::default()
-        }))
-        .expect("no suitable GPU adapter");
-        let adapter_name = adapter.get_info().name;
-        let (device, queue) = pollster::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default())).expect("create device");
-        let size = window.inner_size();
-        let mut config = surface.get_default_config(&adapter, size.width.max(1), size.height.max(1)).expect("surface config");
-        // egui wants a non-sRGB target; our shader encodes sRGB itself.
-        let caps = surface.get_capabilities(&adapter);
-        if let Some(f) = caps.formats.iter().find(|f| !f.is_srgb()) {
-            config.format = *f;
-        }
-        if (self.args.ui_screenshot.is_some() || self.recorder.is_some()) && caps.usages.contains(wgpu::TextureUsages::COPY_SRC) {
-            config.usage |= wgpu::TextureUsages::COPY_SRC;
-        }
-        config.present_mode = if self.args.bench { wgpu::PresentMode::AutoNoVsync } else { wgpu::PresentMode::AutoVsync };
-        surface.configure(&device, &config);
-        let msaa = if [config.format, kb_render::DEPTH_FORMAT]
-            .iter()
-            .all(|f| adapter.get_texture_format_features(*f).flags.sample_count_supported(MSAA))
-        {
-            MSAA
-        } else {
-            1
-        };
-        let renderer = Renderer::new(&device, &queue, config.format);
-        let egui_renderer = egui_wgpu::Renderer::new(&device, config.format, egui_wgpu::RendererOptions::default());
+        let gpu = gpu::Gpu::open(&window, event_loop.owned_display_handle(), self.surface_wants()).unwrap_or_else(|e| panic!("{e}"));
+        let renderer = Renderer::new(&gpu.device, &gpu.queue, gpu.config.format);
+        let egui_renderer = egui_wgpu::Renderer::new(&gpu.device, gpu.config.format, egui_wgpu::RendererOptions::default());
         let egui_state =
             egui_winit::State::new(self.egui.clone(), egui::ViewportId::ROOT, &window, Some(window.scale_factor() as f32), None, None);
-        self.gfx = Some(Gfx { window, surface, device, queue, config, renderer, egui_renderer, egui_state, adapter_name, msaa });
+        self.gfx = Some(Gfx { window, gpu, renderer, egui_renderer, egui_state });
         let before = self.diff_before.clone();
         if let Some(dir) = self.args.recover.clone() {
             self.recover(dir);
@@ -1683,6 +1654,9 @@ impl ApplicationHandler<live::Request> for App {
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
         let unsaved = matches!(event, WindowEvent::CloseRequested) && !self.unsaved_models().is_empty();
+        if self.no_gpu.is_some() {
+            return self.event_without_gpu(event_loop, &event);
+        }
         let Some(g) = &mut self.gfx else { return };
         let resp = g.egui_state.on_window_event(&g.window, &event);
         match event {
@@ -1699,9 +1673,7 @@ impl ApplicationHandler<live::Request> for App {
                 }
             }
             WindowEvent::Resized(s) => {
-                g.config.width = s.width.max(1);
-                g.config.height = s.height.max(1);
-                g.surface.configure(&g.device, &g.config);
+                g.gpu.resize(s.width, s.height);
             }
             WindowEvent::DroppedFile(p) => self.open(p),
             WindowEvent::RedrawRequested => self.redraw(event_loop),
@@ -1717,11 +1689,72 @@ impl ApplicationHandler<live::Request> for App {
     fn about_to_wait(&mut self, _event_loop: &ActiveEventLoop) {
         if let Some(g) = &self.gfx {
             g.window.request_redraw();
+        } else if let Some(w) = &self.no_gpu {
+            w.window.request_redraw();
         }
     }
 }
 
 impl App {
+    fn surface_wants(&self) -> gpu::Wants {
+        gpu::Wants { unpaced: self.args.bench, read_back: self.args.ui_screenshot.is_some() || self.recorder.is_some() }
+    }
+
+    /// Whether there is a graphics device to draw with. One that was lost makes way for a new one, with
+    /// every open model as it was; until that opens nothing is drawn, and this is asked again.
+    fn has_gpu(&mut self, event_loop: &ActiveEventLoop) -> bool {
+        if let Some(why) = self.gfx.as_ref().and_then(|g| g.gpu.check())
+            && let Some(Gfx { window, gpu, renderer, egui_renderer, egui_state }) = self.gfx.take()
+        {
+            kb_sim::stall::note(&format!("The graphics device was lost ({why})"));
+            // A window can have one surface: this one goes before the next is made.
+            drop((egui_renderer, gpu));
+            self.thumbs = None;
+            self.part_view = None;
+            self.part_editor.view_stale = true;
+            if self.render_job.as_ref().is_some_and(|j| j.running() && j.fast.is_some()) {
+                self.render_job = None;
+                self.message = Some("The render stopped: the graphics card restarted. Start it again.".into());
+            }
+            self.write_autosave(true);
+            self.no_gpu = Some(gpu::Waiting::new(window, egui_state, renderer));
+        }
+        let wants = self.surface_wants();
+        let Some(w) = &mut self.no_gpu else { return self.gfx.is_some() };
+        if !w.due() {
+            return false;
+        }
+        let gpu = match gpu::Gpu::open(&w.window, event_loop.owned_display_handle(), wants) {
+            Ok(gpu) => gpu,
+            Err(e) => {
+                kb_sim::stall::note(&format!("No graphics device yet: {}", e.replace('\n', " ")));
+                return false;
+            }
+        };
+        let Some(gpu::Waiting { window, egui_state, mut renderer, since, .. }) = self.no_gpu.take() else { return false };
+        let format = gpu.config.format;
+        renderer.move_to(&gpu.device, &gpu.queue, format);
+        self.tabs.move_to(&gpu.device, &gpu.queue, format);
+        let mut egui_renderer = egui_wgpu::Renderer::new(&gpu.device, format, egui_wgpu::RendererOptions::default());
+        self.textures.send(&mut egui_renderer, &gpu.device, &gpu.queue);
+        kb_sim::stall::note(&format!("Drawing again with {} after {} ms", gpu.adapter_name, since.elapsed().as_millis()));
+        self.gfx = Some(Gfx { window, gpu, renderer, egui_renderer, egui_state });
+        true
+    }
+
+    /// The window can be closed while it waits for a graphics device; unsaved changes are in the
+    /// recovery copies then.
+    fn event_without_gpu(&mut self, event_loop: &ActiveEventLoop, event: &WindowEvent) {
+        if let Some(w) = &mut self.no_gpu {
+            let _ = w.egui_state.on_window_event(&w.window, event);
+        }
+        match event {
+            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::RedrawRequested => self.redraw(event_loop),
+            _ => {}
+        }
+    }
+
     /// Opens the files Finder sent, each in its tab. They wait while the library is looked for or the
     /// tab in front can't be left (a dialog, a drag).
     fn open_asked(&mut self) {
@@ -1742,6 +1775,9 @@ impl App {
     }
 
     fn redraw(&mut self, event_loop: &ActiveEventLoop) {
+        if !self.has_gpu(event_loop) {
+            return;
+        }
         let now = Instant::now();
         let mut dt = now.duration_since(self.last_frame).as_secs_f32() * 1e3;
         // A tutorial runs on its recorded clock: one frame of the video a frame.
@@ -1968,7 +2004,8 @@ impl App {
             self.palette.ensure_index(lib, cache_dir());
             self.palette.ensure_common(lib, cache_dir());
             if self.thumbs.is_none() {
-                self.thumbs = Some(thumbs::Thumbs::new(&g.device, &g.queue, g.msaa, lib.clone(), self.cache.clone(), self.store.clone()));
+                self.thumbs =
+                    Some(thumbs::Thumbs::new(&g.gpu.device, &g.gpu.queue, g.gpu.msaa, lib.clone(), self.cache.clone(), self.store.clone()));
             }
         }
         self.palette.poll();
@@ -2062,7 +2099,7 @@ impl App {
             frame_ms: self.frame_times.iter().map(|(_, d)| d).sum::<f32>() / self.frame_times.len().max(1) as f32,
             stats: g.renderer.stats(),
             mesh_mb: g.renderer.mesh_bytes() as f64 / 1e6,
-            adapter: g.adapter_name.clone(),
+            adapter: g.gpu.adapter_name.clone(),
             agents: self.live.as_ref().map_or(0, live::Live::connected),
             agents_on: self.live.is_some(),
             agents_window: self.live.as_ref().map(|l| l.id().to_string()),
@@ -2125,7 +2162,7 @@ impl App {
             (_, None) if self.loader.is_some() || self.args.model.is_some() => (false, "Reading the model…"),
             (_, None) => (true, "Ready"),
         };
-        let surface_size = (g.config.width, g.config.height);
+        let surface_size = (g.gpu.config.width, g.gpu.config.height);
         g.renderer.settings.background = self.settings.background.map(|c| f32::from(c) / 255.0);
         g.renderer.look_options.floor = settings::linear(self.settings.floor);
         g.renderer.look_options.backdrop = settings::linear(self.settings.backdrop);
@@ -2133,7 +2170,7 @@ impl App {
         g.renderer.look_options.shadow_catcher = self.settings.shadow_catcher;
         g.renderer.settings.rendered |= std::mem::take(&mut self.args.rendered_view);
         g.renderer.settings.rendered_edges |= std::mem::take(&mut self.args.rendered_edges);
-        let samples = if self.settings.anti_aliasing && !self.args.no_aa { g.msaa } else { 1 };
+        let samples = if self.settings.anti_aliasing && !self.args.no_aa { g.gpu.msaa } else { 1 };
         g.renderer.settings.samples = samples;
         g.renderer.settings.high_lod_px = self.settings.auto_quality.high_px();
         let ppp = self.egui.pixels_per_point();
@@ -2299,7 +2336,7 @@ impl App {
         }
         if let (Some(rec), Some(m)) = (&mut self.recorder, &self.model) {
             if let Some(vp) = actions.viewport {
-                rec.set_view(vp, (g.config.width, g.config.height));
+                rec.set_view(vp, (g.gpu.config.width, g.gpu.config.height));
             }
             if m.all_ready() && rec.tick_ready() {
                 self.ui_queue = self.args.ui_actions.iter().cloned().collect();
@@ -2400,6 +2437,20 @@ impl App {
             Some(a) if a.starts_with("barpick:") => {
                 let n: usize = a["barpick:".len()..].parse().unwrap_or(0);
                 self.egui.data_mut(|d| d.insert_temp(actions::bar_pick_id(), n));
+                self.ui_queue.pop_front();
+            }
+            // The window resized, as dragging its corner does: `resize:W;H` (pixels).
+            Some(a) if a.starts_with("resize:") => {
+                if let Some((w, h)) = a["resize:".len()..].split_once(';').and_then(|(w, h)| Some((w.parse().ok()?, h.parse().ok()?))) {
+                    let _ = g.window.request_inner_size(winit::dpi::PhysicalSize::<u32>::new(w, h));
+                }
+                self.ui_queue.pop_front();
+            }
+            // The graphics card lost, as when its driver restarts.
+            Some("lose-gpu") => {
+                g.gpu.device.destroy();
+                // Announced once what was sent to it is through.
+                let _ = g.gpu.device.poll(wgpu::PollType::wait_indefinitely());
                 self.ui_queue.pop_front();
             }
             Some(a) if a.starts_with("press:") => {
@@ -3070,7 +3121,7 @@ impl App {
         if self.parts_mode
             && let Ok(lib) = &self.lib
         {
-            let pv = self.part_view.get_or_insert_with(|| part_editor::PartView::new(&g.device, &g.queue, g.config.format));
+            let pv = self.part_view.get_or_insert_with(|| part_editor::PartView::new(&g.gpu.device, &g.gpu.queue, g.gpu.config.format));
             let step = kb_sim::connect::step_of(self.settings.grid.steps().across);
             if self.part_editor.step != step {
                 (self.part_editor.step, self.part_editor.view_stale) = (step, true);
@@ -4741,7 +4792,7 @@ impl App {
                 }
                 self.world_set = Some(self.settings.world.clone());
             }
-            let more = draw.step(&mut g.renderer, &g.device, &g.queue, g.config.format);
+            let more = draw.step(&mut g.renderer, &g.gpu.device, &g.gpu.queue, g.gpu.config.format);
             if more && let Some(j) = &mut self.render_job {
                 j.fast = Some(draw);
             }
@@ -4768,15 +4819,22 @@ impl App {
 
         // Textures go up before the frame is acquired: a frame skipped while the surface is not
         // ready must not lose them (egui sends the font atlas once).
+        self.textures.note(&full.textures_delta);
         for (id, deltas) in &full.textures_delta.set {
             for delta in deltas {
-                g.egui_renderer.update_texture(&g.device, &g.queue, *id, delta);
+                g.egui_renderer.update_texture(&g.gpu.device, &g.gpu.queue, *id, delta);
             }
         }
         let freed = std::mem::take(&mut full.textures_delta.free);
         full.textures_delta.clear();
         stall::step("render: acquire");
-        let frame = match g.surface.get_current_texture() {
+        // Lost in this frame, or not set up for its size: the next frame sees to it.
+        if !g.gpu.ready() || g.gpu.why_lost().is_some() {
+            freed.iter().for_each(|id| g.egui_renderer.free_texture(id));
+            stall::frame_done();
+            return;
+        }
+        let frame = match g.gpu.surface.get_current_texture() {
             wgpu::CurrentSurfaceTexture::Success(f) | wgpu::CurrentSurfaceTexture::Suboptimal(f) => {
                 // Frames skipped while the surface wasn't ready: nothing showed meanwhile.
                 if let Some((since, n, kind)) = self.skipped.take()
@@ -4794,7 +4852,7 @@ impl App {
                     None => self.skipped = Some((Instant::now(), 1, kind)),
                 }
                 if matches!(skipped, wgpu::CurrentSurfaceTexture::Outdated | wgpu::CurrentSurfaceTexture::Lost) {
-                    g.surface.configure(&g.device, &g.config);
+                    g.gpu.set_up();
                 }
                 freed.iter().for_each(|id| g.egui_renderer.free_texture(id));
                 stall::frame_done();
@@ -4803,8 +4861,8 @@ impl App {
         };
         stall::step("render: draw");
         let view = frame.texture.create_view(&Default::default());
-        let mut enc = g.device.create_command_encoder(&Default::default());
-        let size = (g.config.width, g.config.height);
+        let mut enc = g.gpu.device.create_command_encoder(&Default::default());
+        let size = (g.gpu.config.width, g.gpu.config.height);
         let full_vp = Viewport { x: 0.0, y: 0.0, w: size.0 as f32, h: size.1 as f32 };
         // The Parts workspace draws its one part with its own renderer; else the model.
         let part_view = self.part_view.as_mut().filter(|_| self.parts_mode);
@@ -4817,7 +4875,7 @@ impl App {
         }
 
         let screen = egui_wgpu::ScreenDescriptor { size_in_pixels: [size.0, size.1], pixels_per_point: full.pixels_per_point };
-        let extra = g.egui_renderer.update_buffers(&g.device, &g.queue, &mut enc, &tris, &screen);
+        let extra = g.egui_renderer.update_buffers(&g.gpu.device, &g.gpu.queue, &mut enc, &tris, &screen);
         {
             let mut rp = enc
                 .begin_render_pass(&wgpu::RenderPassDescriptor {
@@ -4869,11 +4927,11 @@ impl App {
             self.settle_frames += 1;
         }
         let capture =
-            self.args.ui_screenshot.is_some() && self.settle_frames == 120 && g.config.usage.contains(wgpu::TextureUsages::COPY_SRC);
+            self.args.ui_screenshot.is_some() && self.settle_frames == 120 && g.gpu.config.usage.contains(wgpu::TextureUsages::COPY_SRC);
         let readback = capture.then(|| {
             let (w, h) = size;
             let row = (w * 4).div_ceil(256) * 256;
-            let buf = g.device.create_buffer(&wgpu::BufferDescriptor {
+            let buf = g.gpu.device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("ui screenshot"),
                 size: u64::from(row * h),
                 usage: wgpu::BufferUsages::MAP_READ | wgpu::BufferUsages::COPY_DST,
@@ -4895,16 +4953,16 @@ impl App {
             (buf, row)
         });
         if let (Some(rec), Some(vp)) = (&mut self.recorder, actions.viewport) {
-            rec.copy(&g.device, &mut enc, &frame.texture, vp);
+            rec.copy(&g.gpu.device, &mut enc, &frame.texture, vp);
         }
-        g.queue.submit(extra.into_iter().chain([enc.finish()]));
+        g.gpu.queue.submit(extra.into_iter().chain([enc.finish()]));
         // A still view in Rendered mode keeps cleaning up until its passes are done.
         if g.renderer.refining() {
             g.window.request_redraw();
         }
         if let Some(rec) = &mut self.recorder {
-            let bgra = matches!(g.config.format, wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Bgra8UnormSrgb);
-            rec.collect(&g.device, bgra);
+            let bgra = matches!(g.gpu.config.format, wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Bgra8UnormSrgb);
+            rec.collect(&g.gpu.device, bgra);
             let done = rec.recording() && self.ui_queue.is_empty() && self.ui_last.is_none() && !rec.waiting();
             if rec.due(done) {
                 self.exit_code = Some(match rec.save() {
@@ -4921,8 +4979,8 @@ impl App {
             }
         }
         if let (Some((buf, row)), Some(out)) = (readback, &self.args.ui_screenshot) {
-            let bgra = matches!(g.config.format, wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Bgra8UnormSrgb);
-            match headless::save_png(&g.device, &buf, row, size, bgra, out) {
+            let bgra = matches!(g.gpu.config.format, wgpu::TextureFormat::Bgra8Unorm | wgpu::TextureFormat::Bgra8UnormSrgb);
+            match headless::save_png(&g.gpu.device, &buf, row, size, bgra, out) {
                 Ok(()) => println!("saved {}", out.display()),
                 Err(e) => eprintln!("ui screenshot failed: {e}"),
             }
@@ -4931,7 +4989,7 @@ impl App {
         }
         stall::step("render: present");
         g.window.pre_present_notify();
-        g.queue.present(frame);
+        g.gpu.queue.present(frame);
         stall::step("frame: after");
         match self.part_view.as_mut().filter(|_| self.parts_mode) {
             Some(pv) => pv.renderer.after_submit(),
@@ -5767,8 +5825,8 @@ impl App {
             let p = |q: f32| t[((t.len() - 1) as f32 * q) as usize];
             let (g, m) = (self.gfx.as_ref().expect("gfx"), self.model.as_ref().expect("model"));
             let s = g.renderer.stats();
-            println!("adapter: {}", g.adapter_name);
-            println!("window: {}x{}", g.config.width, g.config.height);
+            println!("adapter: {}", g.gpu.adapter_name);
+            println!("window: {}x{}", g.gpu.config.width, g.gpu.config.height);
             println!(
                 "model: {} parts, {} unique meshes, {} triangles (normal LOD)",
                 m.model.loaded.scene.instances.len(),
@@ -6104,6 +6162,8 @@ fn ui_action(
             "hoverat:",
             "barpick:",
             "press:",
+            "resize:",
+            "lose-gpu",
             "hold:",
             "type:",
             "manual",

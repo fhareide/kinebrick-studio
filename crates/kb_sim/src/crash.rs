@@ -84,9 +84,20 @@ fn os_version() -> Option<String> {
     }
 }
 
-/// The lines every report and issue starts with: version and OS.
+static GRAPHICS: Mutex<Option<String>> = Mutex::new(None);
+
+/// The graphics card in use (its name and driver go into a report).
+pub fn set_graphics(card: &str) {
+    if let Ok(mut g) = GRAPHICS.lock() {
+        *g = Some(card.to_string());
+    }
+}
+
+/// The lines every report and issue starts with: version, OS and, once the window has one, the
+/// graphics card.
 pub fn system_info() -> String {
-    format!("Version: {VERSION}\nOS: {}\n", os())
+    let card = GRAPHICS.try_lock().ok().and_then(|g| g.clone()).map(|g| format!("Graphics: {g}\n")).unwrap_or_default();
+    format!("Version: {VERSION}\nOS: {}\n{card}", os())
 }
 
 /// What a report is about.
