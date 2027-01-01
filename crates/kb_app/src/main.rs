@@ -1156,7 +1156,10 @@ impl App {
                 theme::install(&ctx);
                 kit::init();
                 // The UI size is the keymap's (rebindable) and saved; egui's own keys are off.
-                ctx.options_mut(|o| o.zoom_with_keyboard = false);
+                ctx.options_mut(|o| {
+                    o.zoom_with_keyboard = false;
+                    scroll_with_ctrl(o);
+                });
                 ctx.set_zoom_factor(ui_scale);
                 if let Some(p) = settings_page {
                     settings_ui::goto(&ctx, p);
@@ -7175,6 +7178,20 @@ pub enum CameraDrag {
     Pan,
 }
 
+/// egui keeps scrolling with Ctrl or Cmd held for a zoom of its own; here it is scrolling like any other
+/// ([`zoom_steps`]).
+fn scroll_with_ctrl(o: &mut egui::Options) {
+    o.input_options.zoom_modifier = egui::Modifiers::NONE;
+}
+
+/// How far scrolling zooms the camera. The keys that pace a drag pace this too: Shift ¼, Ctrl (Cmd on a
+/// Mac) 4×, both 1/16.
+pub fn zoom_steps(scroll: egui::Vec2, held: egui::Modifiers) -> f32 {
+    // With Shift the scrolling comes sideways. Without it, sideways is not for the zoom.
+    let along = if held.shift { scroll.x + scroll.y } else { scroll.y };
+    along / 50.0 * drag::Pace::from_modifiers(held.shift, held.command, false).scale as f32
+}
+
 pub fn camera_drag(ui: &egui::Ui, resp: &egui::Response) -> Option<CameraDrag> {
     let shift = ui.input(|i| i.modifiers.shift);
     if resp.dragged_by(egui::PointerButton::Middle) || (shift && resp.dragged_by(egui::PointerButton::Secondary)) {
@@ -9478,9 +9495,9 @@ fn viewport_pane(
         act.camera_moved = true;
     }
     if resp.hovered() {
-        let scroll = ui.input(|i| i.smooth_scroll_delta.y);
-        if scroll != 0.0 {
-            camera.zoom(scroll / 50.0);
+        let steps = ui.input(|i| zoom_steps(i.smooth_scroll_delta, i.modifiers));
+        if steps != 0.0 {
+            camera.zoom(steps);
             act.camera_moved = true;
         }
     }
@@ -12252,6 +12269,38 @@ fn line_width_menu(ui: &mut egui::Ui, width: f32, edges: bool, set: &mut dyn FnM
 mod tests {
     use super::short_folder;
     use std::path::Path;
+
+    /// Through egui itself, which turns and withholds scrolling by the keys held.
+    #[test]
+    fn held_keys_pace_the_zoom() {
+        let zoomed = |held: egui::Modifiers, delta: egui::Vec2| {
+            let ctx = egui::Context::default();
+            ctx.options_mut(super::scroll_with_ctrl);
+            let wheel = egui::Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta,
+                phase: egui::TouchPhase::Move,
+                modifiers: held,
+                source: egui::MouseWheelSource::Unknown,
+            };
+            let events = vec![egui::Event::ModifiersChanged(held), wheel];
+            let mut steps = 0.0;
+            let input = egui::RawInput { events, ..Default::default() };
+            ctx.run_ui(input, |ui| steps = ui.input(|i| super::zoom_steps(i.smooth_scroll_delta, i.modifiers)))
+                .drop_without_applying_deltas();
+            steps
+        };
+        let (none, shift, ctrl) = (egui::Modifiers::NONE, egui::Modifiers::SHIFT, egui::Modifiers::COMMAND);
+        let up = egui::vec2(0.0, 5.0);
+        let plain = zoomed(none, up);
+        assert!((plain - 0.1).abs() < 1e-6, "{plain}");
+        assert!((zoomed(shift, up) / plain - 0.25).abs() < 1e-4);
+        assert!((zoomed(ctrl, up) / plain - 4.0).abs() < 1e-4);
+        assert!((zoomed(shift | ctrl, up) / plain - 1.0 / 16.0).abs() < 1e-4);
+        // macOS has turned a mouse wheel's scrolling sideways already.
+        assert!((zoomed(shift, egui::vec2(5.0, 0.0)) / plain - 0.25).abs() < 1e-4);
+        assert_eq!(zoomed(none, egui::vec2(5.0, 0.0)), 0.0);
+    }
 
     /// What `transform_keys` takes from X pressed with `modifiers`.
     fn transform_keys_for_x(modifiers: egui::Modifiers) -> Vec<super::TransformKey> {

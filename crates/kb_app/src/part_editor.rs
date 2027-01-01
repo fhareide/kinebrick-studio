@@ -940,9 +940,9 @@ pub fn viewport_pane(ui: &mut egui::Ui, ed: &mut PartEditor, act: &mut Actions, 
         act.camera_moved = true;
     }
     if resp.hovered() {
-        let scroll = ui.input(|i| i.smooth_scroll_delta.y);
-        if scroll != 0.0 {
-            ed.camera.zoom(scroll / 50.0);
+        let steps = ui.input(|i| crate::zoom_steps(i.smooth_scroll_delta, i.modifiers));
+        if steps != 0.0 {
+            ed.camera.zoom(steps);
             act.camera_moved = true;
         }
     }

@@ -182,9 +182,11 @@ While a model has unsaved changes, a recovery copy is written every minute to th
             title: "Moving the view",
             summary: "Right-drag to orbit, middle-drag or Shift+right-drag to pan, wheel to zoom, F to frame the whole model.",
             cmd: Some("frame_all"),
-            keys: [("RMB drag", "Orbit"), ("MMB / Shift+RMB", "Pan"), ("Wheel", "Zoom"), ("F", "Frame all"), ("Alt+X", "X-ray")],
+            keys: [("RMB drag", "Orbit"), ("MMB / Shift+RMB", "Pan"), ("Wheel", "Zoom"), ("Shift / Ctrl", "¼ / 4× zoom speed"), ("F", "Frame all"), ("Alt+X", "X-ray")],
             body: r#"
 The axis marker at bottom left shows which way X, Y and Z point. LDraw's Y points down, so up is −Y.
+
+**Zoom speed:** hold `Shift` while you scroll to zoom at a quarter of the speed, or `Ctrl` (`Cmd` on a Mac) to zoom four times as fast. Both together are the slowest, a sixteenth. The part editor's view has the same.
 
 ## The View menu (top right of the view)
 - **Rendered**: materials, shadows and studio light, with everything still editable. See The Rendered view.
