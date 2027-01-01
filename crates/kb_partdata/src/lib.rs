@@ -12,6 +12,7 @@ pub mod ldcad;
 pub mod motors;
 pub mod play;
 pub mod power;
+mod prints;
 mod resolve;
 pub mod schema;
 pub mod torque;
@@ -59,6 +60,8 @@ pub struct PartDataStore {
     bare: RwLock<std::collections::HashSet<PartName>>,
     /// Hand-fixed parts that took connectors of LDCad's beside ours, with how many.
     mixed: RwLock<HashMap<PartName, usize>>,
+    /// The boxes of plain parts that prints were compared with ([`prints`]).
+    plain_boxes: RwLock<HashMap<PartName, Option<(glam::DVec3, glam::DVec3)>>>,
     /// No part's surface is wanted from this store (LDCad's own, asked only for its data).
     no_geometry: bool,
     /// What the LDCad data had that our schema has no place for, by kind.
@@ -389,6 +392,17 @@ impl PartDataStore {
     pub fn resolve(&self, lib: &Library, name: &PartName) -> Arc<ResolvedPart> {
         if let Some(r) = self.resolved.read().expect("poisoned").get(name) {
             return r.clone();
+        }
+        if let Some(plain) = self.plain_of(lib, name) {
+            let r = self.resolve(lib, &plain);
+            for set in [&self.from_ldcad, &self.automatic, &self.bare] {
+                let mut set = set.write().expect("poisoned");
+                if set.contains(&plain) {
+                    set.insert(name.clone());
+                }
+            }
+            self.resolved.write().expect("poisoned").insert(name.clone(), r.clone());
+            return r;
         }
         let mut r = finish(&self.raw(lib, name, 0));
         r.takes_studs = self.takes_studs(lib, name, 0);

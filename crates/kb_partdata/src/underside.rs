@@ -109,6 +109,12 @@ impl Surface {
         Self { tris, bins, wide, levels: Mutex::default() }
     }
 
+    /// The corners of the box round it, `None` if it has no faces.
+    pub fn bounds(&self) -> Option<(DVec3, DVec3)> {
+        let first = self.tris.first()?[0];
+        Some(self.tris.iter().flatten().fold((first, first), |(lo, hi), v| (lo.min(*v), hi.max(*v))))
+    }
+
     /// The lowest surface (largest Y) over (`x`, `z`): what a ray from below meets first.
     fn lowest(&self, x: f64, z: f64) -> Option<f64> {
         let mut best: Option<f64> = None;

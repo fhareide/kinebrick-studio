@@ -2708,7 +2708,9 @@ The two are compared by size and shape, because a name alone says little. A part
 If a bundled part needs a file that neither the model nor your library has, that file is listed under **Missing files** and the part is drawn without that piece.
 
 ## Connections
-Bundled parts have no connection data, so their connectors are worked out from the way they are drawn, as for any part without data. They may be wrong. In developer mode a selected bundled part says so. You can fix a joint with **Edit connections**. Studio's own connection data in the file is not read.
+A printed part takes the connections of its plain part in your library, when it is named after it and as big: `3818p1041133.dat` connects as the arm `3818`. This also goes for printed parts kept inside an `.mpd` file by another program.
+
+Other bundled parts have no connection data, so their connectors are worked out from the way they are drawn, as for any part without data. They may be wrong. In developer mode a selected bundled part says so. You can fix a joint with **Edit connections**. Studio's own connection data in the file is not read.
 
 Images on parts, such as a label on a tile, don't show: the part is drawn in its plain colour.
 

@@ -200,15 +200,25 @@ impl ConnView {
             }
             let (data, part_bounds) = match &inst.mesh {
                 MeshKey::Library(name) => (cache.entry(name).or_insert_with(|| store.resolve(lib, name)).clone(), bounds(&inst.mesh)),
-                &MeshKey::Doc { doc, file } => match scene.doc_file(doc, file).filter(|(_, f)| kb_ldraw::is_bundled(f)) {
-                    Some((d, f)) => {
-                        bundled.entry((doc, file)).or_insert_with(|| (Arc::new(store.resolve_file(lib, d, f)), bounds(&inst.mesh))).clone()
-                    }
-                    None => {
+                &MeshKey::Doc { doc, file } => {
+                    // A print of a library part has that part's data. Of the others only bundled ones
+                    // stand in for real parts: helpers make files of their own.
+                    let known = bundled.entry((doc, file)).or_insert_with(|| {
+                        let (d, f) = scene.doc_file(doc, file)?;
+                        let size = bounds(&inst.mesh);
+                        // A file beside the model goes by its own name.
+                        let beside =
+                            || Some(kb_ldraw::PartName::new(&scene.paths.get(doc as usize)?.as_ref()?.file_name()?.to_string_lossy()));
+                        let print = f.name.clone().or_else(beside).zip(size).and_then(|(n, b)| store.resolve_print(lib, &n, b));
+                        let data = print.or_else(|| kb_ldraw::is_bundled(f).then(|| Arc::new(store.resolve_file(lib, d, f))))?;
+                        Some((data, size))
+                    });
+                    let Some(known) = known.clone() else {
                         part_of.push(None);
                         continue;
-                    }
-                },
+                    };
+                    known
+                }
             };
             if !data.conns.is_empty() {
                 covered += 1;
